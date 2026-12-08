@@ -137,9 +137,9 @@ export function apercuCouvercle({ couleurBoite, couleurEncre, calibre, texte, fa
   ${paillettes}
   <rect x="62" y="6" width="22" height="12" rx="3" fill="${fond}" stroke="rgba(0,0,0,.25)"/><rect x="116" y="6" width="22" height="12" rx="3" fill="${fond}" stroke="rgba(0,0,0,.25)"/>
   <g fill="none" stroke="rgba(0,0,0,.22)" stroke-width="2.5"><path d="M22 32h10m-5-5v10M168 32h10m-5-5v10M22 146h10m-5-5v10M168 146h10m-5-5v10"/></g>
-  ${perso ? `<text x="100" y="${sansCalibre ? 98 : 30}" text-anchor="middle" font-family="Barlow, sans-serif" font-weight="700" font-size="${sansCalibre ? 22 : 13}" letter-spacing="2" fill="${encre}">${perso}</text>` : ""}
-  ${sansCalibre ? "" : `<g transform="translate(0 6)">${silhouette(famille, encre)}</g>`}
-  ${sansCalibre ? "" : `<text x="100" y="128" text-anchor="middle" font-family="Barlow, sans-serif" font-weight="700" font-size="${cal.length > 8 ? 17 : 22}" letter-spacing="1.5" fill="${encre}">${cal || "calibre"}</text>`}
+  ${perso ? `<text x="100" y="${sansCalibre ? 98 : 38}" text-anchor="middle" font-family="Barlow, sans-serif" font-weight="700" font-size="${sansCalibre ? 22 : 13}" letter-spacing="2" fill="${encre}">${perso}</text>` : ""}
+  ${sansCalibre ? "" : `<g transform="translate(20 ${perso ? 34 : 28}) scale(.8)">${silhouette(famille, encre)}</g>`}
+  ${sansCalibre ? "" : `<text x="100" y="136" text-anchor="middle" font-family="Barlow, sans-serif" font-weight="700" font-size="${cal.length > 8 ? 17 : 22}" letter-spacing="1.5" fill="${encre}">${cal || "calibre"}</text>`}
   <rect x="70" y="150" width="60" height="16" rx="4" fill="${fond}" stroke="rgba(0,0,0,.3)"/>
 </svg>`;
 }
