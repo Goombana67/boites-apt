@@ -24,17 +24,23 @@ Mémoire entre les sessions de travail : à lire avant toute modification. Prime
 - `js/panier.js` : composition d'une ligne et panier (partagé par la commande et la saisie manuelle).
 - `js/commun.js` : vocabulaire (statuts, couvercles), limites, prix, téléphone, visuels neutres.
 - `js/config.js` : configuration web Firebase (publique par conception, pas un secret).
-- `docs/catalogue-depart.json` : catalogue chargé le 08/12/2026 (référence ; la vérité est dans Firestore, modifiable dans l'admin).
+- `docs/catalogue-depart.json` : catalogue chargé le 08/12/2026, version 2 (référence ; la vérité est dans Firestore, modifiable dans l'admin).
+- `img/produits/` : photos des boîtes de Yoann et Florian (recadrées en carré 720 px, ~100 Ko, métadonnées et GPS retirés).
 
 ## Décisions et raisons
 
 - **Liste des admins dans Firestore, pas dans le code** : le dépôt est public, on évite d'y publier des adresses e-mail. Les règles vérifient `admins/{email}` (e-mail vérifié).
 - **10 lignes maximum par commande (au lieu de 20)** : Firestore limite à 1 000 le nombre d'opérations évaluées par requête de règles. Mesuré le 08/12 : avec une vérification complète par ligne, refus dès 4 à 10 lignes. Vérification allégée (10 champs exactement, textes d'une ligne ≤ 250 caractères au total, quantité 1 à 20, statut « À faire », imprimeur vide) et plafond à 10 : 10 lignes maximales acceptées, 11 refusées. Les vraies commandes comptaient au plus 6 lignes ; quantité jusqu'à 20 par ligne.
-- **Produits « Boîte petit calibre » / « Boîte gros calibre »** : champ `categorieCalibre` ajouté aux produits pour filtrer la liste des calibres ; « Grande boîte » propose tous les calibres. Champ `avecCouvercle` ajouté (le drapeau n'a ni couvercle ni marquage).
+- **Catalogue par taille (v2, 08/12/2026, d'après le Google Form modifié et les indications de Yoann)** : Mini boîte 5 € (10 cartouches) ; Petite boîte 10 € ; Boîte normale – petit calibre 10 € ; Boîte normale – gros calibre 15 € ; Grande boîte 20 € ; Drapeau de chambre vide 2 € (avec calibre, sans couleur) ; Boîte sur mesure sur devis. La normale est séparée en deux produits pour que le prix soit fixe et connu à la commande.
+- **Familles de calibres** (`categoriePrix` des calibres) : `petit` (armes de poing et .22), `gros` (carabine), `chasse` (calibres 12, 16, 20). Chaque produit liste les familles qu'il propose (`categoriesCalibre`, tableau) ; les calibres de chasse ne sont proposés que dans la Grande boîte et le drapeau. Chaque liste se termine par « Autre calibre (préciser) », enregistré sous la forme `Autre : <texte>`. 28 calibres et 36 couleurs repris du Google Form.
+- **Couleur de l'écriture & de l'insert** : nouveau libellé du champ `couleurCouvercle` (nom de champ inchangé pour ne pas toucher aux règles ni aux commandes existantes).
+- **Marquage du couvercle** : le calibre et le dessin de la munition sont toujours imprimés (`couvercle` = « Calibre + silhouette de munition ») ; le client peut ajouter un texte (`texteCouvercle`, 30 caractères). Les trois choix de marquage de la v1 sont retirés, comme dans le Form.
+- **Capacité des calibres** : plus affichée aux clients (elle dépend de la taille de boîte) ; le champ reste dans l'admin.
+- **Champ `avecCouvercle`** des produits = « couleurs et personnalisation » (faux pour le drapeau).
 - **Numéro de commande = identifiant du document** (4 caractères sans 0/O/1/I/L) : un numéro déjà pris est refusé par les règles et le site en tire un autre.
 - **Prix variable** (grande boîte, sur mesure) : `prixUnitaire` null ; l'admin saisit le prix dans la ligne, le total se recalcule.
 - **Couleur « Autre »** : enregistrée sous la forme `Autre : <texte>`.
-- **Photos** : redimensionnées dans le navigateur (800 px max), JPEG < 150 Ko, stockées dans le champ `photo` du produit (Firestore). Pas de Cloud Storage. Testé : image 2400×1600 → 800×533, 113 Ko.
+- **Photos** : plusieurs par produit (champ `photos`, tableau, 5 max), défilables sur la carte. Photos de départ servies depuis `img/produits/` ; celles ajoutées dans l'admin sont redimensionnées dans le navigateur (800 px max), JPEG < 150 Ko, et stockées dans le produit (Firestore). Pas de Cloud Storage. Testé : ajout et retrait.
 - **Suppressions à double appui** (« Supprimer » puis « Confirmer la suppression ») au lieu des boîtes de dialogue du navigateur.
 - **App Check non activé** : demande reCAPTCHA et une configuration en plus ; anti-abus assuré par champ piège, bouton désactivé à l'envoi, limites dans les règles.
 - **Modification d'une ligne en transaction** : évite qu'un changement de Florian écrase celui de Yoann au même moment.
@@ -49,6 +55,10 @@ Mémoire entre les sessions de travail : à lire avant toute modification. Prime
 - Toutes les commandes de test supprimées.
 - Non testé : refus d'un compte Google non autorisé (il faut un autre compte).
 
+## Mises à jour
+
+- 08/12/2026 (v2) : catalogue par taille, photos réelles, listes du Google Form, « couleur de l'écriture & de l'insert », personnalisation libre du couvercle, « Autre calibre ». Testé en ligne (390 px) : commande avec Autre calibre, texte de couvercle, grande boîte calibre 12 et drapeaux sans couleur ; affichage admin ; ajout/retrait de photo. Commande de test supprimée.
+
 ## Données importées
 
 - 08/12/2026 : 3 commandes reprises du Google Sheet (toutes non livrées, non payées), dans Firestore uniquement. Les 6 formulaires d'un même client regroupés en une commande. Points à vérifier notés dans le commentaire interne de chaque commande.
@@ -56,7 +66,8 @@ Mémoire entre les sessions de travail : à lire avant toute modification. Prime
 
 ## Reste à faire
 
-- Yoann : valider les prix (petit/gros calibre par calibre, grande boîte), les capacités « à confirmer » et le statut de licence Layer51.
-- Remplacer les visuels neutres par des photos (Admin → Catalogue → Ajouter une photo).
+- Yoann : confirmer le prix fixe de la Grande boîte (20 € ; le Form indiquait 20 à 30 €) et de la Mini (5 € ; le Form indiquait 5 à 8 €), et le statut de licence Layer51.
+- Photos manquantes : drapeau, boîte sur mesure, boîte normale gros calibre sans personnalisation (Admin → Catalogue → Ajouter une photo).
+- 6,5×47 Lapua (commandé par un client) n'est pas dans la liste du Form : à ajouter dans l'admin si besoin, sinon « Autre calibre ».
 - Imprimer le nouveau QR code et le mettre sur l'affiche.
 - Après une mise à jour du site, un téléphone peut garder l'ancienne version jusqu'à 10 minutes (cache de GitHub Pages).

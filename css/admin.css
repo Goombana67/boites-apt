@@ -56,12 +56,13 @@
 .groupe-imp h2 { margin-bottom: .3em; }
 .couleur-titre { font-size: 1rem; margin: 12px 0 6px; padding: 4px 8px; background: #efe9d6; border-radius: 6px; }
 
-.fiche { display: grid; grid-template-columns: 96px 1fr; gap: 10px; padding: 12px 0; border-bottom: 1px solid var(--bord); }
-.fiche-visuel { width: 96px; height: 70px; aspect-ratio: auto; }
+.fiche { display: grid; grid-template-columns: 1fr; gap: 10px; padding: 12px 0; border-bottom: 1px solid var(--bord); }
+@media (min-width: 620px) { .fiche { grid-template-columns: 120px 1fr; } }
+.fiche-visuel { width: 120px; }
 .fiche-champs { display: grid; gap: 8px; }
 .duo { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .case, .interrupteur { display: flex; align-items: center; gap: 8px; font-weight: 600; }
-.case input, .interrupteur input { width: 22px; height: 22px; min-height: 22px; accent-color: var(--olive); }
+.case input, .interrupteur input { flex: 0 0 22px; width: 22px; height: 22px; min-height: 22px; accent-color: var(--olive); }
 .interrupteur { font-size: 1.1rem; }
 .ajout { margin-top: 12px; }
 .ajout summary { font-weight: 700; cursor: pointer; padding: 6px 0; }
