@@ -1,19 +1,19 @@
 /* Admin — compléments à style.css */
-.barre { background: var(--olive); color: #fff; border-bottom: 3px solid var(--laiton); position: sticky; top: 0; z-index: 10; }
+.barre { background: var(--olive); color: #fff; border-bottom: 3px solid var(--laiton); }
 .barre-in { max-width: 760px; margin: 0 auto; padding: 8px 14px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .barre .marque { text-decoration: none; }
 .titre-admin { font-weight: 700; }
 .compte { margin-left: auto; font-size: .8rem; opacity: .85; overflow: hidden; text-overflow: ellipsis; max-width: 45vw; white-space: nowrap; }
 .btn.clair { background: transparent; color: #fff; border-color: rgba(255,255,255,.6); }
 
-.onglets { display: flex; gap: 6px; overflow-x: auto; padding: 12px 0 4px; position: sticky; top: 52px; background: var(--fond); z-index: 9; }
+.onglets { display: flex; gap: 6px; overflow-x: auto; padding: 12px 0 4px; position: sticky; top: 0; background: var(--fond); z-index: 9; }
 .onglets button { flex: 0 0 auto; min-height: 42px; padding: 6px 14px; border-radius: 999px; border: 1.5px solid var(--bord); background: #fff; font-weight: 700; cursor: pointer; }
 .onglets button.actif { background: var(--olive); color: #fff; border-color: var(--olive); }
 
 .tableau-bord { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 6px 0 12px; }
 .tuile { background: var(--carte); border: 1px solid var(--bord); border-radius: 10px; padding: 10px; display: grid; gap: 2px; }
 .tuile span { font-size: .8rem; color: var(--doux); font-weight: 600; }
-.tuile strong { font-size: 1.25rem; }
+.tuile strong { font-size: 1.1rem; line-height: 1.25; }
 .tuile.alerte { border-color: var(--laiton); background: #fbf3dc; }
 .tuile.large { grid-column: 1 / -1; }
 .tuile ul { margin: 2px 0 0; padding-left: 18px; }

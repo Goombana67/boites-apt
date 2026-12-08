@@ -5,7 +5,7 @@ export const STATUTS = ["À faire", "En cours", "Fait"];
 export const COUVERCLES = ["Calibre + silhouette de munition", "Texte personnalisé", "Sans marquage"];
 export const COUVERCLE_DEFAUT = COUVERCLES[0];
 export const AUTRE = "Autre (préciser)";
-export const LIMITES = { nom: 60, telephone: 20, precisions: 500, couleur: 40, texteCouvercle: 30, quantite: 20, lignes: 20 };
+export const LIMITES = { nom: 60, telephone: 20, precisions: 500, couleur: 40, texteCouvercle: 30, quantite: 20, lignes: 10 };
 
 export const PARAMETRES_DEFAUT = {
   couleurs: ["Noir", "Gris", "Blanc", "Vert kaki", "Vert foncé", "Bleu", "Rouge", "Orange", "Jaune", "Beige", "Bois"],
