@@ -2,7 +2,7 @@
 // et affichage du panier. Utilisé par la page de commande et par la saisie manuelle de l'admin.
 import {
   esc, euros, AUTRE, AUTRE_CALIBRE, COUVERCLE_STANDARD, FAMILLES, LIMITES,
-  calibresPour, famillesDe, totalLignes, libelleTotal, pastille, apercuCouvercle,
+  calibresPour, famillesDe, totalLignes, libelleTotal, pastille, apercuCouvercle, formeDuProduit,
 } from "./commun.js";
 
 // mode « fixe » : le produit est choisi ailleurs (page de commande) ; « liste » : menu des produits (admin).
@@ -101,13 +101,15 @@ export function creerConfigurateur(form, catalogue, { onAjout, mode = "liste" })
       $(`[data-nom="${n}"]`).textContent = radio(n) ? (radio(n) === AUTRE ? "autre" : radio(n)) : "";
     }
     const cal = fam.length ? valeur("calibre") : "";
-    const famCal = catalogue.calibres.find((c) => c.nom === f.calibre.value)?.categoriePrix || fam[0] || "gros";
+    const famCal = catalogue.calibres.find((c) => c.nom === f.calibre.value)?.categoriePrix || (fam.length === 1 ? fam[0] : "gros");
     $(".apercu").hidden = !perso;
     if (perso) {
+      const forme = fam.length ? formeDuProduit(p.id) : "libre";
+      $(".apercu").dataset.forme = forme;
       $(".apercu").innerHTML = apercuCouvercle({
-        couleurBoite: valeur("couleurBoite"), couleurEncre: valeur("couleurCouvercle"),
-        calibre: cal, texte: f.texteCouvercle.value.trim(), famille: famCal, sansCalibre: fam.length === 0,
-      }) + `<p class="apercu-note">Aperçu indicatif</p>`;
+        forme, couleurBoite: valeur("couleurBoite"), couleurEncre: valeur("couleurCouvercle"),
+        calibre: cal, texte: f.texteCouvercle.value.trim(), famille: famCal,
+      }) + `<p class="apercu-note">Aperçu indicatif de ta ${esc(p.nom.toLowerCase())}</p>`;
     }
     const q = parseInt(f.quantite.value, 10) || 1;
     const prix = typeof p.prix === "number" ? ` · ${euros(p.prix * q)}` : "";

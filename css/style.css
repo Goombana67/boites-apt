@@ -98,8 +98,10 @@ input:focus, select:focus, textarea:focus { border-color: var(--caisse); outline
 .erreur { background: #fbe9e7; color: var(--erreur); border-radius: 8px; padding: 10px 12px; margin: 0; font-weight: 600; }
 
 /* Aperçu du couvercle */
-.apercu { width: min(240px, 72%); margin: 0 auto; }
-.apercu svg { width: 100%; height: auto; display: block; filter: drop-shadow(0 3px 0 rgba(0,0,0,.12)); }
+.apercu { display: grid; justify-items: center; }
+.apercu svg { display: block; height: 200px; width: auto; max-width: 100%; filter: drop-shadow(0 3px 0 rgba(0,0,0,.12)); }
+.apercu[data-forme="normale"] svg { height: 250px; }
+.apercu[data-forme="mini"] svg { height: 160px; }
 .apercu-note { text-align: center; color: var(--gris); font-size: .78rem; margin: 2px 0 0; }
 
 /* Pastilles de couleur */
