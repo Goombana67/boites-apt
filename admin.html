@@ -99,12 +99,12 @@
         </div>
         <div class="carte">
           <h2>Calibres</h2>
-          <p class="facultatif">Petit = prix « Boîte petit calibre », gros = prix « Boîte gros calibre ». Décocher « actif » retire le calibre des listes sans l'effacer.</p>
+          <p class="facultatif">La famille décide dans quelles boîtes le calibre est proposé (case « Calibres proposés » de chaque produit). Décocher « actif » retire le calibre des listes sans l'effacer. La capacité n'est pas montrée aux clients.</p>
           <div id="admin-calibres"></div>
           <details class="ajout"><summary>Ajouter un calibre</summary>
             <form id="nouveau-calibre" class="formulaire">
               <label class="champ">Nom affiché<input name="nom" required maxlength="40" placeholder="ex. 6,5×55 SE"></label>
-              <label class="champ">Catégorie de prix<select name="categoriePrix"><option value="petit">Petit</option><option value="gros">Gros</option></select></label>
+              <label class="champ">Famille<select name="categoriePrix"><option value="petit">Armes de poing et .22</option><option value="gros">Carabine</option><option value="chasse">Fusil de chasse</option></select></label>
               <label class="champ">Capacité (cartouches)<input name="capacite" type="number" min="1" max="1000"></label>
               <button class="btn principal" type="submit">Ajouter</button>
             </form></details>

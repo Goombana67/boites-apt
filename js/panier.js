@@ -1,6 +1,9 @@
-// Composition d'une ligne (produit → calibre → quantité → couleurs → couvercle) et affichage du panier.
+// Composition d'une ligne (produit → calibre → quantité → couleurs → personnalisation) et affichage du panier.
 // Utilisé par la page de commande et par la saisie manuelle de l'admin.
-import { esc, euros, AUTRE, COUVERCLES, COUVERCLE_DEFAUT, LIMITES, calibresPour, totalLignes, libelleTotal } from "./commun.js";
+import {
+  esc, euros, AUTRE, AUTRE_CALIBRE, COUVERCLE_STANDARD, FAMILLES, LIMITES,
+  calibresPour, famillesDe, totalLignes, libelleTotal,
+} from "./commun.js";
 
 export function creerConfigurateur(form, catalogue, { onAjout }) {
   const produits = () => catalogue.produits.filter((p) => p.actif !== false);
@@ -11,25 +14,26 @@ export function creerConfigurateur(form, catalogue, { onAjout }) {
       <select name="produit" required></select></label>
     <label class="champ" data-bloc="calibre">Calibre
       <select name="calibre" required></select></label>
+    <label class="champ autre" data-autre="calibre" hidden>Quel calibre ?
+      <input name="calibreAutre" maxlength="30" autocomplete="off" placeholder="ex. 6,5×47 Lapua"></label>
     <div class="champ">Quantité
       <div class="stepper">
         <button type="button" data-q="-1" aria-label="Moins">−</button>
         <input name="quantite" type="number" inputmode="numeric" min="1" max="${LIMITES.quantite}" value="1" required>
         <button type="button" data-q="1" aria-label="Plus">+</button>
       </div></div>
-    <label class="champ"><span data-lib="couleurBoite">Couleur de la boîte</span>
+    <label class="champ" data-bloc="couleurs">Couleur de la boîte
       <select name="couleurBoite" required></select></label>
     <label class="champ autre" data-autre="couleurBoite" hidden>Quelle couleur ?
       <input name="couleurBoiteAutre" maxlength="${LIMITES.couleur - 8}" autocomplete="off"></label>
-    <label class="champ" data-bloc="couvercle">Couleur du couvercle
+    <label class="champ" data-bloc="couleurs">Couleur de l'écriture &amp; de l'insert
+      <span class="aide">Texte et dessin de la munition sur le couvercle, et insert qui tient les cartouches.</span>
       <select name="couleurCouvercle" required></select></label>
     <label class="champ autre" data-autre="couleurCouvercle" hidden>Quelle couleur ?
       <input name="couleurCouvercleAutre" maxlength="${LIMITES.couleur - 8}" autocomplete="off"></label>
-    <fieldset class="champ" data-bloc="couvercle"><legend>Marquage du couvercle</legend>
-      ${COUVERCLES.map((c) => `<label class="radio"><input type="radio" name="couvercle" value="${esc(c)}" ${c === COUVERCLE_DEFAUT ? "checked" : ""}> ${esc(c)}</label>`).join("")}
-    </fieldset>
-    <label class="champ" data-bloc="texte" hidden>Texte du couvercle (nom, pseudo…)
-      <input name="texteCouvercle" maxlength="${LIMITES.texteCouvercle}" autocomplete="off"></label>
+    <label class="champ" data-bloc="couleurs">Personnalisation du couvercle <span class="facultatif">(facultatif)</span>
+      <span class="aide">Le calibre et le dessin de la munition sont toujours gravés. Tu peux ajouter un nom ou un pseudo.</span>
+      <input name="texteCouvercle" maxlength="${LIMITES.texteCouvercle}" autocomplete="off" placeholder="Nom, pseudo…"></label>
     <p class="erreur" role="alert" hidden></p>
     <div class="actions">
       <button type="submit" class="btn principal" data-role="ajouter">Ajouter au panier</button>
@@ -46,46 +50,39 @@ export function creerConfigurateur(form, catalogue, { onAjout }) {
   function remplirProduits() {
     f.produit.innerHTML = produits().map((p) => `<option value="${esc(p.id)}">${esc(p.nom)} — ${esc(p.libellePrix || "")}</option>`).join("");
   }
-  function produitCourant() {
-    return catalogue.produits.find((p) => p.id === f.produit.value);
-  }
+  const produitCourant = () => catalogue.produits.find((p) => p.id === f.produit.value);
+  const personnalisable = (p) => p && p.avecCouvercle !== false;
+
   function majProduit() {
     const p = produitCourant();
     if (!p) return;
-    const avecCal = !!p.avecCalibre;
+    const fam = famillesDe(p);
+    const avecCal = fam.length > 0;
     $('[data-bloc="calibre"]').hidden = !avecCal;
     f.calibre.required = avecCal;
     if (avecCal) {
       const liste = calibresPour(p, catalogue.calibres);
-      const opt = (c) => `<option value="${esc(c.nom)}">${esc(c.nom)}${c.capacite ? ` — ${c.capacite} cartouches` : ""}</option>`;
+      const opt = (c) => `<option value="${esc(c.nom)}">${esc(c.nom)}</option>`;
       let html = `<option value="">Choisir le calibre…</option>`;
-      if (p.categorieCalibre) html += liste.map(opt).join("");
-      else {
-        const pe = liste.filter((c) => c.categoriePrix === "petit"), gr = liste.filter((c) => c.categoriePrix !== "petit");
-        html += `<optgroup label="Petits calibres">${pe.map(opt).join("")}</optgroup><optgroup label="Gros calibres">${gr.map(opt).join("")}</optgroup>`;
+      if (fam.length === 1) html += liste.map(opt).join("");
+      else for (const k of fam) {
+        const g = liste.filter((c) => c.categoriePrix === k);
+        if (g.length) html += `<optgroup label="${esc(FAMILLES[k] || k)}">${g.map(opt).join("")}</optgroup>`;
       }
+      html += `<option value="${AUTRE_CALIBRE}">${AUTRE_CALIBRE}</option>`;
       const ancien = f.calibre.value;
       f.calibre.innerHTML = html;
       if ([...f.calibre.options].some((o) => o.value === ancien)) f.calibre.value = ancien;
     }
-    const avecCouv = p.avecCouvercle !== false;
-    form.querySelectorAll('[data-bloc="couvercle"]').forEach((el) => (el.hidden = !avecCouv));
-    f.couleurCouvercle.required = avecCouv;
-    $('[data-lib="couleurBoite"]').textContent = avecCouv ? "Couleur de la boîte" : "Couleur";
-    majCouvercle();
+    form.querySelectorAll('[data-bloc="couleurs"]').forEach((el) => (el.hidden = !personnalisable(p)));
+    f.couleurBoite.required = f.couleurCouvercle.required = personnalisable(p);
     majAutres();
   }
-  function majCouvercle() {
-    const p = produitCourant();
-    const perso = p && p.avecCouvercle !== false && form.querySelector('input[name="couvercle"]:checked')?.value === "Texte personnalisé";
-    $('[data-bloc="texte"]').hidden = !perso;
-    f.texteCouvercle.required = perso;
-  }
   function majAutres() {
-    for (const n of ["couleurBoite", "couleurCouvercle"]) {
-      const bloc = $(`[data-autre="${n}"]`);
-      const visible = f[n].value === AUTRE && !f[n].closest("[hidden]");
-      bloc.hidden = !visible;
+    const regles = [["calibre", AUTRE_CALIBRE], ["couleurBoite", AUTRE], ["couleurCouvercle", AUTRE]];
+    for (const [n, val] of regles) {
+      const visible = f[n].value === val && !f[n].closest("[hidden]");
+      $(`[data-autre="${n}"]`).hidden = !visible;
       f[n + "Autre"].required = visible;
     }
   }
@@ -94,29 +91,22 @@ export function creerConfigurateur(form, catalogue, { onAjout }) {
     e.textContent = msg || "";
     e.hidden = !msg;
   }
-  function couleur(n) {
-    const v = f[n].value;
-    return v === AUTRE ? "Autre : " + f[n + "Autre"].value.trim() : v;
-  }
-  function selectionnerCouleur(n, valeur) {
-    if (!valeur) { f[n].value = ""; return; }
-    if (valeur.startsWith("Autre : ")) { f[n].value = AUTRE; f[n + "Autre"].value = valeur.slice(8); }
-    else if ([...f[n].options].some((o) => o.value === valeur)) f[n].value = valeur;
-    else { f[n].value = AUTRE; f[n + "Autre"].value = valeur; }
+  const valeur = (n, val) => (f[n].value === val ? "Autre : " + f[n + "Autre"].value.trim() : f[n].value);
+  function selectionner(n, v, val) {
+    if (!v) { f[n].value = ""; return; }
+    const brut = v.startsWith("Autre : ") ? v.slice(8) : null;
+    if (brut === null && [...f[n].options].some((o) => o.value === v)) f[n].value = v;
+    else { f[n].value = val; f[n + "Autre"].value = brut ?? v; }
   }
 
   form.addEventListener("click", (e) => {
     const b = e.target.closest("[data-q]");
-    if (b) {
-      const q = Math.min(LIMITES.quantite, Math.max(1, (parseInt(f.quantite.value, 10) || 1) + Number(b.dataset.q)));
-      f.quantite.value = q;
-    }
+    if (b) f.quantite.value = Math.min(LIMITES.quantite, Math.max(1, (parseInt(f.quantite.value, 10) || 1) + Number(b.dataset.q)));
     if (e.target.closest('[data-role="annuler"]')) reinitialiser();
   });
   form.addEventListener("change", (e) => {
     if (e.target === f.produit) majProduit();
-    if (e.target.name === "couvercle") majCouvercle();
-    if (e.target === f.couleurBoite || e.target === f.couleurCouvercle) majAutres();
+    if ([f.calibre, f.couleurBoite, f.couleurCouvercle].includes(e.target)) majAutres();
     erreur("");
   });
   form.addEventListener("submit", (e) => {
@@ -124,24 +114,23 @@ export function creerConfigurateur(form, catalogue, { onAjout }) {
     const p = produitCourant();
     const q = parseInt(f.quantite.value, 10);
     if (!p) return erreur("Choisis un produit.");
-    if (p.avecCalibre && !f.calibre.value) return erreur("Choisis le calibre dans la liste.");
+    const avecCal = famillesDe(p).length > 0;
+    if (avecCal && !f.calibre.value) return erreur("Choisis le calibre dans la liste.");
+    if (avecCal && f.calibre.value === AUTRE_CALIBRE && !f.calibreAutre.value.trim()) return erreur("Précise le calibre.");
     if (!(q >= 1 && q <= LIMITES.quantite)) return erreur(`La quantité va de 1 à ${LIMITES.quantite}.`);
-    if (!f.couleurBoite.value) return erreur("Choisis la couleur.");
-    if (f.couleurBoite.value === AUTRE && !f.couleurBoiteAutre.value.trim()) return erreur("Précise la couleur.");
-    const avecCouv = p.avecCouvercle !== false;
-    if (avecCouv && !f.couleurCouvercle.value) return erreur("Choisis la couleur du couvercle.");
-    if (avecCouv && f.couleurCouvercle.value === AUTRE && !f.couleurCouvercleAutre.value.trim()) return erreur("Précise la couleur du couvercle.");
-    const couvercle = avecCouv ? form.querySelector('input[name="couvercle"]:checked')?.value || COUVERCLE_DEFAUT : "";
-    const texte = couvercle === "Texte personnalisé" ? f.texteCouvercle.value.trim() : "";
-    if (couvercle === "Texte personnalisé" && !texte) return erreur("Écris le texte du couvercle.");
+    const perso = personnalisable(p);
+    if (perso && !f.couleurBoite.value) return erreur("Choisis la couleur de la boîte.");
+    if (perso && f.couleurBoite.value === AUTRE && !f.couleurBoiteAutre.value.trim()) return erreur("Précise la couleur de la boîte.");
+    if (perso && !f.couleurCouvercle.value) return erreur("Choisis la couleur de l'écriture et de l'insert.");
+    if (perso && f.couleurCouvercle.value === AUTRE && !f.couleurCouvercleAutre.value.trim()) return erreur("Précise la couleur de l'écriture et de l'insert.");
     const ligne = {
       produit: p.nom,
-      calibre: p.avecCalibre ? f.calibre.value : "",
+      calibre: avecCal ? valeur("calibre", AUTRE_CALIBRE) : "",
       quantite: q,
-      couleurBoite: couleur("couleurBoite"),
-      couleurCouvercle: avecCouv ? couleur("couleurCouvercle") : "",
-      couvercle,
-      texteCouvercle: texte,
+      couleurBoite: perso ? valeur("couleurBoite", AUTRE) : "",
+      couleurCouvercle: perso ? valeur("couleurCouvercle", AUTRE) : "",
+      couvercle: perso ? COUVERCLE_STANDARD : "",
+      texteCouvercle: perso ? f.texteCouvercle.value.trim() : "",
       prixUnitaire: typeof p.prix === "number" ? p.prix : null,
       statut: "À faire",
       imprimeur: "",
@@ -168,16 +157,13 @@ export function creerConfigurateur(form, catalogue, { onAjout }) {
     edition = index;
     majProduit();
     if (ligne) {
-      if (ligne.calibre) f.calibre.value = ligne.calibre;
+      selectionner("calibre", ligne.calibre, AUTRE_CALIBRE);
       f.quantite.value = ligne.quantite;
-      selectionnerCouleur("couleurBoite", ligne.couleurBoite);
-      selectionnerCouleur("couleurCouvercle", ligne.couleurCouvercle);
-      const r = form.querySelector(`input[name="couvercle"][value="${CSS.escape(ligne.couvercle || COUVERCLE_DEFAUT)}"]`);
-      if (r) r.checked = true;
+      selectionner("couleurBoite", ligne.couleurBoite, AUTRE);
+      selectionner("couleurCouvercle", ligne.couleurCouvercle, AUTRE);
       f.texteCouvercle.value = ligne.texteCouvercle || "";
       $('[data-role="ajouter"]').textContent = "Mettre à jour la ligne";
       $('[data-role="annuler"]').hidden = false;
-      majCouvercle();
       majAutres();
     }
   }
@@ -191,8 +177,10 @@ export function creerConfigurateur(form, catalogue, { onAjout }) {
 export function descLigne(l) {
   const parts = [];
   if (l.calibre) parts.push(l.calibre);
-  if (l.couleurBoite) parts.push(l.couleurCouvercle ? `boîte ${l.couleurBoite}, couvercle ${l.couleurCouvercle}` : l.couleurBoite);
-  if (l.couvercle) parts.push(l.couvercle === "Texte personnalisé" ? `texte « ${l.texteCouvercle} »` : l.couvercle.toLowerCase());
+  if (l.couleurBoite && l.couleurCouvercle) parts.push(`boîte ${l.couleurBoite}, écriture & insert ${l.couleurCouvercle}`);
+  else if (l.couleurBoite) parts.push(l.couleurBoite);
+  if (l.texteCouvercle) parts.push(`texte « ${l.texteCouvercle} »`);
+  if (l.couvercle && l.couvercle !== COUVERCLE_STANDARD) parts.push(l.couvercle.toLowerCase());
   return parts.join(" · ");
 }
 

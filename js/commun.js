@@ -2,13 +2,16 @@
 import { db, collection, doc, getDoc, getDocs } from "./firebase.js";
 
 export const STATUTS = ["À faire", "En cours", "Fait"];
-export const COUVERCLES = ["Calibre + silhouette de munition", "Texte personnalisé", "Sans marquage"];
-export const COUVERCLE_DEFAUT = COUVERCLES[0];
+// Marquage standard du couvercle (calibre + dessin de la munition) ; le client peut ajouter un texte.
+export const COUVERCLE_STANDARD = "Calibre + silhouette de munition";
 export const AUTRE = "Autre (préciser)";
+export const AUTRE_CALIBRE = "Autre calibre (préciser)";
+// Familles de calibres : elles décident quelles boîtes proposent quels calibres.
+export const FAMILLES = { petit: "Armes de poing et .22", gros: "Carabine", chasse: "Fusil de chasse" };
 export const LIMITES = { nom: 60, telephone: 20, precisions: 500, couleur: 40, texteCouvercle: 30, quantite: 20, lignes: 10 };
 
 export const PARAMETRES_DEFAUT = {
-  couleurs: ["Noir", "Gris", "Blanc", "Vert kaki", "Vert foncé", "Bleu", "Rouge", "Orange", "Jaune", "Beige", "Bois"],
+  couleurs: ["Noir", "Gris", "Blanc", "Vert foncé", "Bleu", "Rouge", "Orange", "Jaune", "Crème / beige"],
   imprimeurs: ["Yoann", "Florian", "Bernard"],
   commandesOuvertes: true,
   messageAccueil: "",
@@ -69,9 +72,20 @@ export async function chargerCatalogue() {
   };
 }
 
-// Calibres proposés pour un produit (filtrés par catégorie de prix si le produit en a une).
+// Familles de calibres proposées pour un produit (liste vide = pas de calibre à choisir).
+export function famillesDe(produit) {
+  if (Array.isArray(produit.categoriesCalibre)) return produit.categoriesCalibre;
+  if (!produit.avecCalibre) return [];
+  return produit.categorieCalibre ? [produit.categorieCalibre] : Object.keys(FAMILLES);
+}
+// Calibres proposés pour un produit.
 export function calibresPour(produit, calibres, inclureInactifs = false) {
-  return calibres.filter((c) => (inclureInactifs || c.actif !== false) && (!produit.categorieCalibre || c.categoriePrix === produit.categorieCalibre));
+  const fam = famillesDe(produit);
+  return calibres.filter((c) => (inclureInactifs || c.actif !== false) && fam.includes(c.categoriePrix));
+}
+export function photosDe(produit) {
+  if (Array.isArray(produit.photos)) return produit.photos.filter(Boolean);
+  return produit.photo ? [produit.photo] : [];
 }
 
 const TEINTES = {
@@ -100,11 +114,16 @@ export function visuelDrapeau() {
   <text x="127" y="58" text-anchor="middle" font-family="system-ui,sans-serif" font-weight="800" font-size="12" fill="#fff" transform="rotate(-90 127 58)">VIDE</text>
 </svg>`;
 }
+// Visuel d'un produit : ses photos (défilables si plusieurs), sinon une illustration neutre.
 export function visuelProduit(p) {
-  if (p.photo) return `<img src="${esc(p.photo)}" alt="${esc(p.nom)}" loading="lazy">`;
-  if (p.id === "drapeau" || !p.avecCouvercle) return visuelDrapeau();
-  const lib = p.id === "sur-mesure" ? "Sur mesure" : p.categorieCalibre === "petit" ? "9 mm" : p.categorieCalibre === "gros" ? ".308" : "XL";
-  return visuelBoite(lib);
+  const ph = photosDe(p);
+  if (ph.length === 1) return `<img src="${esc(ph[0])}" alt="${esc(p.nom)}" loading="lazy">`;
+  if (ph.length > 1) {
+    return `<span class="galerie">${ph.map((u, i) => `<img src="${esc(u)}" alt="${esc(p.nom)} – photo ${i + 1}" loading="lazy">`).join("")}</span>` +
+      `<span class="galerie-points" aria-hidden="true">${ph.map(() => "<i></i>").join("")}</span>`;
+  }
+  if (p.id === "drapeau") return visuelDrapeau();
+  return visuelBoite(p.id === "sur-mesure" ? "Sur mesure" : p.nom.replace(/^Boîte /, ""));
 }
 
 export function dateFr(ts) {

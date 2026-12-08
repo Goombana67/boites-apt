@@ -7,7 +7,7 @@ import {
 } from "./firebase.js";
 import {
   esc, euros, fmtTel, normTel, genNumero, totalLignes, libelleTotal, dateFr, chargerCatalogue, visuelProduit,
-  STATUTS, PARAMETRES_DEFAUT, LIMITES,
+  famillesDe, photosDe, STATUTS, PARAMETRES_DEFAUT, LIMITES, FAMILLES,
 } from "./commun.js";
 import { creerConfigurateur, rendrePanier, lignesPourEnvoi, descLigne } from "./panier.js";
 
@@ -310,7 +310,7 @@ function rendreAImprimer() {
 
 /* ---------- Export CSV ---------- */
 $("export-csv").onclick = () => {
-  const ent = ["Numéro", "Date", "Nom", "Téléphone", "Source", "Produit", "Calibre", "Quantité", "Couleur boîte", "Couleur couvercle", "Couvercle", "Texte couvercle", "Prix unitaire", "Statut", "Imprimeur", "Livrée", "Payée", "Archivée", "Total connu", "À confirmer", "Précisions", "Commentaire interne"];
+  const ent = ["Numéro", "Date", "Nom", "Téléphone", "Source", "Produit", "Calibre", "Quantité", "Couleur boîte", "Couleur écriture & insert", "Marquage", "Texte couvercle", "Prix unitaire", "Statut", "Imprimeur", "Livrée", "Payée", "Archivée", "Total connu", "À confirmer", "Précisions", "Commentaire interne"];
   const cell = (v) => { const s = String(v ?? ""); return /[";\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
   const ouiNon = (b) => (b ? "oui" : "non");
   const rows = [ent];
@@ -388,30 +388,26 @@ function rendreCatalogue() {
             <label class="champ">Prix (€)<input data-champ="prix" type="number" step="0.5" min="0" value="${typeof p.prix === "number" ? p.prix : ""}" placeholder="variable"></label>
             <label class="champ">Libellé du prix<input data-champ="libellePrix" value="${esc(p.libellePrix || "")}" maxlength="30"></label>
           </div>
-          <div class="duo">
-            <label class="champ">Calibres proposés<select data-champ="calibres">
-              <option value="aucun" ${!p.avecCalibre ? "selected" : ""}>Aucun</option>
-              <option value="petit" ${p.avecCalibre && p.categorieCalibre === "petit" ? "selected" : ""}>Petits calibres</option>
-              <option value="gros" ${p.avecCalibre && p.categorieCalibre === "gros" ? "selected" : ""}>Gros calibres</option>
-              <option value="tous" ${p.avecCalibre && !p.categorieCalibre ? "selected" : ""}>Tous</option></select></label>
-            <label class="champ">Ordre<input data-champ="ordre" type="number" value="${p.ordre ?? ""}"></label>
-          </div>
-          <label class="case"><input type="checkbox" data-champ="avecCouvercle" ${p.avecCouvercle !== false ? "checked" : ""}> Couvercle (couleur et marquage)</label>
+          <fieldset class="champ familles"><legend>Calibres proposés</legend>
+            ${Object.entries(FAMILLES).map(([k, lib]) => `<label class="case"><input type="checkbox" data-famille="${k}" ${famillesDe(p).includes(k) ? "checked" : ""}> ${esc(lib)}</label>`).join("")}
+          </fieldset>
+          <label class="case"><input type="checkbox" data-champ="avecCouvercle" ${p.avecCouvercle !== false ? "checked" : ""}> Couleurs et personnalisation du couvercle</label>
           <label class="case"><input type="checkbox" data-champ="actif" ${p.actif !== false ? "checked" : ""}> Proposé à la commande</label>
-          <div class="actions">
-            <label class="btn petit">📷 ${p.photo ? "Changer la photo" : "Ajouter une photo"}<input type="file" accept="image/*" data-photo hidden></label>
-            ${p.photo ? `<button type="button" class="btn petit danger" data-retirer-photo>Retirer la photo</button>` : ""}
+          <label class="champ">Ordre d'affichage<input data-champ="ordre" type="number" value="${p.ordre ?? ""}"></label>
+          <div class="photos-admin">
+            ${photosDe(p).map((u, i) => `<span class="vignette"><img src="${esc(u)}" alt=""><button type="button" class="btn petit danger" data-retirer-photo="${i}" aria-label="Retirer la photo ${i + 1}">✕</button></span>`).join("")}
+            ${photosDe(p).length < 5 ? `<label class="btn petit">📷 Ajouter une photo<input type="file" accept="image/*" data-photo hidden></label>` : ""}
           </div>
         </div>
       </div>`).join("");
   }
   const zoneC = $("admin-calibres");
   if (!zoneC.contains(document.activeElement)) {
-    zoneC.innerHTML = `<div class="calibres-tete"><span>Nom</span><span>Cat.</span><span>Capacité</span><span>Ordre</span><span>Actif</span></div>` +
+    zoneC.innerHTML = `<div class="calibres-tete"><span>Nom</span><span>Famille</span><span>Capacité</span><span>Ordre</span><span>Actif</span></div>` +
       catalogue.calibres.map((c) => `
       <div class="calibre ${c.actif === false ? "inactif" : ""}" data-calibre="${esc(c.id)}">
         <input data-champ="nom" value="${esc(c.nom)}" maxlength="40" aria-label="Nom">
-        <select data-champ="categoriePrix" aria-label="Catégorie"><option value="petit" ${c.categoriePrix === "petit" ? "selected" : ""}>Petit</option><option value="gros" ${c.categoriePrix === "gros" ? "selected" : ""}>Gros</option></select>
+        <select data-champ="categoriePrix" aria-label="Famille">${Object.entries({ petit: "Poing/.22", gros: "Carabine", chasse: "Chasse" }).map(([k, l]) => `<option value="${k}" ${c.categoriePrix === k ? "selected" : ""}>${l}</option>`).join("")}</select>
         <input data-champ="capacite" type="number" min="1" value="${c.capacite ?? ""}" placeholder="?" aria-label="Capacité">
         <input data-champ="ordre" type="number" value="${c.ordre ?? ""}" aria-label="Ordre">
         <input data-champ="actif" type="checkbox" ${c.actif !== false ? "checked" : ""} aria-label="Actif">
@@ -427,20 +423,28 @@ $("admin-produits").addEventListener("change", async (e) => {
     const fichier = e.target.files[0];
     if (!fichier) return;
     toast("Préparation de la photo…");
-    return action(async () => updateDoc(doc(db, "produits", id), { photo: await reduireImage(fichier) }), "Photo enregistrée");
+    const p = catalogue.produits.find((x) => x.id === id);
+    return action(async () => updateDoc(doc(db, "produits", id), { photos: [...photosDe(p), await reduireImage(fichier)].slice(0, 5), photo: "" }), "Photo ajoutée");
+  }
+  if (e.target.matches("[data-famille]")) {
+    const fam = [...fiche.querySelectorAll("[data-famille]:checked")].map((x) => x.dataset.famille);
+    return action(() => updateDoc(doc(db, "produits", id), { categoriesCalibre: fam, avecCalibre: fam.length > 0 }));
   }
   const champ = e.target.dataset.champ;
   let maj;
   if (champ === "prix") maj = { prix: e.target.value === "" ? null : Number(e.target.value) };
   else if (champ === "ordre") maj = { ordre: Number(e.target.value) || 0 };
-  else if (champ === "calibres") maj = { avecCalibre: e.target.value !== "aucun", categorieCalibre: ["petit", "gros"].includes(e.target.value) ? e.target.value : "" };
   else if (champ === "actif" || champ === "avecCouvercle") maj = { [champ]: e.target.checked };
   else maj = { [champ]: e.target.value.trim() };
   action(() => updateDoc(doc(db, "produits", id), maj));
 });
 $("admin-produits").addEventListener("click", (e) => {
   const b = e.target.closest("[data-retirer-photo]");
-  if (b) doubleAppui(b, "Confirmer", () => action(() => updateDoc(doc(db, "produits", b.closest("[data-produit]").dataset.produit), { photo: "" }), "Photo retirée"));
+  if (!b) return;
+  const id = b.closest("[data-produit]").dataset.produit;
+  const p = catalogue.produits.find((x) => x.id === id);
+  const i = Number(b.dataset.retirerPhoto);
+  doubleAppui(b, "Retirer ?", () => action(() => updateDoc(doc(db, "produits", id), { photos: photosDe(p).filter((_, j) => j !== i), photo: "" }), "Photo retirée"));
 });
 $("admin-calibres").addEventListener("change", (e) => {
   const ligne = e.target.closest("[data-calibre]");
@@ -473,7 +477,7 @@ $("nouveau-produit").addEventListener("submit", (e) => {
   action(async () => {
     await setDoc(doc(db, "produits", slug(nom)), {
       nom, description: "", prix, libellePrix: f.libellePrix.value.trim() || (prix === null ? "Sur devis" : euros(prix)),
-      avecCalibre: false, categorieCalibre: "", avecCouvercle: true, actif: true, ordre, photo: "",
+      avecCalibre: true, categoriesCalibre: ["petit", "gros"], avecCouvercle: true, actif: true, ordre, photos: [],
     });
     e.target.reset();
   }, "Produit ajouté");

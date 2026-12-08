@@ -33,6 +33,13 @@ async function demarrer() {
       <span class="produit-prix">${esc(x.libellePrix || "")}</span>
       ${x.description ? `<span class="produit-desc">${esc(x.description)}</span>` : ""}
     </button>`).join("");
+  // Galeries de photos : le point actif suit le défilement.
+  document.querySelectorAll(".galerie").forEach((g) => {
+    const points = g.nextElementSibling?.children || [];
+    const maj = () => { const i = Math.round(g.scrollLeft / g.clientWidth); [...points].forEach((p, j) => p.classList.toggle("on", i === j)); };
+    g.addEventListener("scroll", maj, { passive: true });
+    maj();
+  });
   $("catalogue").addEventListener("click", (e) => {
     const b = e.target.closest("[data-produit]");
     if (!b) return;
