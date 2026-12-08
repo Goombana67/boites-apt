@@ -9,7 +9,7 @@ import {
 } from "./firebase.js";
 import {
   esc, euros, fmtTel, normTel, genNumero, totalLignes, libelleTotal, dateFr, chargerCatalogue, visuelProduit,
-  famillesDe, photosDe, pastille, reduireImage, apercuCouvercle, formeDuProduit, STATUTS, PARAMETRES_DEFAUT, LIMITES, FAMILLES,
+  famillesDe, photosDe, pastille, reduireImage, apercuCouvercle, formeDuProduit, TAILLES, STATUTS, PARAMETRES_DEFAUT, LIMITES, FAMILLES,
 } from "./commun.js";
 import { creerConfigurateur, rendrePanier, lignesPourEnvoi, descLigne, pastillesLigne } from "./panier.js";
 
@@ -349,6 +349,11 @@ for (const id of ["liste-commandes", "a-imprimer"]) {
 }
 
 /* ---------- Vue « À imprimer » ---------- */
+const refBobine = (coul) => {
+  const p = catalogue.parametres;
+  const ref = p.refsBambu?.[coul];
+  return ref ? ` <span class="ref-bobine">Bambu ${esc(p.gammes?.[coul] || "")} ${esc(ref)}</span>` : "";
+};
 function majLienFichiers() {
   const a = $("lien-fichiers");
   a.hidden = !prive.lienFichiers3D;
@@ -374,7 +379,7 @@ function rendreAImprimer() {
   zone.innerHTML = noms.filter((n) => !filtres.imprimerQui || n === filtres.imprimerQui).map((imp) => {
     const couleurs = Object.keys(groupes[imp]).sort((a, b) => a.localeCompare(b, "fr"));
     return `<div class="groupe-imp"><h3>${esc(imp)} <span class="facultatif">${compte(imp)} pièce${compte(imp) > 1 ? "s" : ""}</span></h3>
-      ${couleurs.map((coul) => `<p class="couleur-titre">${pastille(coul, "pastille mini")} ${esc(coul)}</p>
+      ${couleurs.map((coul) => `<p class="couleur-titre">${pastille(coul, "pastille mini")} ${esc(coul)}${refBobine(coul)}</p>
         <ul class="lignes">${groupes[imp][coul].map(({ c, l, i }) => htmlLigne(c, l, i, `<span class="ref">Commande ${esc(c.numero)} · ${esc(c.client?.nom)}</span>`)).join("")}</ul>`).join("")}
     </div>`;
   }).join("");
@@ -383,25 +388,39 @@ $("imp-filtre").addEventListener("click", (e) => { const b = e.target.closest("[
 
 /* ---------- Stock ---------- */
 const cleArticle = (a) => [a.produit, a.calibre, a.couleurBoite, a.couleurCouvercle, (a.texteCouvercle || "").toUpperCase()].join("|");
-// Nombre de boîtes en stock identiques à une ligne de commande (même boîte, calibre, couleurs et texte).
-const enStock = (l) => stock.filter((a) => cleArticle(a) === cleArticle(l)).reduce((n, a) => n + (a.quantite || 0), 0);
+// Boîtes en stock identiques à une ligne de commande (même boîte, calibre, couleurs et texte), avec qui les détient.
+const enStock = (l) => {
+  const parQui = {};
+  for (const a of stock) if (a.quantite > 0 && cleArticle(a) === cleArticle(l)) parQui[a.detenteur || "?"] = (parQui[a.detenteur || "?"] || 0) + a.quantite;
+  const n = Object.values(parQui).reduce((x, y) => x + y, 0);
+  return n ? `${n} (${Object.entries(parQui).map(([q, k]) => `${q} ${k}`).join(", ")})` : "";
+};
+function remplirDetenteurs() {
+  const sel = $("stock-detenteur");
+  const v = sel.value;
+  const prenom = utilisateur?.displayName?.split(" ")[0] || "";
+  sel.innerHTML = catalogue.parametres.imprimeurs.map((i) => `<option>${esc(i)}</option>`).join("");
+  sel.value = v || (catalogue.parametres.imprimeurs.includes(prenom) ? prenom : catalogue.parametres.imprimeurs[0] || "");
+}
 
 let stockConf = null;
 function preparerStock() {
+  remplirDetenteurs();
   if (stockConf) return;
   stockConf = creerConfigurateur($("stock-config"), catalogue, {
     libelleAjout: "Ajouter au stock",
     async onAjout(l) {
       const famille = catalogue.calibres.find((c) => c.nom === l.calibre)?.categoriePrix || "";
-      const existant = stock.find((a) => cleArticle(a) === cleArticle(l));
+      const detenteur = $("stock-detenteur").value;
+      const existant = stock.find((a) => cleArticle(a) === cleArticle(l) && (a.detenteur || "") === detenteur);
       const ok = await action(async () => {
         if (existant) await updateDoc(doc(db, "stock", existant.id), { quantite: increment(l.quantite), majLe: serverTimestamp() });
         else await setDoc(doc(collection(db, "stock")), {
           produit: l.produit, produitId: l._produitId, calibre: l.calibre, famille, couleurBoite: l.couleurBoite,
-          couleurCouvercle: l.couleurCouvercle, texteCouvercle: l.texteCouvercle, quantite: l.quantite,
+          couleurCouvercle: l.couleurCouvercle, texteCouvercle: l.texteCouvercle, quantite: l.quantite, detenteur,
           ajouteLe: serverTimestamp(), majLe: serverTimestamp(),
         });
-      }, existant ? `Stock mis à jour (+${l.quantite})` : "Ajouté au stock");
+      }, existant ? `Stock mis à jour (+${l.quantite}, chez ${detenteur})` : `Ajouté au stock, chez ${detenteur}`);
       if (ok) $("stock-form-bloc").hidden = true;
     },
   });
@@ -414,7 +433,7 @@ function rendreStock() {
   const zone = $("stock-liste");
   const q = $("stock-recherche").value.trim().toLowerCase();
   const liste = stock
-    .filter((a) => !q || [a.produit, a.calibre, a.couleurBoite, a.couleurCouvercle, a.texteCouvercle].join(" ").toLowerCase().includes(q))
+    .filter((a) => !q || [a.produit, a.calibre, a.couleurBoite, a.couleurCouvercle, a.texteCouvercle, a.detenteur].join(" ").toLowerCase().includes(q))
     .sort((a, b) => (b.quantite > 0) - (a.quantite > 0) || String(a.produit).localeCompare(b.produit, "fr") || String(a.calibre).localeCompare(b.calibre, "fr"));
   const total = stock.reduce((n, a) => n + (a.quantite || 0), 0);
   $("stock-compteur").textContent = stock.length ? `${total} boîte${total > 1 ? "s" : ""} en stock` : "";
@@ -425,6 +444,7 @@ function rendreStock() {
       <div class="article-infos">
         <strong>${esc(a.produit)}${a.calibre ? ` · ${esc(a.calibre)}` : ""}</strong>
         <span class="desc">${a.couleurBoite ? `boîte ${esc(a.couleurBoite)}, écriture & insert ${esc(a.couleurCouvercle)}` : ""}${a.texteCouvercle ? ` · « ${esc(a.texteCouvercle)} »` : ""}</span>
+        <label class="chez">Chez <select data-detenteur aria-label="Chez qui">${[...new Set([...catalogue.parametres.imprimeurs, a.detenteur].filter(Boolean))].map((i) => `<option ${i === a.detenteur ? "selected" : ""}>${esc(i)}</option>`).join("")}${a.detenteur ? "" : `<option selected value="">?</option>`}</select></label>
         <div class="article-actions">
           <div class="stepper" role="group" aria-label="Quantité en stock">
             <button type="button" data-delta="-1" aria-label="Une de moins">−</button>
@@ -453,6 +473,7 @@ $("stock-liste").addEventListener("click", (e) => {
 });
 $("stock-liste").addEventListener("change", (e) => {
   const art = e.target.closest("[data-stock]");
+  if (art && e.target.matches("[data-detenteur]")) return action(() => updateDoc(doc(db, "stock", art.dataset.stock), { detenteur: e.target.value, majLe: serverTimestamp() }), `Boîte notée chez ${e.target.value}`);
   if (!art || !e.target.matches("[data-qte]")) return;
   const v = Math.max(0, parseInt(e.target.value, 10) || 0);
   action(() => updateDoc(doc(db, "stock", art.dataset.stock), { quantite: v, majLe: serverTimestamp() }));
@@ -651,6 +672,7 @@ function rendreCatalogue() {
         <input data-champ="actif" type="checkbox" ${c.actif !== false ? "checked" : ""} aria-label="Proposé">
         <input data-champ="nom" value="${esc(c.nom)}" maxlength="40" aria-label="Nom">
         <select data-champ="categoriePrix" aria-label="Famille">${Object.entries({ petit: "Poing/.22", gros: "Carabine", chasse: "Chasse" }).map(([k, l]) => `<option value="${k}" ${c.categoriePrix === k ? "selected" : ""}>${l}</option>`).join("")}</select>
+        <div class="capacites">${TAILLES.map(([k, l]) => `<label>${l}<input data-capacite="${k}" value="${esc(c.capacites?.[k] || "")}" maxlength="12" placeholder="—"></label>`).join("")}</div>
       </div>`).join("")}`).join("");
   }
 }
@@ -689,6 +711,7 @@ $("admin-produits").addEventListener("click", (e) => {
 $("admin-calibres").addEventListener("change", (e) => {
   const ligne = e.target.closest("[data-calibre]");
   if (!ligne) return;
+  if (e.target.matches("[data-capacite]")) return action(() => updateDoc(doc(db, "calibres", ligne.dataset.calibre), { [`capacites.${e.target.dataset.capacite}`]: e.target.value.trim() }));
   const champ = e.target.dataset.champ;
   let v = e.target.type === "checkbox" ? e.target.checked : e.target.value;
   if (champ === "nom") v = v.trim();
@@ -728,7 +751,8 @@ function rendreReglages() {
   const p = catalogue.parametres;
   f.elements.commandesOuvertes.checked = p.commandesOuvertes !== false;
   f.elements.messageAccueil.value = p.messageAccueil || "";
-  f.elements.couleurs.value = (p.couleurs || []).join("\n");
+  f.elements.couleurs.value = (p.couleurs || []).map((c) => [c, p.teintes?.[c], p.gammes?.[c], p.refsBambu?.[c]].filter(Boolean).length > 1
+    ? [c, p.teintes?.[c] || "", p.gammes?.[c] || "", p.refsBambu?.[c] || ""].join(" | ").replace(/( \| )+$/, "") : c).join("\n");
   f.elements.imprimeurs.value = (p.imprimeurs || []).join("\n");
   f.elements.lienFichiers3D.value = prive.lienFichiers3D || "";
 }
@@ -738,13 +762,22 @@ $("reglages").addEventListener("submit", (e) => {
   const liste = (t) => [...new Set(t.split("\n").map((x) => x.trim()).filter(Boolean))];
   const lien = f.lienFichiers3D.value.trim();
   if (lien && !/^https:\/\//.test(lien)) return toast("Le lien doit commencer par https://", true);
+  const couleurs = [], teintes = {}, gammes = {}, refsBambu = {};
+  for (const ligne of f.couleurs.value.split("\n")) {
+    const [nom, hex, gamme, ref] = ligne.split("|").map((x) => (x || "").trim());
+    if (!nom || couleurs.includes(nom)) continue;
+    couleurs.push(nom);
+    if (/^#[0-9a-f]{6}$/i.test(hex || "")) teintes[nom] = hex.toUpperCase();
+    if (gamme) gammes[nom] = gamme;
+    if (ref) refsBambu[nom] = ref;
+  }
   action(async () => {
-    await setDoc(doc(db, "parametres", "general"), {
+    await updateDoc(doc(db, "parametres", "general"), {
       commandesOuvertes: f.commandesOuvertes.checked,
       messageAccueil: f.messageAccueil.value.trim(),
-      couleurs: liste(f.couleurs.value),
+      couleurs, teintes, gammes, refsBambu,
       imprimeurs: liste(f.imprimeurs.value),
-    }, { merge: true });
+    });
     await setDoc(doc(db, "prive", "reglages"), { lienFichiers3D: lien }, { merge: true });
   }, "Réglages enregistrés");
 });

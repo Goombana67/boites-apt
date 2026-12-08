@@ -180,3 +180,13 @@ input:focus, select:focus, textarea:focus { border-color: var(--caisse); outline
 .ticket .lignes { text-align: left; margin: 16px 0 0; }
 .ticket .total { text-align: left; }
 .ticket .btn { margin-top: 14px; }
+
+/* Gammes de filament et contenance */
+.gammes { display: flex; gap: 6px; margin-bottom: 10px; }
+.puce-gamme { min-height: 34px; padding: 4px 14px; border-radius: 999px; border: 1px solid var(--trait); background: var(--blanc); font-weight: 600; font-size: .88rem; cursor: pointer; color: var(--encre); }
+.puce-gamme.on { background: var(--encre); border-color: var(--encre); color: #fff; }
+.contenance { margin: -8px 0 0; padding: 10px 12px; background: var(--sable-clair); border-radius: var(--rayon-champ); font-size: .95rem; }
+.contenance strong { color: var(--caisse); }
+.contenances { display: flex; flex-wrap: wrap; gap: 4px 6px; margin-top: 6px; font-size: .82rem; color: var(--gris); }
+.contenances span { padding: 1px 8px; border-radius: 999px; background: var(--blanc); border: 1px solid var(--trait); }
+.contenances span.on { border-color: var(--caisse); color: var(--caisse); font-weight: 700; }

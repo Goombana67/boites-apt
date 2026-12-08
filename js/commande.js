@@ -1,5 +1,6 @@
 // Page de commande publique.
 import { db, doc, setDoc, serverTimestamp } from "./firebase.js";
+import { ntfy } from "./config.js";
 import { esc, chargerCatalogue, visuelProduit, photosDe, normTel, genNumero, totalLignes, libelleTotal, LIMITES } from "./commun.js";
 import { creerConfigurateur, rendrePanier, lignesPourEnvoi, descLigne, pastillesLigne } from "./panier.js";
 
@@ -151,6 +152,7 @@ $("coordonnees").addEventListener("submit", async (e) => {
       await setDoc(doc(db, "commandes", numero), donnees(numero));
       lignes = [];
       sauver();
+      notifier(numero, envoi, connu, aConfirmer);
       return afficherConfirmation(numero, envoi, connu, aConfirmer);
     } catch (err) {
       console.error(err); // un numéro déjà pris est refusé : on en tire un autre
@@ -160,6 +162,26 @@ $("coordonnees").addEventListener("submit", async (e) => {
   bouton.textContent = "Envoyer ma commande";
   alerteCoord("La commande n'a pas été enregistrée. Vérifie ta connexion et réessaie, ou passe commande au stand.");
 });
+
+// Prévient Yoann et Florian sur leur téléphone (appli ntfy). Sans effet sur la commande si l'envoi échoue.
+function notifier(numero, envoi, connu, aConfirmer) {
+  const n = envoi.reduce((s, l) => s + l.quantite, 0);
+  const detail = envoi.map((l) => `${l.quantite} × ${l.produit}${l.calibre ? " " + l.calibre.replace(/^Autre : /, "") : ""}`).join("\n");
+  try {
+    fetch(ntfy.serveur, {
+      method: "POST",
+      keepalive: true,
+      body: JSON.stringify({
+        topic: ntfy.sujet,
+        title: `Nouvelle commande ${numero}`,
+        message: `${n} article${n > 1 ? "s" : ""} · ${libelleTotal(connu, aConfirmer)}\n${detail}`,
+        tags: ["package"],
+        priority: 4,
+        click: new URL("admin.html", location.href).href,
+      }),
+    }).catch(() => {});
+  } catch { /* notification facultative */ }
+}
 
 function afficherConfirmation(numero, envoi, connu, aConfirmer) {
   $("ouvert").hidden = true;

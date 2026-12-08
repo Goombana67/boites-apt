@@ -60,6 +60,7 @@
         </div>
         <p class="aide">Les boîtes imprimées d'avance, prêtes à vendre. Les lignes de commande qui correspondent affichent « en stock ».</p>
         <div id="stock-form-bloc" class="bloc" hidden>
+          <label class="champ detenteur">Chez qui est la boîte ?<select id="stock-detenteur"></select></label>
           <form id="stock-config" class="formulaire config" novalidate></form>
           <button type="button" class="btn lien" id="stock-fermer">Fermer</button>
         </div>
@@ -118,8 +119,8 @@
             <textarea name="messageAccueil" rows="2" maxlength="300"></textarea></label>
           <label class="champ"><span>Lien des fichiers 3D <span class="facultatif">visible seulement dans l'admin</span></span>
             <input name="lienFichiers3D" type="url" placeholder="https://drive.google.com/…"></label>
-          <label class="champ"><span>Couleurs proposées <span class="facultatif">une par ligne</span></span>
-            <textarea name="couleurs" rows="6"></textarea></label>
+          <label class="champ"><span>Couleurs proposées <span class="facultatif">une par ligne : nom | #teinte | gamme | nom Bambu</span></span>
+            <textarea name="couleurs" rows="8" spellcheck="false"></textarea></label>
           <label class="champ"><span>Imprimeurs <span class="facultatif">un par ligne</span></span>
             <textarea name="imprimeurs" rows="3"></textarea></label>
           <button type="submit" class="btn action">Enregistrer les réglages</button>
@@ -142,7 +143,7 @@
 
         <details class="bloc repli">
           <summary>Calibres</summary>
-          <p class="aide">La famille décide dans quelles boîtes le calibre est proposé. Décocher retire le calibre des listes sans l'effacer.</p>
+          <p class="aide">La famille décide dans quelles boîtes le calibre est proposé. Décocher retire le calibre des listes sans l'effacer. Contenances par taille (Mini, Petite, Normale, Grande) affichées aux clients ; vide = à confirmer. Exemples : « 50 », « 20 ou 25 ».</p>
           <div id="admin-calibres"></div>
           <details class="ajout-repli"><summary>Ajouter un calibre</summary>
             <form id="nouveau-calibre" class="formulaire">

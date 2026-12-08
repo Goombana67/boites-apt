@@ -126,265 +126,552 @@
    "id": "9-mm-9x19",
    "nom": "9 mm (9×19)",
    "categoriePrix": "petit",
-   "capacite": null,
    "actif": true,
-   "ordre": 10
+   "ordre": 10,
+   "capacites": {
+    "mini": "10 ou 18",
+    "petite": "25",
+    "normale": "50",
+    "grande": "100 ou 150"
+   }
   },
   {
    "id": "380-acp",
    "nom": ".380 ACP",
    "categoriePrix": "petit",
-   "capacite": null,
    "actif": true,
-   "ordre": 20
+   "ordre": 20,
+   "capacites": {
+    "mini": "18",
+    "petite": "25",
+    "normale": "50",
+    "grande": "150"
+   }
   },
   {
    "id": "40-s-w",
    "nom": ".40 S&W",
    "categoriePrix": "petit",
-   "capacite": null,
    "actif": true,
-   "ordre": 30
+   "ordre": 30,
+   "capacites": {
+    "petite": "25",
+    "normale": "50"
+   }
   },
   {
    "id": "10-mm",
    "nom": "10 mm",
    "categoriePrix": "petit",
-   "capacite": null,
    "actif": true,
-   "ordre": 40
+   "ordre": 40,
+   "capacites": {
+    "petite": "25",
+    "normale": "50"
+   }
   },
   {
    "id": "45-acp",
    "nom": ".45 ACP",
    "categoriePrix": "petit",
-   "capacite": null,
    "actif": true,
-   "ordre": 50
+   "ordre": 50,
+   "capacites": {
+    "petite": "25",
+    "normale": "50"
+   }
   },
   {
    "id": "357-magnum-38-special",
    "nom": ".357 Magnum / .38 Special",
    "categoriePrix": "petit",
-   "capacite": null,
    "actif": true,
-   "ordre": 60
+   "ordre": 60,
+   "capacites": {
+    "petite": "25",
+    "normale": "50",
+    "grande": "100"
+   }
   },
   {
    "id": "44-magnum",
    "nom": ".44 Magnum",
    "categoriePrix": "petit",
-   "capacite": null,
    "actif": true,
-   "ordre": 70
+   "ordre": 70,
+   "capacites": {
+    "normale": "50"
+   }
   },
   {
    "id": "5-7x28",
    "nom": "5,7×28",
    "categoriePrix": "petit",
-   "capacite": null,
    "actif": true,
-   "ordre": 80
+   "ordre": 80,
+   "capacites": {
+    "normale": "50",
+    "grande": "100"
+   }
   },
   {
    "id": "22-lr",
    "nom": ".22 LR",
    "categoriePrix": "petit",
-   "capacite": null,
    "actif": true,
-   "ordre": 90
+   "ordre": 90,
+   "capacites": {
+    "mini": "32",
+    "petite": "25 à 49",
+    "normale": "120",
+    "grande": "300"
+   }
   },
   {
    "id": "17-hmr",
    "nom": ".17 HMR",
    "categoriePrix": "petit",
-   "capacite": null,
    "actif": true,
-   "ordre": 100
+   "ordre": 100,
+   "capacites": {
+    "normale": "120"
+   }
   },
   {
    "id": "223-rem-5-56",
    "nom": ".223 Rem / 5,56",
    "categoriePrix": "gros",
-   "capacite": null,
    "actif": true,
-   "ordre": 110
+   "ordre": 110,
+   "capacites": {
+    "mini": "10 ou 15",
+    "petite": "25 ou 36",
+    "normale": "50 ou 60",
+    "grande": "100 ou 152"
+   }
   },
   {
    "id": "22-250",
    "nom": ".22-250",
    "categoriePrix": "gros",
-   "capacite": null,
    "actif": true,
-   "ordre": 120
+   "ordre": 120,
+   "capacites": {
+    "normale": "50"
+   }
   },
   {
    "id": "300-blackout",
    "nom": ".300 Blackout",
    "categoriePrix": "gros",
-   "capacite": null,
    "actif": true,
-   "ordre": 130
+   "ordre": 130,
+   "capacites": {
+    "mini": "10 ou 15",
+    "petite": "25",
+    "normale": "50",
+    "grande": "100"
+   }
   },
   {
    "id": "7-62x39",
    "nom": "7,62×39",
    "categoriePrix": "gros",
-   "capacite": null,
    "actif": true,
-   "ordre": 140
+   "ordre": 140,
+   "capacites": {
+    "normale": "50",
+    "grande": "100"
+   }
   },
   {
    "id": "308-win-7-62x51",
    "nom": ".308 Win / 7,62×51",
    "categoriePrix": "gros",
-   "capacite": null,
    "actif": true,
-   "ordre": 150
+   "ordre": 150,
+   "capacites": {
+    "mini": "10",
+    "petite": "20 ou 25",
+    "normale": "50",
+    "grande": "100"
+   }
   },
   {
    "id": "6-5-creedmoor",
    "nom": "6,5 Creedmoor",
    "categoriePrix": "gros",
-   "capacite": null,
    "actif": true,
-   "ordre": 160
+   "ordre": 160,
+   "capacites": {
+    "petite": "20 ou 25",
+    "normale": "50",
+    "grande": "100"
+   }
   },
   {
    "id": "6-5x55-se",
    "nom": "6,5×55 SE",
    "categoriePrix": "gros",
-   "capacite": null,
    "actif": true,
-   "ordre": 170
+   "ordre": 170,
+   "capacites": {
+    "petite": "20"
+   }
   },
   {
    "id": "30-06-270",
    "nom": ".30-06 / .270",
    "categoriePrix": "gros",
-   "capacite": null,
    "actif": true,
-   "ordre": 180
+   "ordre": 180,
+   "capacites": {
+    "mini": "10",
+    "petite": "20",
+    "normale": "50",
+    "grande": "100"
+   }
   },
   {
    "id": "7-mm-08",
    "nom": "7 mm-08",
    "categoriePrix": "gros",
-   "capacite": null,
    "actif": true,
-   "ordre": 190
+   "ordre": 190,
+   "capacites": {
+    "normale": "50"
+   }
   },
   {
    "id": "7-mm-prc",
    "nom": "7 mm PRC",
    "categoriePrix": "gros",
-   "capacite": null,
    "actif": true,
-   "ordre": 200
+   "ordre": 200,
+   "capacites": {
+    "petite": "16",
+    "normale": "36"
+   }
   },
   {
    "id": "300-win-mag",
    "nom": ".300 Win Mag",
    "categoriePrix": "gros",
-   "capacite": null,
    "actif": true,
-   "ordre": 210
+   "ordre": 210,
+   "capacites": {
+    "mini": "8",
+    "petite": "16",
+    "normale": "40",
+    "grande": "80"
+   }
   },
   {
    "id": "338-win-mag",
    "nom": ".338 Win Mag",
    "categoriePrix": "gros",
-   "capacite": null,
    "actif": true,
-   "ordre": 220
+   "ordre": 220,
+   "capacites": {
+    "normale": "40"
+   }
   },
   {
    "id": "7-62x54r",
    "nom": "7,62×54R",
    "categoriePrix": "gros",
-   "capacite": null,
    "actif": true,
-   "ordre": 230
+   "ordre": 230,
+   "capacites": {
+    "petite": "16",
+    "normale": "36"
+   }
   },
   {
    "id": "30-30",
    "nom": ".30-30",
    "categoriePrix": "gros",
-   "capacite": null,
    "actif": true,
-   "ordre": 240
+   "ordre": 240,
+   "capacites": {
+    "mini": "10",
+    "petite": "20 ou 25",
+    "normale": "50"
+   }
   },
   {
    "id": "45-70",
    "nom": ".45-70",
    "categoriePrix": "gros",
-   "capacite": null,
    "actif": true,
-   "ordre": 250
+   "ordre": 250,
+   "capacites": {
+    "normale": "36",
+    "grande": "72"
+   }
   },
   {
    "id": "calibre-12",
    "nom": "Calibre 12",
    "categoriePrix": "chasse",
-   "capacite": null,
    "actif": true,
-   "ordre": 260
+   "ordre": 260,
+   "capacites": {
+    "normale": "15",
+    "grande": "30"
+   }
   },
   {
    "id": "calibre-16",
    "nom": "Calibre 16",
    "categoriePrix": "chasse",
-   "capacite": null,
    "actif": true,
-   "ordre": 270
+   "ordre": 270,
+   "capacites": {
+    "normale": "15",
+    "grande": "30"
+   }
   },
   {
    "id": "calibre-20",
    "nom": "Calibre 20",
    "categoriePrix": "chasse",
-   "capacite": null,
    "actif": true,
-   "ordre": 280
+   "ordre": 280,
+   "capacites": {
+    "normale": "15",
+    "grande": "30"
+   }
   }
  ],
  "parametres": {
   "couleurs": [
-   "Noir",
-   "Noir anthracite",
+   "Blanc jade",
+   "Beige",
    "Gris clair",
+   "Argent",
    "Gris",
-   "Argent brillant",
-   "Blanc",
-   "Blanc ivoire",
-   "Crème / beige",
-   "Rouge",
-   "Rouge bonbon brillant",
-   "Rouge pailleté",
+   "Gris foncé",
+   "Gris bleu",
+   "Noir",
+   "Magenta",
    "Rose",
-   "Rose lait",
+   "Rose vif",
+   "Rouge",
+   "Bordeaux",
    "Orange",
    "Orange citrouille",
-   "Abricot",
+   "Or",
+   "Jaune tournesol",
    "Jaune",
-   "Or brillant",
-   "Or pailleté",
-   "Vert menthe",
-   "Vert foncé",
-   "Turquoise",
-   "Bleu",
-   "Bleu clair",
-   "Bleu brillant",
-   "Bleu cobalt",
-   "Bleu glacier",
-   "Bleu bébé",
-   "Violet",
-   "Lilas",
-   "Brun désert",
-   "Marron cuivré",
-   "Marron foncé",
+   "Vert vif",
+   "Vert Bambu",
+   "Vert gui",
+   "Bronze",
+   "Marron cacao",
    "Marron",
-   "Caramel",
-   "Marron latte"
-  ]
+   "Turquoise",
+   "Cyan",
+   "Bleu cobalt",
+   "Bleu",
+   "Violet",
+   "Violet indigo",
+   "Blanc ivoire mat",
+   "Blanc os mat",
+   "Sable désert mat",
+   "Marron latte mat",
+   "Caramel mat",
+   "Terracotta mat",
+   "Marron foncé mat",
+   "Chocolat noir mat",
+   "Gris cendre mat",
+   "Gris Nardo mat",
+   "Noir charbon mat",
+   "Lilas mat",
+   "Rose sakura mat",
+   "Prune mat",
+   "Rouge écarlate mat",
+   "Rouge foncé mat",
+   "Orange mandarine mat",
+   "Jaune citron mat",
+   "Vert foncé mat",
+   "Vert herbe mat",
+   "Vert pomme mat",
+   "Bleu glacier mat",
+   "Bleu ciel mat",
+   "Bleu marine mat",
+   "Bleu nuit mat"
+  ],
+  "teintes": {
+   "Blanc jade": "#FFFFFF",
+   "Beige": "#F7E6DE",
+   "Gris clair": "#D1D3D5",
+   "Argent": "#A6A9AA",
+   "Gris": "#8E9089",
+   "Gris foncé": "#545454",
+   "Gris bleu": "#5B6579",
+   "Noir": "#000000",
+   "Magenta": "#EC008C",
+   "Rose": "#F55A74",
+   "Rose vif": "#F5547C",
+   "Rouge": "#C12E1F",
+   "Bordeaux": "#9D2235",
+   "Orange": "#FF6A13",
+   "Orange citrouille": "#FF9016",
+   "Or": "#E4BD68",
+   "Jaune tournesol": "#FEC600",
+   "Jaune": "#F4EE2A",
+   "Vert vif": "#BECF00",
+   "Vert Bambu": "#00AE42",
+   "Vert gui": "#3F8E43",
+   "Bronze": "#847D48",
+   "Marron cacao": "#6F5034",
+   "Marron": "#9D432C",
+   "Turquoise": "#00B1B7",
+   "Cyan": "#0086D6",
+   "Bleu cobalt": "#0056B8",
+   "Bleu": "#0A2989",
+   "Violet": "#5E43B7",
+   "Violet indigo": "#482960",
+   "Blanc ivoire mat": "#FFFFFF",
+   "Blanc os mat": "#CBC6B8",
+   "Sable désert mat": "#E8DBB7",
+   "Marron latte mat": "#D3B7A7",
+   "Caramel mat": "#AE835B",
+   "Terracotta mat": "#B15533",
+   "Marron foncé mat": "#7D6556",
+   "Chocolat noir mat": "#4D3324",
+   "Gris cendre mat": "#9B9EA0",
+   "Gris Nardo mat": "#757575",
+   "Noir charbon mat": "#000000",
+   "Lilas mat": "#AE96D4",
+   "Rose sakura mat": "#E8AFCF",
+   "Prune mat": "#950051",
+   "Rouge écarlate mat": "#DE4343",
+   "Rouge foncé mat": "#BB3D43",
+   "Orange mandarine mat": "#F99963",
+   "Jaune citron mat": "#F7D959",
+   "Vert foncé mat": "#68724D",
+   "Vert herbe mat": "#61C680",
+   "Vert pomme mat": "#C2E189",
+   "Bleu glacier mat": "#A3D8E1",
+   "Bleu ciel mat": "#56B7E6",
+   "Bleu marine mat": "#0078BF",
+   "Bleu nuit mat": "#042F56"
+  },
+  "gammes": {
+   "Blanc jade": "PLA Basic",
+   "Beige": "PLA Basic",
+   "Gris clair": "PLA Basic",
+   "Argent": "PLA Basic",
+   "Gris": "PLA Basic",
+   "Gris foncé": "PLA Basic",
+   "Gris bleu": "PLA Basic",
+   "Noir": "PLA Basic",
+   "Magenta": "PLA Basic",
+   "Rose": "PLA Basic",
+   "Rose vif": "PLA Basic",
+   "Rouge": "PLA Basic",
+   "Bordeaux": "PLA Basic",
+   "Orange": "PLA Basic",
+   "Orange citrouille": "PLA Basic",
+   "Or": "PLA Basic",
+   "Jaune tournesol": "PLA Basic",
+   "Jaune": "PLA Basic",
+   "Vert vif": "PLA Basic",
+   "Vert Bambu": "PLA Basic",
+   "Vert gui": "PLA Basic",
+   "Bronze": "PLA Basic",
+   "Marron cacao": "PLA Basic",
+   "Marron": "PLA Basic",
+   "Turquoise": "PLA Basic",
+   "Cyan": "PLA Basic",
+   "Bleu cobalt": "PLA Basic",
+   "Bleu": "PLA Basic",
+   "Violet": "PLA Basic",
+   "Violet indigo": "PLA Basic",
+   "Blanc ivoire mat": "PLA Matte",
+   "Blanc os mat": "PLA Matte",
+   "Sable désert mat": "PLA Matte",
+   "Marron latte mat": "PLA Matte",
+   "Caramel mat": "PLA Matte",
+   "Terracotta mat": "PLA Matte",
+   "Marron foncé mat": "PLA Matte",
+   "Chocolat noir mat": "PLA Matte",
+   "Gris cendre mat": "PLA Matte",
+   "Gris Nardo mat": "PLA Matte",
+   "Noir charbon mat": "PLA Matte",
+   "Lilas mat": "PLA Matte",
+   "Rose sakura mat": "PLA Matte",
+   "Prune mat": "PLA Matte",
+   "Rouge écarlate mat": "PLA Matte",
+   "Rouge foncé mat": "PLA Matte",
+   "Orange mandarine mat": "PLA Matte",
+   "Jaune citron mat": "PLA Matte",
+   "Vert foncé mat": "PLA Matte",
+   "Vert herbe mat": "PLA Matte",
+   "Vert pomme mat": "PLA Matte",
+   "Bleu glacier mat": "PLA Matte",
+   "Bleu ciel mat": "PLA Matte",
+   "Bleu marine mat": "PLA Matte",
+   "Bleu nuit mat": "PLA Matte"
+  },
+  "refsBambu": {
+   "Blanc jade": "Jade White",
+   "Beige": "Beige",
+   "Gris clair": "Light Gray",
+   "Argent": "Silver",
+   "Gris": "Gray",
+   "Gris foncé": "Dark Gray",
+   "Gris bleu": "Blue Grey",
+   "Noir": "Black",
+   "Magenta": "Magenta",
+   "Rose": "Pink",
+   "Rose vif": "Hot Pink",
+   "Rouge": "Red",
+   "Bordeaux": "Maroon Red",
+   "Orange": "Orange",
+   "Orange citrouille": "Pumpkin Orange",
+   "Or": "Gold",
+   "Jaune tournesol": "Sunflower Yellow",
+   "Jaune": "Yellow",
+   "Vert vif": "Bright Green",
+   "Vert Bambu": "Bambu Green",
+   "Vert gui": "Mistletoe Green",
+   "Bronze": "Bronze",
+   "Marron cacao": "Cocoa Brown",
+   "Marron": "Brown",
+   "Turquoise": "Turquoise",
+   "Cyan": "Cyan",
+   "Bleu cobalt": "Cobalt Blue",
+   "Bleu": "Blue",
+   "Violet": "Purple",
+   "Violet indigo": "Indigo Purple",
+   "Blanc ivoire mat": "Ivory White",
+   "Blanc os mat": "Bone White",
+   "Sable désert mat": "Desert Tan",
+   "Marron latte mat": "Latte Brown",
+   "Caramel mat": "Caramel",
+   "Terracotta mat": "Terracotta",
+   "Marron foncé mat": "Dark Brown",
+   "Chocolat noir mat": "Dark Chocolate",
+   "Gris cendre mat": "Ash Gray",
+   "Gris Nardo mat": "Nardo Gray",
+   "Noir charbon mat": "Charcoal",
+   "Lilas mat": "Lilac Purple",
+   "Rose sakura mat": "Sakura Pink",
+   "Prune mat": "Plum",
+   "Rouge écarlate mat": "Scarlet Red",
+   "Rouge foncé mat": "Dark Red",
+   "Orange mandarine mat": "Mandarin Orange",
+   "Jaune citron mat": "Lemon Yellow",
+   "Vert foncé mat": "Dark Green",
+   "Vert herbe mat": "Grass Green",
+   "Vert pomme mat": "Apple Green",
+   "Bleu glacier mat": "Ice Blue",
+   "Bleu ciel mat": "Sky Blue",
+   "Bleu marine mat": "Marine Blue",
+   "Bleu nuit mat": "Dark Blue"
+  }
  }
 }

@@ -13,8 +13,15 @@ const TEINTES = {
   "brun désert": "#8a7d55", "marron cuivré": "#8f4f2b", "marron foncé": "#4a2e1f", "marron": "#6b4226", "caramel": "#b07a3c",
   "marron latte": "#a07f62", "vert kaki": "#6b6a3a", "beige": "#d6c4a0", "bois": "#9a6b3f",
 };
+// Teintes définies dans les réglages (couleurs Bambu Lab) : prioritaires sur la table ci-dessus.
+let teintesReglages = {};
+export function definirTeintes(map) {
+  teintesReglages = {};
+  for (const [k, v] of Object.entries(map || {})) teintesReglages[k.toLowerCase().trim()] = v;
+}
 export function teinte(nom) {
-  return TEINTES[String(nom || "").replace(/^Autre : /, "").toLowerCase().trim()] || null;
+  const k = String(nom || "").replace(/^Autre : /, "").toLowerCase().trim();
+  return teintesReglages[k] || TEINTES[k] || null;
 }
 export const estPaillete = (nom) => /paillet/i.test(nom || "");
 export const estBrillant = (nom) => /brillant/i.test(nom || "");

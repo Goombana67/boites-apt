@@ -156,3 +156,11 @@ body.admin { padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
 .article-actions .stepper { grid-template-columns: 40px 48px 40px; }
 .article-actions .stepper input, .article-actions .stepper button { min-height: 40px; }
 .en-stock { display: inline-block; justify-self: start; font-size: .78rem; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: #e3f0e3; color: var(--ok); }
+.detenteur { margin-bottom: 14px; }
+.chez { display: flex; align-items: center; gap: 6px; font-size: .88rem; font-weight: 600; color: var(--gris); }
+.chez select { width: auto; min-height: 36px; padding: 4px 30px 4px 10px; font-size: .9rem; background-position: right 8px center; }
+.ref-bobine { font-weight: 400; color: var(--gris); font-size: .85rem; }
+.calibre { grid-template-columns: 26px 1fr 104px; }
+.capacites { grid-column: 2 / -1; display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 8px; }
+.capacites label { display: grid; gap: 2px; font-size: .72rem; color: var(--gris); font-weight: 600; }
+.capacites input { min-height: 34px; padding: 2px 6px; font-size: .88rem; }

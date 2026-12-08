@@ -11,7 +11,7 @@ export const FAMILLES = { petit: "Armes de poing et .22", gros: "Carabine", chas
 export const LIMITES = { nom: 60, telephone: 20, precisions: 500, couleur: 40, texteCouvercle: 30, quantite: 20, lignes: 10 };
 
 export const PARAMETRES_DEFAUT = {
-  couleurs: ["Noir", "Gris", "Blanc", "Vert foncé", "Bleu", "Rouge", "Orange", "Jaune", "Crème / beige"],
+  couleurs: ["Noir", "Gris", "Blanc jade", "Vert gui", "Bleu", "Rouge", "Orange", "Jaune", "Sable désert mat"],
   imprimeurs: ["Yoann", "Florian", "Bernard"],
   commandesOuvertes: true,
   messageAccueil: "",
@@ -65,10 +65,12 @@ export async function chargerCatalogue() {
     getDoc(doc(db, "parametres", "general")),
   ]);
   const tri = (a, b) => (a.ordre ?? 999) - (b.ordre ?? 999) || String(a.nom).localeCompare(String(b.nom), "fr");
+  const parametres = { ...PARAMETRES_DEFAUT, ...(g.exists() ? g.data() : {}) };
+  definirTeintes(parametres.teintes);
   return {
+    parametres,
     produits: p.docs.map((d) => ({ id: d.id, ...d.data() })).sort(tri),
     calibres: c.docs.map((d) => ({ id: d.id, ...d.data() })).sort(tri),
-    parametres: { ...PARAMETRES_DEFAUT, ...(g.exists() ? g.data() : {}) },
   };
 }
 
@@ -89,7 +91,15 @@ export function photosDe(produit) {
 }
 
 // Teintes, pastilles et aperçu du couvercle : voir apercu.js (module sans dépendance).
-export { teinte, estPaillete, estBrillant, estClair, pastille, apercuCouvercle, formeDuProduit, etiquetteCalibre } from "./apercu.js";
+export { teinte, estPaillete, estBrillant, estClair, pastille, apercuCouvercle, formeDuProduit, etiquetteCalibre, definirTeintes } from "./apercu.js";
+import { definirTeintes, formeDuProduit as forme_ } from "./apercu.js";
+
+// Contenance d'une taille de boîte pour un calibre (texte, ex. « 50 » ou « 20 ou 25 »), ou "" si inconnue.
+export const TAILLES = [["mini", "Mini"], ["petite", "Petite"], ["normale", "Normale"], ["grande", "Grande"]];
+export function contenance(calibre, produitId) {
+  const t = forme_(produitId || "");
+  return (calibre && calibre.capacites && calibre.capacites[t]) || "";
+}
 
 // Réduit une photo dans le navigateur : côté max en pixels, JPEG sous un poids max (Ko).
 export async function reduireImage(fichier, cote = 800, poidsKo = 150) {

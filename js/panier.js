@@ -2,7 +2,7 @@
 // et affichage du panier. Utilisé par la page de commande et par la saisie manuelle de l'admin.
 import {
   esc, euros, AUTRE, AUTRE_CALIBRE, COUVERCLE_STANDARD, FAMILLES, LIMITES,
-  calibresPour, famillesDe, totalLignes, libelleTotal, pastille, apercuCouvercle, formeDuProduit,
+  calibresPour, famillesDe, totalLignes, libelleTotal, pastille, apercuCouvercle, formeDuProduit, contenance, TAILLES,
 } from "./commun.js";
 
 // mode « fixe » : le produit est choisi ailleurs (page de commande) ; « liste » : menu des produits (admin).
@@ -10,11 +10,16 @@ export function creerConfigurateur(form, catalogue, { onAjout, mode = "liste", l
   const produits = () => catalogue.produits.filter((p) => p.actif !== false);
   let edition = null;
 
-  const grille = (nom) => `
-    <div class="teintes" role="radiogroup">
-      ${catalogue.parametres.couleurs.map((c) => `<label class="teinte-choix" title="${esc(c)}"><input type="radio" name="${nom}" value="${esc(c)}">${pastille(c)}<span class="lecteur">${esc(c)}</span></label>`).join("")}
-      <label class="teinte-choix" title="Autre couleur"><input type="radio" name="${nom}" value="${AUTRE}"><span class="pastille autre" aria-hidden="true">?</span><span class="lecteur">Autre couleur</span></label>
-    </div>`;
+  // Couleurs rangées par gamme (PLA Basic, PLA Matte…) avec un onglet par gamme ; « Autre » dans chaque gamme.
+  const gammes = catalogue.parametres.gammes || {};
+  const couleurs = catalogue.parametres.couleurs || [];
+  const groupes = [...new Set(couleurs.map((c) => gammes[c] || ""))];
+  const ronds = (liste, nom) => liste.map((c) => `<label class="teinte-choix" title="${esc(c)}"><input type="radio" name="${nom}" value="${esc(c)}">${pastille(c)}<span class="lecteur">${esc(c)}</span></label>`).join("")
+    + `<label class="teinte-choix" title="Autre couleur"><input type="radio" name="${nom}" value="${AUTRE}"><span class="pastille autre" aria-hidden="true">?</span><span class="lecteur">Autre couleur</span></label>`;
+  const grille = (nom) => groupes.length <= 1
+    ? `<div class="teintes" role="radiogroup">${ronds(couleurs, nom)}</div>`
+    : `<div class="gammes" role="group" aria-label="Gamme de filament">${groupes.map((g, i) => `<button type="button" class="puce-gamme ${i ? "" : "on"}" data-gamme="${esc(g)}" data-pour="${nom}" aria-pressed="${!i}">${esc(g || "Autres")}</button>`).join("")}</div>
+      ${groupes.map((g, i) => `<div class="teintes" role="radiogroup" data-teintes-gamme="${esc(g)}" data-pour="${nom}" ${i ? "hidden" : ""}>${ronds(couleurs.filter((c) => (gammes[c] || "") === g), nom)}</div>`).join("")}`;
 
   form.innerHTML = `
     <div class="apercu" aria-live="polite"></div>
@@ -22,10 +27,12 @@ export function creerConfigurateur(form, catalogue, { onAjout, mode = "liste", l
       <select name="produit"></select></label>
     <label class="champ" data-bloc="calibre">Calibre
       <select name="calibre"></select></label>
+    <p class="contenance" data-contenance hidden></p>
     <label class="champ" data-autre="calibre" hidden>Quel calibre ?
       <input name="calibreAutre" maxlength="30" autocomplete="off" placeholder="ex. 6,5×47 Lapua"></label>
     <fieldset class="champ" data-bloc="couleurs">
       <legend>Couleur de la boîte <b class="choix-nom" data-nom="couleurBoite"></b></legend>
+      ${groupes.length > 1 ? `<p class="aide">Filaments Bambu Lab : PLA Basic légèrement brillant, PLA Matte mat.</p>` : ""}
       ${grille("couleurBoite")}
     </fieldset>
     <label class="champ" data-autre="couleurBoite" hidden>Quelle couleur pour la boîte ?
@@ -68,7 +75,7 @@ export function creerConfigurateur(form, catalogue, { onAjout, mode = "liste", l
     $('[data-bloc="calibre"]').hidden = fam.length === 0;
     if (fam.length) {
       const liste = calibresPour(p, catalogue.calibres);
-      const opt = (c) => `<option value="${esc(c.nom)}">${esc(c.nom)}</option>`;
+      const opt = (c) => { const n = contenance(c, p.id); return `<option value="${esc(c.nom)}">${esc(c.nom)}${n ? ` · ${esc(n)} cartouches` : ""}</option>`; };
       let html = `<option value="">Choisir le calibre…</option>`;
       if (fam.length === 1) html += liste.map(opt).join("");
       else for (const k of fam) {
@@ -101,6 +108,18 @@ export function creerConfigurateur(form, catalogue, { onAjout, mode = "liste", l
       $(`[data-nom="${n}"]`).textContent = radio(n) ? (radio(n) === AUTRE ? "autre" : radio(n)) : "";
     }
     const cal = fam.length ? valeur("calibre") : "";
+    const calObj = catalogue.calibres.find((c) => c.nom === f.calibre.value);
+    const zoneCont = $("[data-contenance]");
+    zoneCont.hidden = !(fam.length && calObj);
+    if (fam.length && calObj) {
+      const ici = contenance(calObj, p.id);
+      const toutes = TAILLES.filter(([k]) => calObj.capacites?.[k])
+        .map(([k, l]) => `<span class="${k === formeDuProduit(p.id) ? "on" : ""}">${l} : ${esc(calObj.capacites[k])}</span>`).join("");
+      zoneCont.innerHTML = (ici
+        ? `Cette boîte contient <strong>${esc(ici)} cartouches</strong>${/ou|à/.test(ici) ? " (selon l'insert choisi)" : ""}.`
+        : `Contenance pour ce calibre : on te la confirme au stand.`)
+        + (toutes ? `<span class="contenances">Selon la taille, en ${esc(calObj.nom.split(" / ")[0])} : ${toutes}</span>` : "");
+    }
     const famCal = catalogue.calibres.find((c) => c.nom === f.calibre.value)?.categoriePrix || (fam.length === 1 ? fam[0] : "gros");
     $(".apercu").hidden = !perso;
     if (perso) {
@@ -130,7 +149,13 @@ export function creerConfigurateur(form, catalogue, { onAjout, mode = "liste", l
       majAffichage();
     }
     if (e.target.closest('[data-role="annuler"]')) reinitialiser();
+    const g = e.target.closest("[data-gamme]");
+    if (g) montrerGamme(g.dataset.pour, g.dataset.gamme);
   });
+  function montrerGamme(nom, gamme) {
+    form.querySelectorAll(`[data-gamme][data-pour="${nom}"]`).forEach((b) => { b.classList.toggle("on", b.dataset.gamme === gamme); b.setAttribute("aria-pressed", b.dataset.gamme === gamme); });
+    form.querySelectorAll(`[data-teintes-gamme][data-pour="${nom}"]`).forEach((d) => (d.hidden = d.dataset.teintesGamme !== gamme));
+  }
   form.addEventListener("change", (e) => {
     if (e.target === f.produit) majProduit(); else majAffichage();
     erreur("");
@@ -184,7 +209,7 @@ export function creerConfigurateur(form, catalogue, { onAjout, mode = "liste", l
     if (!v) return;
     const brut = v.startsWith("Autre : ") ? v.slice(8) : null;
     const r = brut === null && [...form.querySelectorAll(`input[name="${n}"]`)].find((x) => x.value === v);
-    if (r) r.checked = true;
+    if (r) { r.checked = true; const panneau = r.closest("[data-teintes-gamme]"); if (panneau) montrerGamme(n, panneau.dataset.teintesGamme); }
     else { form.querySelector(`input[name="${n}"][value="${AUTRE}"]`).checked = true; f[n + "Autre"].value = brut ?? v; }
   }
 
