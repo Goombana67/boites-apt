@@ -25,6 +25,7 @@ Mémoire entre les sessions de travail : à lire avant toute modification. Prime
 - `js/commun.js` : vocabulaire (statuts, couvercles), limites, prix, téléphone, visuels neutres.
 - `js/config.js` : configuration web Firebase (publique par conception, pas un secret).
 - `docs/catalogue-depart.json` : catalogue chargé le 08/12/2026, version 2 (référence ; la vérité est dans Firestore, modifiable dans l'admin).
+- `fonts/` : polices Barlow et Big Shoulders Stencil (licence OFL), hébergées avec le site.
 - `img/produits/` : photos des boîtes de Yoann et Florian (recadrées en carré 720 px, ~100 Ko, métadonnées et GPS retirés).
 
 ## Décisions et raisons
@@ -45,7 +46,12 @@ Mémoire entre les sessions de travail : à lire avant toute modification. Prime
 - **App Check non activé** : demande reCAPTCHA et une configuration en plus ; anti-abus assuré par champ piège, bouton désactivé à l'envoi, limites dans les règles.
 - **Modification d'une ligne en transaction** : évite qu'un changement de Florian écrase celui de Yoann au même moment.
 - **Catalogue de départ** : 5 produits, 58 calibres (8 déjà commandés + calibres des boîtes BoxLoc de la collection Layer51 sur MakerWorld, relevés le 08/12/2026). Capacité = celle de la boîte standard Layer51, sauf .223/.308/6,5×55 SE (20) et .357 Magnum (25) d'après les notes du Sheet ; 6,5×47 à confirmer. Catégorie petit = armes de poing et percussion annulaire ; gros = carabine et fusil (dont calibres 12/16/20, 28, .410).
-- **Visuels** : illustrations neutres en SVG (aucune image MakerWorld/Layer51).
+- **Visuels** : photos de Yoann et Florian ; à défaut, illustrations neutres en SVG (aucune image MakerWorld/Layer51).
+- **Design (v3, 08/12/2026)** : couleurs tirées des boîtes (vert caisse #2F5A2C, sable #DCCFA9, gris béton #E4E6E1) ; orange du drapeau de chambre vide (#F26B1D, texte foncé dessus pour le contraste) réservé aux actions. Pochoir Big Shoulders Stencil pour la marque, les prix et les numéros ; Barlow pour le texte. Polices hébergées dans le dépôt plutôt que Google Fonts : aucun service tiers en plus.
+- **Page de commande** : liste des tailles qui s'ouvre sur place (le configurateur se déplace dans la boîte ouverte), aperçu du couvercle en direct (couleurs, calibre, pseudo), pastilles de couleur (teintes approximatives définies dans `js/commun.js`, couleur inconnue = pastille rayée), barre panier fixée en bas, ticket de confirmation.
+- **Admin** : barre d'onglets en bas (Commandes, À imprimer, Photos, Saisie, Réglages) ; tuiles du tableau de bord cliquables comme filtres ; puces de filtre ; commandes repliées en une ligne (dépliage conservé pendant les mises à jour en temps réel) ; catalogue et calibres rangés dans Réglages.
+- **Banque de photos des impressions (admin seulement)** : bouton « Photo » sur chaque ligne de commande, ou « Ajouter une photo » dans l'onglet Photos. Miniature (320 px, ~25 Ko max) dans `bibliotheque/{id}` avec boîte, calibre, couleurs, texte, numéro de commande, ligne, date, auteur ; photo complète (1200 px, ~260 Ko max) dans `bibliothequePhotos/{id}`, chargée seulement à l'ouverture. Aucun nom de client dans la banque, pour pouvoir la montrer plus tard. Règles : lecture et écriture admins seulement.
+- **Lien des fichiers 3D** : stocké dans `prive/reglages` (admins seulement), pas dans le dépôt public ; modifiable dans Réglages ; bouton « Fichiers 3D (Drive) » dans À imprimer.
 
 ## Tests réalisés le 08/12/2026 (en ligne, affichage 390 px de large)
 
@@ -58,6 +64,8 @@ Mémoire entre les sessions de travail : à lire avant toute modification. Prime
 ## Mises à jour
 
 - 08/12/2026 (v2) : catalogue par taille, photos réelles, listes du Google Form, « couleur de l'écriture & de l'insert », personnalisation libre du couvercle, « Autre calibre ». Testé en ligne (390 px) : commande avec Autre calibre, texte de couvercle, grande boîte calibre 12 et drapeaux sans couleur ; affichage admin ; ajout/retrait de photo. Commande de test supprimée.
+
+- 08/12/2026 (v3) : refonte visuelle client et admin, banque de photos, lien Drive. Testé en ligne (390 px) : commande 2 lignes (aperçu, pastilles, barre panier, ticket) ; admin (tableau de bord, dépliage, statut, imprimeur, photo d'impression ajoutée puis supprimée, visionneuse, À imprimer avec lien Drive, Saisie, Réglages) ; visiteur : banque de photos et lien Drive illisibles, écriture refusée. Commande et photo de test supprimées.
 
 ## Données importées
 
