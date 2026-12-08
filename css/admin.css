@@ -80,7 +80,8 @@ body.admin { padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
 .prix-saisie { display: flex; align-items: center; gap: 4px; font-weight: 600; }
 .prix-saisie input { width: 84px; min-height: 40px; padding: 6px 8px; }
 .prix-ligne { color: var(--gris); font-size: .9rem; }
-.photo-btn { margin-left: auto; }
+.photo-btn { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+.photo-btn svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; }
 .ligne-photos { display: flex; gap: 6px; }
 .ligne-photos button { padding: 0; border: 0; background: none; cursor: pointer; }
 .ligne-photos img { width: 52px; height: 52px; object-fit: cover; border-radius: 8px; display: block; }
@@ -106,7 +107,8 @@ body.admin { padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
 .visionneuse-in { background: var(--blanc); border-radius: var(--rayon); overflow: hidden; max-width: 560px; width: 100%; }
 .visionneuse-in img { width: 100%; max-height: 62vh; object-fit: contain; display: block; background: #222; }
 .visionneuse-infos { padding: 12px 14px; display: grid; gap: 4px; }
-.visionneuse-infos p { margin: 0; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.visionneuse-infos p { margin: 0; }
+.visionneuse-infos p.avec-teintes { display: flex; align-items: center; gap: 8px; }
 .visionneuse-infos .actions { margin-top: 8px; justify-content: space-between; }
 
 /* Réglages et catalogue */

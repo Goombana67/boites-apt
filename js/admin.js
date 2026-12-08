@@ -228,7 +228,7 @@ function htmlLigne(c, l, i, contexte = "") {
       ${prixVariable(l)
         ? `<label class="prix-saisie"><input data-prix type="number" inputmode="decimal" min="0" step="0.5" value="${typeof l.prixUnitaire === "number" ? l.prixUnitaire : ""}" placeholder="prix" aria-label="Prix unitaire"> €</label>`
         : `<span class="prix-ligne">${euros(l.prixUnitaire)} pièce</span>`}
-      <label class="btn petit photo-btn" title="Ajouter une photo de l'impression">📷${ph.length ? ` ${ph.length}` : ""}<input type="file" accept="image/*" data-photo-ligne hidden></label>
+      <label class="btn petit photo-btn" title="Ajouter une photo de l'impression"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="4"/></svg>Photo${ph.length ? ` · ${ph.length}` : ""}<input type="file" accept="image/*" data-photo-ligne hidden></label>
     </div>
     ${ph.length ? `<div class="ligne-photos">${ph.slice(0, 4).map((p) => `<button type="button" data-voir="${esc(p.id)}"><img src="${esc(p.miniature)}" alt="Photo de l'impression"></button>`).join("")}</div>` : ""}
   </li>`;
@@ -400,7 +400,7 @@ function rendreGalerie() {
       <img src="${esc(p.miniature)}" alt="" loading="lazy">
       <span class="legende">${pastillesLigne(p)}<span>${esc(p.calibre || p.produit || "Sans détail")}</span></span>
     </button>`).join("")
-    : `<p class="vide bloc">${photos.length ? "Aucune photo pour ce filtre." : "Pas encore de photo. Ajoute la première avec le bouton ci-dessus, ou avec 📷 sur une ligne de commande imprimée."}</p>`;
+    : `<p class="vide bloc">${photos.length ? "Aucune photo pour ce filtre." : "Pas encore de photo. Ajoute la première avec le bouton ci-dessus, ou avec « Photo » sur une ligne de commande imprimée."}</p>`;
 }
 $("photo-recherche").addEventListener("input", rendreGalerie);
 $("galerie").addEventListener("click", (e) => { const b = e.target.closest("[data-voir]"); if (b) ouvrirPhoto(b.dataset.voir); });
@@ -414,7 +414,7 @@ async function ouvrirPhoto(id) {
     <img src="${esc(p.miniature)}" alt="Photo de l'impression" id="visionneuse-img">
     <div class="visionneuse-infos">
       <p><strong>${esc(p.produit || "Boîte")}</strong>${p.calibre ? ` · ${esc(p.calibre)}` : ""}</p>
-      ${p.couleurBoite ? `<p>${pastillesLigne(p)} boîte ${esc(p.couleurBoite)}${p.couleurCouvercle ? `, écriture & insert ${esc(p.couleurCouvercle)}` : ""}</p>` : ""}
+      ${p.couleurBoite ? `<p class="avec-teintes">${pastillesLigne(p)} boîte ${esc(p.couleurBoite)}${p.couleurCouvercle ? `, écriture & insert ${esc(p.couleurCouvercle)}` : ""}</p>` : ""}
       ${p.texteCouvercle ? `<p>Texte « ${esc(p.texteCouvercle)} »</p>` : ""}
       <p class="aide">${p.commande ? `Commande ${esc(p.commande)} · ` : ""}${esc(dateFr(p.ajouteLe))}${p.ajoutePar ? ` · ${esc(p.ajoutePar)}` : ""}</p>
       <div class="actions"><button type="button" class="btn" data-fermer>Fermer</button><button type="button" class="btn petit danger" data-supprimer-photo>Supprimer la photo</button></div>
