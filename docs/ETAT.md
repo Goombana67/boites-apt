@@ -52,6 +52,8 @@ Mémoire entre les sessions de travail : à lire avant toute modification. Prime
 - **Page de commande** : liste des tailles qui s'ouvre sur place (le configurateur se déplace dans la boîte ouverte), aperçu du couvercle en direct (couleurs, calibre, pseudo), pastilles de couleur (teintes approximatives définies dans `js/commun.js`, couleur inconnue = pastille rayée), barre panier fixée en bas, ticket de confirmation.
 - **Admin** : barre d'onglets en bas (Commandes, À imprimer, Photos, Saisie, Réglages) ; tuiles du tableau de bord cliquables comme filtres ; puces de filtre ; commandes repliées en une ligne (dépliage conservé pendant les mises à jour en temps réel) ; catalogue et calibres rangés dans Réglages.
 - **Banque de photos des impressions (admin seulement)** : bouton « Photo » sur chaque ligne de commande, ou « Ajouter une photo » dans l'onglet Photos. Miniature (320 px, ~25 Ko max) dans `bibliotheque/{id}` avec boîte, calibre, couleurs, texte, numéro de commande, ligne, date, auteur ; photo complète (1200 px, ~260 Ko max) dans `bibliothequePhotos/{id}`, chargée seulement à l'ouverture. Aucun nom de client dans la banque, pour pouvoir la montrer plus tard. Règles : lecture et écriture admins seulement.
+- **Stock (admin seulement)** : onglet Stock, collection `stock/{id}` (boîte, produitId, calibre, famille, couleurs, texte, quantité). Ajout avec le même sélecteur que les clients et l'aperçu du couvercle ; une boîte identique déjà en stock augmente la quantité au lieu de créer une ligne. Boutons − / + et saisie directe de la quantité ; à 0, l'article reste grisé et peut être retiré. Les lignes de commande non faites affichent « En stock : N » quand une boîte identique (boîte, calibre, couleurs, texte) est en stock. Règles : admins seulement.
+- **Grande boîte** : 20 à 30 € (prix variable, montant fixé par l'admin dans la ligne).
 - **Lien des fichiers 3D** : stocké dans `prive/reglages` (admins seulement), pas dans le dépôt public ; modifiable dans Réglages ; bouton « Fichiers 3D (Drive) » dans À imprimer.
 
 ## Tests réalisés le 08/12/2026 (en ligne, affichage 390 px de large)
@@ -68,6 +70,8 @@ Mémoire entre les sessions de travail : à lire avant toute modification. Prime
 
 - 08/12/2026 (v3) : refonte visuelle client et admin, banque de photos, lien Drive. Testé en ligne (390 px) : commande 2 lignes (aperçu, pastilles, barre panier, ticket) ; admin (tableau de bord, dépliage, statut, imprimeur, photo d'impression ajoutée puis supprimée, visionneuse, À imprimer avec lien Drive, Saisie, Réglages) ; visiteur : banque de photos et lien Drive illisibles, écriture refusée. Commande et photo de test supprimées.
 
+- 08/12/2026 (v4) : onglet Stock, grande boîte 20 à 30 €, nouveau lien des fichiers 3D (dans `prive/reglages`). Testé en ligne : ajout au stock, regroupement, −/+, repère « En stock » sur une commande, refus pour un visiteur. Commande et stock de test supprimés.
+
 ## Données importées
 
 - 08/12/2026 : 3 commandes reprises du Google Sheet (toutes non livrées, non payées), dans Firestore uniquement. Les 6 formulaires d'un même client regroupés en une commande. Points à vérifier notés dans le commentaire interne de chaque commande.
@@ -75,7 +79,8 @@ Mémoire entre les sessions de travail : à lire avant toute modification. Prime
 
 ## Reste à faire
 
-- Yoann : confirmer le prix fixe de la Grande boîte (20 € ; le Form indiquait 20 à 30 €) et de la Mini (5 € ; le Form indiquait 5 à 8 €), et le statut de licence Layer51.
+- Yoann : confirmer le prix fixe de la Mini (5 € ; le Form indiquait 5 à 8 €) et le statut de licence Layer51.
+- Notifications de nouvelle commande : options proposées le 08/12 (ntfy, e-mail via Google Apps Script, notification quand l'admin est ouvert), en attente du choix de Yoann.
 - Photos manquantes : drapeau, boîte sur mesure, boîte normale gros calibre sans personnalisation (Admin → Catalogue → Ajouter une photo).
 - 6,5×47 Lapua (commandé par un client) n'est pas dans la liste du Form : à ajouter dans l'admin si besoin, sinon « Autre calibre ».
 - Imprimer le nouveau QR code et le mettre sur l'affiche.
