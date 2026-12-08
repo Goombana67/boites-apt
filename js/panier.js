@@ -31,8 +31,8 @@ export function creerConfigurateur(form, catalogue, { onAjout }) {
       <select name="couleurCouvercle" required></select></label>
     <label class="champ autre" data-autre="couleurCouvercle" hidden>Quelle couleur ?
       <input name="couleurCouvercleAutre" maxlength="${LIMITES.couleur - 8}" autocomplete="off"></label>
-    <label class="champ" data-bloc="couleurs">Personnalisation du couvercle <span class="facultatif">(facultatif)</span>
-      <span class="aide">Le calibre et le dessin de la munition sont toujours gravés. Tu peux ajouter un nom ou un pseudo.</span>
+    <label class="champ" data-bloc="couleurs"><span>Personnalisation du couvercle <span class="facultatif">(facultatif)</span></span>
+      <span class="aide">Le calibre et le dessin de la munition sont toujours imprimés sur le couvercle. Tu peux ajouter un nom ou un pseudo.</span>
       <input name="texteCouvercle" maxlength="${LIMITES.texteCouvercle}" autocomplete="off" placeholder="Nom, pseudo…"></label>
     <p class="erreur" role="alert" hidden></p>
     <div class="actions">
