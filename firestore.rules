@@ -1,0 +1,103 @@
+rules_version = '2';
+
+// Règles de sécurité Firestore de Boîtes APT.
+// Le site et le dépôt sont publics : toute la sécurité repose ici.
+// La liste des admins est dans la collection « admins » (un document par e-mail, en minuscules),
+// gérée depuis la console Firebase : aucune adresse e-mail n'est écrite dans le dépôt.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function estAdmin() {
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        && exists(/databases/$(database)/documents/admins/$(request.auth.token.email.lower()));
+    }
+
+    function txt(v, min, max) {
+      return v is string && v.size() >= min && v.size() <= max;
+    }
+
+    function ligneOk(l) {
+      return l is map
+        && l.keys().hasOnly(['produit', 'calibre', 'quantite', 'couleurBoite', 'couleurCouvercle', 'couvercle', 'texteCouvercle', 'prixUnitaire', 'statut', 'imprimeur'])
+        && txt(l.produit, 1, 60)
+        && txt(l.calibre, 0, 40)
+        && l.quantite is int && l.quantite >= 1 && l.quantite <= 20
+        && txt(l.couleurBoite, 1, 40)
+        && txt(l.couleurCouvercle, 0, 40)
+        && l.couvercle in ['Calibre + silhouette de munition', 'Texte personnalisé', 'Sans marquage', '']
+        && txt(l.texteCouvercle, 0, 30)
+        && (l.prixUnitaire == null || (l.prixUnitaire is number && l.prixUnitaire >= 0 && l.prixUnitaire <= 100))
+        && l.statut == 'À faire'
+        && l.imprimeur == '';
+    }
+
+    // Pas de boucle dans les règles : on vérifie chaque position possible (1 à 20 lignes).
+    function lignesOk(ls) {
+      return ls is list && ls.size() >= 1 && ls.size() <= 20
+        && ligneOk(ls[0])
+        && (ls.size() <= 1 || ligneOk(ls[1]))
+        && (ls.size() <= 2 || ligneOk(ls[2]))
+        && (ls.size() <= 3 || ligneOk(ls[3]))
+        && (ls.size() <= 4 || ligneOk(ls[4]))
+        && (ls.size() <= 5 || ligneOk(ls[5]))
+        && (ls.size() <= 6 || ligneOk(ls[6]))
+        && (ls.size() <= 7 || ligneOk(ls[7]))
+        && (ls.size() <= 8 || ligneOk(ls[8]))
+        && (ls.size() <= 9 || ligneOk(ls[9]))
+        && (ls.size() <= 10 || ligneOk(ls[10]))
+        && (ls.size() <= 11 || ligneOk(ls[11]))
+        && (ls.size() <= 12 || ligneOk(ls[12]))
+        && (ls.size() <= 13 || ligneOk(ls[13]))
+        && (ls.size() <= 14 || ligneOk(ls[14]))
+        && (ls.size() <= 15 || ligneOk(ls[15]))
+        && (ls.size() <= 16 || ligneOk(ls[16]))
+        && (ls.size() <= 17 || ligneOk(ls[17]))
+        && (ls.size() <= 18 || ligneOk(ls[18]))
+        && (ls.size() <= 19 || ligneOk(ls[19]));
+    }
+
+    // Commande créée par un visiteur depuis la page publique.
+    function commandePubliqueOk(id) {
+      let d = request.resource.data;
+      return d.keys().hasOnly(['numero', 'creeLe', 'client', 'lignes', 'precisions', 'totalConnu', 'aConfirmer', 'livree', 'payee', 'archivee', 'commentaireInterne', 'source'])
+        && id.matches('^[A-Z2-9]{4}$') && d.numero == id
+        && d.creeLe == request.time
+        && d.client is map && d.client.keys().hasOnly(['nom', 'telephone'])
+        && txt(d.client.nom, 2, 60)
+        && d.client.telephone is string && d.client.telephone.matches('^0[1-9][0-9]{8}$')
+        && lignesOk(d.lignes)
+        && txt(d.precisions, 0, 500)
+        && d.totalConnu is number && d.totalConnu >= 0 && d.totalConnu <= 10000
+        && d.aConfirmer is bool
+        && d.livree == false && d.payee == false && d.archivee == false
+        && d.commentaireInterne == ''
+        && d.source == 'site';
+    }
+
+    match /commandes/{id} {
+      allow create: if estAdmin() || commandePubliqueOk(id);
+      allow read, update, delete: if estAdmin();
+    }
+
+    match /produits/{id} {
+      allow read: if true;
+      allow write: if estAdmin();
+    }
+    match /calibres/{id} {
+      allow read: if true;
+      allow write: if estAdmin();
+    }
+    match /parametres/{id} {
+      allow read: if true;
+      allow write: if estAdmin();
+    }
+
+    // Chacun peut seulement vérifier s'il figure lui-même dans la liste des admins.
+    match /admins/{email} {
+      allow get: if request.auth != null && request.auth.token.email_verified == true
+        && request.auth.token.email.lower() == email;
+      allow list, write: if false;
+    }
+  }
+}

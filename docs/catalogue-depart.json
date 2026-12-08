@@ -1,0 +1,557 @@
+{
+ "produits": [
+  {
+   "id": "boite-petit",
+   "nom": "Boîte petit calibre",
+   "description": "Armes de poing et .22 LR. Couvercle marqué au calibre.",
+   "prix": 10,
+   "libellePrix": "10 €",
+   "avecCalibre": true,
+   "categorieCalibre": "petit",
+   "avecCouvercle": true,
+   "actif": true,
+   "ordre": 10,
+   "photo": ""
+  },
+  {
+   "id": "boite-gros",
+   "nom": "Boîte gros calibre",
+   "description": "Calibres carabine et fusil. Couvercle marqué au calibre.",
+   "prix": 15,
+   "libellePrix": "15 €",
+   "avecCalibre": true,
+   "categorieCalibre": "gros",
+   "avecCouvercle": true,
+   "actif": true,
+   "ordre": 20,
+   "photo": ""
+  },
+  {
+   "id": "grande-boite",
+   "nom": "Grande boîte",
+   "description": "Plus de cartouches. Prix selon le calibre, fixé à la commande.",
+   "prix": null,
+   "libellePrix": "20 à 30 €",
+   "avecCalibre": true,
+   "categorieCalibre": "",
+   "avecCouvercle": true,
+   "actif": true,
+   "ordre": 30,
+   "photo": ""
+  },
+  {
+   "id": "drapeau",
+   "nom": "Drapeau de chambre vide",
+   "description": "Indicateur de sécurité, à l'unité.",
+   "prix": 2,
+   "libellePrix": "2 € pièce",
+   "avecCalibre": false,
+   "categorieCalibre": "",
+   "avecCouvercle": false,
+   "actif": true,
+   "ordre": 40,
+   "photo": ""
+  },
+  {
+   "id": "sur-mesure",
+   "nom": "Boîte sur mesure",
+   "description": "Décris l'objet à ranger et ses dimensions dans « Précisions ».",
+   "prix": null,
+   "libellePrix": "Sur devis",
+   "avecCalibre": false,
+   "categorieCalibre": "",
+   "avecCouvercle": true,
+   "actif": true,
+   "ordre": 50,
+   "photo": ""
+  }
+ ],
+ "calibres": [
+  {
+   "nom": ".22 LR",
+   "categoriePrix": "petit",
+   "capacite": 120,
+   "actif": true,
+   "ordre": 10,
+   "id": "22-lr"
+  },
+  {
+   "nom": "9 mm",
+   "categoriePrix": "petit",
+   "capacite": 50,
+   "actif": true,
+   "ordre": 20,
+   "id": "9-mm"
+  },
+  {
+   "nom": ".357 Magnum",
+   "categoriePrix": "petit",
+   "capacite": 25,
+   "actif": true,
+   "ordre": 30,
+   "id": "357-magnum"
+  },
+  {
+   "nom": ".17 HMR",
+   "categoriePrix": "petit",
+   "capacite": 120,
+   "actif": true,
+   "ordre": 40,
+   "id": "17-hmr"
+  },
+  {
+   "nom": ".22 WMR",
+   "categoriePrix": "petit",
+   "capacite": 120,
+   "actif": true,
+   "ordre": 50,
+   "id": "22-wmr"
+  },
+  {
+   "nom": "5,7×28",
+   "categoriePrix": "petit",
+   "capacite": 50,
+   "actif": true,
+   "ordre": 60,
+   "id": "5-7x28"
+  },
+  {
+   "nom": ".380 ACP",
+   "categoriePrix": "petit",
+   "capacite": 50,
+   "actif": true,
+   "ordre": 70,
+   "id": "380-acp"
+  },
+  {
+   "nom": ".38 Special",
+   "categoriePrix": "petit",
+   "capacite": 50,
+   "actif": true,
+   "ordre": 80,
+   "id": "38-special"
+  },
+  {
+   "nom": ".38 Super",
+   "categoriePrix": "petit",
+   "capacite": 50,
+   "actif": true,
+   "ordre": 90,
+   "id": "38-super"
+  },
+  {
+   "nom": ".38 TPC",
+   "categoriePrix": "petit",
+   "capacite": 50,
+   "actif": true,
+   "ordre": 100,
+   "id": "38-tpc"
+  },
+  {
+   "nom": ".357 SIG",
+   "categoriePrix": "petit",
+   "capacite": 50,
+   "actif": true,
+   "ordre": 110,
+   "id": "357-sig"
+  },
+  {
+   "nom": ".40 S&W",
+   "categoriePrix": "petit",
+   "capacite": 50,
+   "actif": true,
+   "ordre": 120,
+   "id": "40-s-w"
+  },
+  {
+   "nom": "10 mm Auto",
+   "categoriePrix": "petit",
+   "capacite": 50,
+   "actif": true,
+   "ordre": 130,
+   "id": "10-mm-auto"
+  },
+  {
+   "nom": ".44 Magnum",
+   "categoriePrix": "petit",
+   "capacite": 50,
+   "actif": true,
+   "ordre": 140,
+   "id": "44-magnum"
+  },
+  {
+   "nom": ".45 ACP",
+   "categoriePrix": "petit",
+   "capacite": 50,
+   "actif": true,
+   "ordre": 150,
+   "id": "45-acp"
+  },
+  {
+   "nom": ".45 Colt",
+   "categoriePrix": "petit",
+   "capacite": 50,
+   "actif": true,
+   "ordre": 160,
+   "id": "45-colt"
+  },
+  {
+   "nom": ".454 Casull",
+   "categoriePrix": "petit",
+   "capacite": 50,
+   "actif": true,
+   "ordre": 170,
+   "id": "454-casull"
+  },
+  {
+   "nom": ".223 / 5,56",
+   "categoriePrix": "gros",
+   "capacite": 20,
+   "actif": true,
+   "ordre": 180,
+   "id": "223-5-56"
+  },
+  {
+   "nom": ".308 / 7,62×51",
+   "categoriePrix": "gros",
+   "capacite": 20,
+   "actif": true,
+   "ordre": 190,
+   "id": "308-7-62x51"
+  },
+  {
+   "nom": "6,5×55 SE",
+   "categoriePrix": "gros",
+   "capacite": 20,
+   "actif": true,
+   "ordre": 200,
+   "id": "6-5x55-se"
+  },
+  {
+   "nom": "6,5×47 Lapua",
+   "categoriePrix": "gros",
+   "capacite": null,
+   "actif": true,
+   "ordre": 210,
+   "id": "6-5x47-lapua"
+  },
+  {
+   "nom": ".45-70",
+   "categoriePrix": "gros",
+   "capacite": 36,
+   "actif": true,
+   "ordre": 220,
+   "id": "45-70"
+  },
+  {
+   "nom": ".17 Hornet",
+   "categoriePrix": "gros",
+   "capacite": 105,
+   "actif": true,
+   "ordre": 230,
+   "id": "17-hornet"
+  },
+  {
+   "nom": ".204 Ruger",
+   "categoriePrix": "gros",
+   "capacite": 50,
+   "actif": true,
+   "ordre": 240,
+   "id": "204-ruger"
+  },
+  {
+   "nom": ".22-250 Rem",
+   "categoriePrix": "gros",
+   "capacite": 50,
+   "actif": true,
+   "ordre": 250,
+   "id": "22-250-rem"
+  },
+  {
+   "nom": ".22 ARC",
+   "categoriePrix": "gros",
+   "capacite": 50,
+   "actif": true,
+   "ordre": 260,
+   "id": "22-arc"
+  },
+  {
+   "nom": ".22 Creedmoor",
+   "categoriePrix": "gros",
+   "capacite": 50,
+   "actif": true,
+   "ordre": 270,
+   "id": "22-creedmoor"
+  },
+  {
+   "nom": "6 mm ARC",
+   "categoriePrix": "gros",
+   "capacite": 50,
+   "actif": true,
+   "ordre": 280,
+   "id": "6-mm-arc"
+  },
+  {
+   "nom": "6 mm Creedmoor",
+   "categoriePrix": "gros",
+   "capacite": 50,
+   "actif": true,
+   "ordre": 290,
+   "id": "6-mm-creedmoor"
+  },
+  {
+   "nom": ".243 Win",
+   "categoriePrix": "gros",
+   "capacite": 50,
+   "actif": true,
+   "ordre": 300,
+   "id": "243-win"
+  },
+  {
+   "nom": "6,5 Creedmoor",
+   "categoriePrix": "gros",
+   "capacite": 50,
+   "actif": true,
+   "ordre": 310,
+   "id": "6-5-creedmoor"
+  },
+  {
+   "nom": "6,5 Grendel",
+   "categoriePrix": "gros",
+   "capacite": 50,
+   "actif": true,
+   "ordre": 320,
+   "id": "6-5-grendel"
+  },
+  {
+   "nom": "6,5 PRC",
+   "categoriePrix": "gros",
+   "capacite": 36,
+   "actif": true,
+   "ordre": 330,
+   "id": "6-5-prc"
+  },
+  {
+   "nom": ".25-06 Rem",
+   "categoriePrix": "gros",
+   "capacite": 50,
+   "actif": true,
+   "ordre": 340,
+   "id": "25-06-rem"
+  },
+  {
+   "nom": ".270 Win",
+   "categoriePrix": "gros",
+   "capacite": 50,
+   "actif": true,
+   "ordre": 350,
+   "id": "270-win"
+  },
+  {
+   "nom": ".280 Ackley Improved",
+   "categoriePrix": "gros",
+   "capacite": 50,
+   "actif": true,
+   "ordre": 360,
+   "id": "280-ackley-improved"
+  },
+  {
+   "nom": "7 mm-08 Rem",
+   "categoriePrix": "gros",
+   "capacite": 50,
+   "actif": true,
+   "ordre": 370,
+   "id": "7-mm-08-rem"
+  },
+  {
+   "nom": "7 mm PRC",
+   "categoriePrix": "gros",
+   "capacite": 36,
+   "actif": true,
+   "ordre": 380,
+   "id": "7-mm-prc"
+  },
+  {
+   "nom": "7 mm Rem Mag",
+   "categoriePrix": "gros",
+   "capacite": 40,
+   "actif": true,
+   "ordre": 390,
+   "id": "7-mm-rem-mag"
+  },
+  {
+   "nom": "7 mm RUM",
+   "categoriePrix": "gros",
+   "capacite": 36,
+   "actif": true,
+   "ordre": 400,
+   "id": "7-mm-rum"
+  },
+  {
+   "nom": "7,62×39",
+   "categoriePrix": "gros",
+   "capacite": 50,
+   "actif": true,
+   "ordre": 410,
+   "id": "7-62x39"
+  },
+  {
+   "nom": "7,62×54R",
+   "categoriePrix": "gros",
+   "capacite": 36,
+   "actif": true,
+   "ordre": 420,
+   "id": "7-62x54r"
+  },
+  {
+   "nom": ".30-30 Win",
+   "categoriePrix": "gros",
+   "capacite": 50,
+   "actif": true,
+   "ordre": 430,
+   "id": "30-30-win"
+  },
+  {
+   "nom": ".30-06 Springfield",
+   "categoriePrix": "gros",
+   "capacite": 50,
+   "actif": true,
+   "ordre": 440,
+   "id": "30-06-springfield"
+  },
+  {
+   "nom": ".300 Blackout",
+   "categoriePrix": "gros",
+   "capacite": 50,
+   "actif": true,
+   "ordre": 450,
+   "id": "300-blackout"
+  },
+  {
+   "nom": ".300 PRC",
+   "categoriePrix": "gros",
+   "capacite": 36,
+   "actif": true,
+   "ordre": 460,
+   "id": "300-prc"
+  },
+  {
+   "nom": ".300 Win Mag",
+   "categoriePrix": "gros",
+   "capacite": 40,
+   "actif": true,
+   "ordre": 470,
+   "id": "300-win-mag"
+  },
+  {
+   "nom": ".300 RUM",
+   "categoriePrix": "gros",
+   "capacite": 36,
+   "actif": true,
+   "ordre": 480,
+   "id": "300-rum"
+  },
+  {
+   "nom": ".303 British",
+   "categoriePrix": "gros",
+   "capacite": 50,
+   "actif": true,
+   "ordre": 490,
+   "id": "303-british"
+  },
+  {
+   "nom": ".338 ARC",
+   "categoriePrix": "gros",
+   "capacite": 50,
+   "actif": true,
+   "ordre": 500,
+   "id": "338-arc"
+  },
+  {
+   "nom": ".338 Win Mag",
+   "categoriePrix": "gros",
+   "capacite": 40,
+   "actif": true,
+   "ordre": 510,
+   "id": "338-win-mag"
+  },
+  {
+   "nom": "8,6 Blackout",
+   "categoriePrix": "gros",
+   "capacite": 50,
+   "actif": true,
+   "ordre": 520,
+   "id": "8-6-blackout"
+  },
+  {
+   "nom": ".35 Whelen",
+   "categoriePrix": "gros",
+   "capacite": 50,
+   "actif": true,
+   "ordre": 530,
+   "id": "35-whelen"
+  },
+  {
+   "nom": ".350 Legend",
+   "categoriePrix": "gros",
+   "capacite": 50,
+   "actif": true,
+   "ordre": 540,
+   "id": "350-legend"
+  },
+  {
+   "nom": ".450 Bushmaster",
+   "categoriePrix": "gros",
+   "capacite": 40,
+   "actif": true,
+   "ordre": 550,
+   "id": "450-bushmaster"
+  },
+  {
+   "nom": "Calibre 12 / 16 / 20",
+   "categoriePrix": "gros",
+   "capacite": 15,
+   "actif": true,
+   "ordre": 560,
+   "id": "calibre-12-16-20"
+  },
+  {
+   "nom": "Calibre 28",
+   "categoriePrix": "gros",
+   "capacite": 28,
+   "actif": true,
+   "ordre": 570,
+   "id": "calibre-28"
+  },
+  {
+   "nom": ".410",
+   "categoriePrix": "gros",
+   "capacite": 36,
+   "actif": true,
+   "ordre": 580,
+   "id": "410"
+  }
+ ],
+ "parametres": {
+  "couleurs": [
+   "Noir",
+   "Gris",
+   "Blanc",
+   "Vert kaki",
+   "Vert foncé",
+   "Bleu",
+   "Rouge",
+   "Orange",
+   "Jaune",
+   "Beige",
+   "Bois"
+  ],
+  "imprimeurs": [
+   "Yoann",
+   "Florian",
+   "Bernard"
+  ],
+  "commandesOuvertes": true,
+  "messageAccueil": ""
+ }
+}
