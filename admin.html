@@ -52,6 +52,22 @@
         <div id="a-imprimer"></div>
       </section>
 
+      <!-- Stock -->
+      <section data-panneau="stock" hidden>
+        <div class="entete-panneau">
+          <h2>Stock</h2>
+          <button type="button" class="btn petit action" id="stock-nouveau">Ajouter au stock</button>
+        </div>
+        <p class="aide">Les boîtes imprimées d'avance, prêtes à vendre. Les lignes de commande qui correspondent affichent « en stock ».</p>
+        <div id="stock-form-bloc" class="bloc" hidden>
+          <form id="stock-config" class="formulaire config" novalidate></form>
+          <button type="button" class="btn lien" id="stock-fermer">Fermer</button>
+        </div>
+        <input id="stock-recherche" type="search" placeholder="Filtrer : boîte, calibre, couleur…" aria-label="Filtrer le stock">
+        <p class="compteur" id="stock-compteur"></p>
+        <div id="stock-liste" class="stock-liste"></div>
+      </section>
+
       <!-- Photos -->
       <section data-panneau="photos" hidden>
         <div class="entete-panneau">
@@ -142,6 +158,7 @@
   <nav class="onglets" id="onglets" aria-label="Sections" hidden>
     <button type="button" data-onglet="commandes" class="actif"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14v16H5zM8 8h8M8 12h8M8 16h5"/></svg><span>Commandes</span><b class="pastille-compte" id="compte-nouvelles" hidden></b></button>
     <button type="button" data-onglet="imprimer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 9V3h10v6M5 9h14v8H5zM8 14h8v7H8z"/></svg><span>À imprimer</span></button>
+    <button type="button" data-onglet="stock"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9l9-5 9 5v11H3zM3 9h18M8 13h8v7H8z"/></svg><span>Stock</span></button>
     <button type="button" data-onglet="photos"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="4"/></svg><span>Photos</span></button>
     <button type="button" data-onglet="saisie"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Saisie</span></button>
     <button type="button" data-onglet="reglages"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/></svg><span>Réglages</span></button>

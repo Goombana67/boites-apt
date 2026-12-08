@@ -5,11 +5,11 @@ import {
 } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
 import {
   app, db, collection, doc, getDoc, setDoc, updateDoc, deleteDoc, onSnapshot, query, orderBy, serverTimestamp,
-  runTransaction, writeBatch,
+  runTransaction, writeBatch, increment,
 } from "./firebase.js";
 import {
   esc, euros, fmtTel, normTel, genNumero, totalLignes, libelleTotal, dateFr, chargerCatalogue, visuelProduit,
-  famillesDe, photosDe, pastille, reduireImage, STATUTS, PARAMETRES_DEFAUT, LIMITES, FAMILLES,
+  famillesDe, photosDe, pastille, reduireImage, apercuCouvercle, formeDuProduit, STATUTS, PARAMETRES_DEFAUT, LIMITES, FAMILLES,
 } from "./commun.js";
 import { creerConfigurateur, rendrePanier, lignesPourEnvoi, descLigne, pastillesLigne } from "./panier.js";
 
@@ -19,6 +19,7 @@ auth.languageCode = "fr";
 
 let commandes = [];
 let photos = [];
+let stock = [];
 let prive = {};
 let catalogue = { produits: [], calibres: [], parametres: { ...PARAMETRES_DEFAUT } };
 let desabonnements = [];
@@ -118,6 +119,12 @@ function demarrerEspace() {
     rendreGalerie();
     rendreCommandes();
   }, erreur("des photos")));
+  desabonnements.push(onSnapshot(collection(db, "stock"), (s) => {
+    stock = s.docs.map((d) => ({ id: d.id, ...d.data() }));
+    rendreStock();
+    rendreCommandes();
+    rendreAImprimer();
+  }, erreur("du stock")));
   desabonnements.push(onSnapshot(doc(db, "prive", "reglages"), (s) => {
     prive = s.exists() ? s.data() : {};
     majLienFichiers();
@@ -137,6 +144,7 @@ function rechargerCatalogue() {
     rendreCatalogue();
     rendreReglages();
     preparerSaisie();
+    preparerStock();
     preparerFormPhoto();
   }, 150);
 }
@@ -217,7 +225,8 @@ function htmlLigne(c, l, i, contexte = "") {
   return `<li class="ligne-admin statut-${esc(l.statut).replace(/\s/g, "-")}" data-cmd="${esc(c.id)}" data-ligne="${i}">
     <div class="ligne-haut">
       ${pastillesLigne(l)}
-      <div class="ligne-txt"><strong>${l.quantite} × ${esc(l.produit)}</strong><span>${esc(descLigne(l))}</span>${contexte}</div>
+      <div class="ligne-txt"><strong>${l.quantite} × ${esc(l.produit)}</strong><span>${esc(descLigne(l))}</span>${contexte}
+        ${l.statut !== "Fait" && enStock(l) ? `<span class="en-stock">En stock : ${enStock(l)}</span>` : ""}</div>
     </div>
     <div class="segments" role="group" aria-label="Statut">${STATUTS.map((s) => `<button type="button" data-statut="${esc(s)}" class="${l.statut === s ? "on" : ""}" aria-pressed="${l.statut === s}">${esc(s)}</button>`).join("")}</div>
     <div class="ligne-reglages">
@@ -283,6 +292,7 @@ function rendreCommandes(force = false) {
 document.addEventListener("focusout", () => setTimeout(() => {
   if ($("liste-commandes").dataset.attente === "1" && !saisieEnCours($("liste-commandes"))) rendreCommandes();
   if ($("a-imprimer").dataset.attente === "1" && !saisieEnCours($("a-imprimer"))) rendreAImprimer();
+  if (!saisieEnCours($("stock-liste"))) rendreStock();
 }, 50));
 $("liste-commandes").addEventListener("toggle", (e) => {
   const d = e.target.closest("details.commande");
@@ -370,6 +380,83 @@ function rendreAImprimer() {
   }).join("");
 }
 $("imp-filtre").addEventListener("click", (e) => { const b = e.target.closest("[data-q]"); if (b) { filtres.imprimerQui = b.dataset.q; rendreAImprimer(); } });
+
+/* ---------- Stock ---------- */
+const cleArticle = (a) => [a.produit, a.calibre, a.couleurBoite, a.couleurCouvercle, (a.texteCouvercle || "").toUpperCase()].join("|");
+// Nombre de boîtes en stock identiques à une ligne de commande (même boîte, calibre, couleurs et texte).
+const enStock = (l) => stock.filter((a) => cleArticle(a) === cleArticle(l)).reduce((n, a) => n + (a.quantite || 0), 0);
+
+let stockConf = null;
+function preparerStock() {
+  if (stockConf) return;
+  stockConf = creerConfigurateur($("stock-config"), catalogue, {
+    libelleAjout: "Ajouter au stock",
+    async onAjout(l) {
+      const famille = catalogue.calibres.find((c) => c.nom === l.calibre)?.categoriePrix || "";
+      const existant = stock.find((a) => cleArticle(a) === cleArticle(l));
+      const ok = await action(async () => {
+        if (existant) await updateDoc(doc(db, "stock", existant.id), { quantite: increment(l.quantite), majLe: serverTimestamp() });
+        else await setDoc(doc(collection(db, "stock")), {
+          produit: l.produit, produitId: l._produitId, calibre: l.calibre, famille, couleurBoite: l.couleurBoite,
+          couleurCouvercle: l.couleurCouvercle, texteCouvercle: l.texteCouvercle, quantite: l.quantite,
+          ajouteLe: serverTimestamp(), majLe: serverTimestamp(),
+        });
+      }, existant ? `Stock mis à jour (+${l.quantite})` : "Ajouté au stock");
+      if (ok) $("stock-form-bloc").hidden = true;
+    },
+  });
+}
+$("stock-nouveau").onclick = () => { $("stock-form-bloc").hidden = false; $("stock-form-bloc").scrollIntoView({ behavior: "smooth" }); };
+$("stock-fermer").onclick = () => { $("stock-form-bloc").hidden = true; };
+$("stock-recherche").addEventListener("input", () => rendreStock());
+
+function rendreStock() {
+  const zone = $("stock-liste");
+  const q = $("stock-recherche").value.trim().toLowerCase();
+  const liste = stock
+    .filter((a) => !q || [a.produit, a.calibre, a.couleurBoite, a.couleurCouvercle, a.texteCouvercle].join(" ").toLowerCase().includes(q))
+    .sort((a, b) => (b.quantite > 0) - (a.quantite > 0) || String(a.produit).localeCompare(b.produit, "fr") || String(a.calibre).localeCompare(b.calibre, "fr"));
+  const total = stock.reduce((n, a) => n + (a.quantite || 0), 0);
+  $("stock-compteur").textContent = stock.length ? `${total} boîte${total > 1 ? "s" : ""} en stock` : "";
+  if (saisieEnCours(zone)) return;
+  zone.innerHTML = liste.length ? liste.map((a) => `
+    <div class="article-stock ${a.quantite > 0 ? "" : "epuise"}" data-stock="${esc(a.id)}">
+      <span class="mini-apercu">${apercuCouvercle({ forme: formeDuProduit(a.produitId || ""), couleurBoite: a.couleurBoite, couleurEncre: a.couleurCouvercle, calibre: a.calibre, famille: a.famille, texte: a.texteCouvercle })}</span>
+      <div class="article-infos">
+        <strong>${esc(a.produit)}${a.calibre ? ` · ${esc(a.calibre)}` : ""}</strong>
+        <span class="desc">${a.couleurBoite ? `boîte ${esc(a.couleurBoite)}, écriture & insert ${esc(a.couleurCouvercle)}` : ""}${a.texteCouvercle ? ` · « ${esc(a.texteCouvercle)} »` : ""}</span>
+        <div class="article-actions">
+          <div class="stepper" role="group" aria-label="Quantité en stock">
+            <button type="button" data-delta="-1" aria-label="Une de moins">−</button>
+            <input type="number" min="0" inputmode="numeric" value="${a.quantite || 0}" data-qte aria-label="Quantité">
+            <button type="button" data-delta="1" aria-label="Une de plus">+</button>
+          </div>
+          ${a.quantite > 0 ? "" : `<button type="button" class="btn petit danger" data-retirer-stock>Retirer de la liste</button>`}
+        </div>
+      </div>
+    </div>`).join("")
+    : `<p class="vide bloc">${stock.length ? "Rien pour ce filtre." : "Le stock est vide. Touche « Ajouter au stock » pour enregistrer une boîte imprimée d'avance."}</p>`;
+}
+$("stock-liste").addEventListener("click", (e) => {
+  const art = e.target.closest("[data-stock]");
+  if (!art) return;
+  const id = art.dataset.stock;
+  const a = stock.find((x) => x.id === id);
+  const d = e.target.closest("[data-delta]");
+  if (d) {
+    const delta = Number(d.dataset.delta);
+    if ((a.quantite || 0) + delta < 0) return;
+    return action(() => updateDoc(doc(db, "stock", id), { quantite: increment(delta), majLe: serverTimestamp() }), delta > 0 ? "+1 en stock" : "−1 en stock");
+  }
+  const r = e.target.closest("[data-retirer-stock]");
+  if (r) doubleAppui(r, "Confirmer", () => action(() => deleteDoc(doc(db, "stock", id)), "Retiré de la liste"));
+});
+$("stock-liste").addEventListener("change", (e) => {
+  const art = e.target.closest("[data-stock]");
+  if (!art || !e.target.matches("[data-qte]")) return;
+  const v = Math.max(0, parseInt(e.target.value, 10) || 0);
+  action(() => updateDoc(doc(db, "stock", art.dataset.stock), { quantite: v, majLe: serverTimestamp() }));
+});
 
 /* ---------- Banque de photos ---------- */
 // Miniature légère dans « bibliotheque » (liste rapide), photo complète dans « bibliothequePhotos » (chargée à l'ouverture).

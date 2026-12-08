@@ -6,7 +6,7 @@ import {
 } from "./commun.js";
 
 // mode « fixe » : le produit est choisi ailleurs (page de commande) ; « liste » : menu des produits (admin).
-export function creerConfigurateur(form, catalogue, { onAjout, mode = "liste" }) {
+export function creerConfigurateur(form, catalogue, { onAjout, mode = "liste", libelleAjout = "Ajouter au panier" }) {
   const produits = () => catalogue.produits.filter((p) => p.actif !== false);
   let edition = null;
 
@@ -112,8 +112,8 @@ export function creerConfigurateur(form, catalogue, { onAjout, mode = "liste" })
       }) + `<p class="apercu-note">Aperçu indicatif de ta ${esc(p.nom.toLowerCase())}</p>`;
     }
     const q = parseInt(f.quantite.value, 10) || 1;
-    const prix = typeof p.prix === "number" ? ` · ${euros(p.prix * q)}` : "";
-    $('[data-role="ajouter"]').textContent = (edition === null ? "Ajouter au panier" : "Mettre à jour") + prix;
+    const prix = typeof p.prix === "number" ? ` · ${euros(p.prix * q)}` : p.libellePrix ? ` · ${p.libellePrix}` : "";
+    $('[data-role="ajouter"]').textContent = (edition === null ? libelleAjout : "Mettre à jour") + (libelleAjout === "Ajouter au panier" ? prix : "");
   }
 
   function erreur(msg) {
@@ -237,7 +237,7 @@ export function rendrePanier(el, lignes, { onModifier, onSupprimer } = {}) {
       ${pastillesLigne(l)}
       <div class="ligne-txt"><strong>${l.quantite} × ${esc(l.produit)}</strong>
         <span>${esc(descLigne(l))}</span></div>
-      <div class="ligne-prix">${typeof l.prixUnitaire === "number" ? euros(l.prixUnitaire * l.quantite) : "sur devis"}</div>
+      <div class="ligne-prix">${typeof l.prixUnitaire === "number" ? euros(l.prixUnitaire * l.quantite) : "à confirmer"}</div>
       <div class="ligne-actions">
         ${onModifier ? `<button type="button" class="btn petit" data-modifier="${i}">Modifier</button>` : ""}
         ${onSupprimer ? `<button type="button" class="btn petit discret" data-supprimer="${i}">Retirer</button>` : ""}

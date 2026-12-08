@@ -75,8 +75,8 @@
    "id": "grande",
    "nom": "Grande boîte",
    "description": "Grand format, idéal pour les cartouches de chasse (calibre 12, 16, 20).",
-   "prix": 20,
-   "libellePrix": "20 €",
+   "prix": null,
+   "libellePrix": "20 à 30 €",
    "avecCalibre": true,
    "categoriesCalibre": [
     "petit",
