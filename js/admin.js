@@ -352,7 +352,7 @@ for (const id of ["liste-commandes", "a-imprimer"]) {
 const refBobine = (coul) => {
   const p = catalogue.parametres;
   const ref = p.refsBambu?.[coul];
-  return ref ? ` <span class="ref-bobine">Bambu ${esc(p.gammes?.[coul] || "")} ${esc(ref)}</span>` : "";
+  return ref ? ` <span class="ref-bobine">Bambu ${esc(ref)}</span>` : "";
 };
 function majLienFichiers() {
   const a = $("lien-fichiers");
