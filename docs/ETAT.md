@@ -54,6 +54,10 @@ Mémoire entre les sessions de travail : à lire avant toute modification. Prime
 - **Banque de photos des impressions (admin seulement)** : bouton « Photo » sur chaque ligne de commande, ou « Ajouter une photo » dans l'onglet Photos. Miniature (320 px, ~25 Ko max) dans `bibliotheque/{id}` avec boîte, calibre, couleurs, texte, numéro de commande, ligne, date, auteur ; photo complète (1200 px, ~260 Ko max) dans `bibliothequePhotos/{id}`, chargée seulement à l'ouverture. Aucun nom de client dans la banque, pour pouvoir la montrer plus tard. Règles : lecture et écriture admins seulement.
 - **Stock (admin seulement)** : onglet Stock, collection `stock/{id}` (boîte, produitId, calibre, famille, couleurs, texte, quantité). Ajout avec le même sélecteur que les clients et l'aperçu du couvercle ; une boîte identique déjà en stock augmente la quantité au lieu de créer une ligne. Boutons − / + et saisie directe de la quantité ; à 0, l'article reste grisé et peut être retiré. Les lignes de commande non faites affichent « En stock : N » quand une boîte identique (boîte, calibre, couleurs, texte) est en stock. Règles : admins seulement.
 - **Grande boîte** : 20 à 30 € (prix variable, montant fixé par l'admin dans la ligne).
+- **Notification des nouvelles commandes (choix de Yoann, 08/12/2026)** : appli ntfy (service tiers demandé). Après chaque commande passée sur le site, la page envoie un message au sujet ntfy `boites-apt-7obbgc996ybb17` sur https://ntfy.sh : numéro, nombre d'articles, total et détail des boîtes, sans nom ni téléphone ; un appui ouvre l'admin. Le sujet est forcément visible dans le code public (envoi depuis le navigateur du client, pas de serveur sur l'offre gratuite) : quelqu'un qui le lit pourrait s'y abonner ou envoyer de faux messages ; pour en changer, modifier `js/config.js` et se réabonner. Un échec d'envoi ne bloque jamais la commande. Les saisies au stand ne notifient pas. Historique : liste des notifications dans l'appli ntfy ; l'admin (filtre « Nouvelles ») reste la référence.
+- **Couleurs** : 55 couleurs Bambu Lab (30 PLA Basic, 25 PLA Matte) relevées le 08/12/2026 dans les fiches « code hexadécimal » officielles des pages produits du store Bambu EU. Réglages : `couleurs` (noms en français), `teintes` (nom → #hex), `gammes` (nom → PLA Basic / PLA Matte), `refsBambu` (nom → nom anglais de la bobine, affiché dans À imprimer). Onglets par gamme dans le sélecteur. Éditable dans Réglages, une ligne par couleur : `nom | #teinte | gamme | nom Bambu`. Les anciennes couleurs des commandes existantes gardent une teinte de secours.
+- **Contenances** : champ `capacites` des calibres (`mini`, `petite`, `normale`, `grande`, texte). Relevées dans la collection Layer51 (titres des modèles), en faisant correspondre nos tailles aux leurs : Mini = « Pocket », Petite = « MINI », Normale = boîte standard, Grande = « double » / 100 cartouches. 6,5×55 SE (absent de Layer51) : petite 20 d'après le Sheet. Affichées au client dans la liste des calibres et sous le calibre choisi (avec la comparaison des tailles) ; vide = « on te la confirme au stand ». Remplace l'ancien champ `capacite`.
+- **Stock, détenteur** : champ `detenteur` (liste des imprimeurs), choisi à l'ajout (par défaut l'admin connecté) et modifiable sur chaque boîte ; deux boîtes identiques chez deux personnes restent séparées ; le repère « En stock » des commandes indique chez qui.
 - **Lien des fichiers 3D** : stocké dans `prive/reglages` (admins seulement), pas dans le dépôt public ; modifiable dans Réglages ; bouton « Fichiers 3D (Drive) » dans À imprimer.
 
 ## Tests réalisés le 08/12/2026 (en ligne, affichage 390 px de large)
@@ -72,6 +76,8 @@ Mémoire entre les sessions de travail : à lire avant toute modification. Prime
 
 - 08/12/2026 (v4) : onglet Stock, grande boîte 20 à 30 €, nouveau lien des fichiers 3D (dans `prive/reglages`). Testé en ligne : ajout au stock, regroupement, −/+, repère « En stock » sur une commande, refus pour un visiteur. Commande et stock de test supprimés.
 
+- 08/12/2026 (v5) : notification ntfy, couleurs Bambu, contenances, détenteur du stock, nouveau lien Drive. Testé en ligne : commande → notification reçue sur ntfy.sh (vérifiée par lecture du sujet) ; contenances et onglets de gammes côté client ; stock avec détenteur ; repère « En stock : 1 (Florian 1) » ; nom Bambu dans À imprimer. Commande et stock de test supprimés.
+
 ## Données importées
 
 - 08/12/2026 : 3 commandes reprises du Google Sheet (toutes non livrées, non payées), dans Firestore uniquement. Les 6 formulaires d'un même client regroupés en une commande. Points à vérifier notés dans le commentaire interne de chaque commande.
@@ -80,7 +86,9 @@ Mémoire entre les sessions de travail : à lire avant toute modification. Prime
 ## Reste à faire
 
 - Yoann : confirmer le prix fixe de la Mini (5 € ; le Form indiquait 5 à 8 €) et le statut de licence Layer51.
-- Notifications de nouvelle commande : options proposées le 08/12 (ntfy, e-mail via Google Apps Script, notification quand l'admin est ouvert), en attente du choix de Yoann.
+- Yoann et Florian : installer l'appli ntfy et s'abonner au sujet (voir ci-dessus).
+- Vérifier les contenances relevées sur Layer51 par rapport aux inserts réellement imprimés.
+- Donner un détenteur à la boîte 9 mm déjà en stock (ajoutée avant ce champ).
 - Photos manquantes : drapeau, boîte sur mesure, boîte normale gros calibre sans personnalisation (Admin → Catalogue → Ajouter une photo).
 - 6,5×47 Lapua (commandé par un client) n'est pas dans la liste du Form : à ajouter dans l'admin si besoin, sinon « Autre calibre ».
 - Imprimer le nouveau QR code et le mettre sur l'affiche.
