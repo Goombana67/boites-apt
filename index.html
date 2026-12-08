@@ -5,69 +5,70 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Boîtes APT — Commande de boîtes à munitions</title>
   <meta name="description" content="Boîtes à munitions imprimées en 3D pour les licenciés de l'APT Obernai. Retrait et paiement au stand.">
-  <meta name="theme-color" content="#3f4a1e">
+  <meta name="theme-color" content="#2f5a2c">
   <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="fonts/big-shoulders-stencil-display-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="css/style.css">
 </head>
-<body>
-  <header class="entete">
-    <div class="entete-in">
+<body class="client">
+  <header class="bandeau">
+    <div class="bandeau-in">
       <p class="marque">Boîtes APT</p>
-      <h1>Des boîtes à munitions imprimées en 3D, à ton calibre</h1>
-      <p>Pour les licenciés de l'APT Obernai, imprimées par Yoann et Florian. Choisis la taille, ton calibre et tes couleurs. <strong>Retrait et paiement au stand</strong>, pas de paiement en ligne.</p>
+      <h1>Des boîtes à munitions imprimées en 3D, à ton calibre et à tes couleurs</h1>
+      <p class="bandeau-info">Pour les licenciés de l'APT Obernai, par Yoann et Florian. Retrait et paiement en main propre au stand.</p>
     </div>
   </header>
 
-  <main id="app" class="conteneur">
-    <p id="chargement" class="info">Chargement du catalogue…</p>
-    <p id="message-accueil" class="info accent" hidden></p>
+  <main class="page">
+    <p id="chargement" class="note">Chargement du catalogue…</p>
+    <p id="message-accueil" class="note accent" hidden></p>
 
-    <section id="ferme" class="carte" hidden>
+    <section id="ferme" class="bloc" hidden>
       <h2>Commandes fermées pour le moment</h2>
-      <p>Les commandes en ligne sont momentanément fermées. Tu peux en parler directement à Yoann ou Florian au stand.</p>
+      <p>Les commandes en ligne sont momentanément fermées. Parles-en directement à Yoann ou Florian au stand.</p>
     </section>
 
     <div id="ouvert" hidden>
-      <section aria-labelledby="t-catalogue">
-        <h2 id="t-catalogue"><span class="etape">1</span> Choisis une boîte</h2>
-        <p class="sous-titre">Fais glisser les photos pour voir d'autres exemples.</p>
-        <div id="catalogue" class="grille"></div>
+      <section class="etape-bloc" aria-labelledby="t-boites">
+        <h2 id="t-boites" class="titre-etape"><span class="etape">1</span> Choisis ta boîte</h2>
+        <p class="aide-etape">Touche une boîte pour la composer. Tu peux en ajouter plusieurs.</p>
+        <ol id="catalogue" class="tailles"></ol>
+        <form id="config" class="formulaire config" novalidate></form>
       </section>
 
-      <section class="carte" id="bloc-config" aria-labelledby="t-config">
-        <h2 id="t-config"><span class="etape">2</span> Compose ta ligne</h2>
-        <form id="config" class="formulaire" novalidate></form>
+      <section id="bloc-panier" class="etape-bloc" aria-labelledby="t-panier">
+        <h2 id="t-panier" class="titre-etape"><span class="etape">2</span> Ton panier</h2>
+        <div id="panier" class="bloc"></div>
       </section>
 
-      <section class="carte" aria-labelledby="t-panier">
-        <h2 id="t-panier"><span class="etape">3</span> Ton panier</h2>
-        <div id="panier"></div>
-      </section>
-
-      <section class="carte" aria-labelledby="t-coord">
-        <h2 id="t-coord"><span class="etape">4</span> Tes coordonnées</h2>
-        <form id="coordonnees" class="formulaire" novalidate>
+      <section id="bloc-coord" class="etape-bloc" aria-labelledby="t-coord">
+        <h2 id="t-coord" class="titre-etape"><span class="etape">3</span> Tes coordonnées</h2>
+        <form id="coordonnees" class="formulaire bloc" novalidate>
           <label class="champ">Nom et prénom
             <input name="nom" autocomplete="name" maxlength="60" required></label>
           <label class="champ">Téléphone
-            <input name="telephone" type="tel" inputmode="tel" autocomplete="tel" maxlength="20" placeholder="06 12 34 56 78" required></label>
-          <label class="champ">Précisions <span class="facultatif">(boîte sur mesure : objet et dimensions ; ou toute remarque)</span>
-            <textarea name="precisions" rows="3" maxlength="500"></textarea></label>
+            <input name="telephone" type="tel" inputmode="tel" autocomplete="tel" maxlength="20" placeholder="06 12 34 56 78" required>
+            <span class="aide">Pour te prévenir quand c'est prêt.</span></label>
+          <label class="champ"><span>Précisions <span class="facultatif">facultatif</span></span>
+            <textarea name="precisions" rows="3" maxlength="500" placeholder="Boîte sur mesure : objet à ranger et dimensions. Ou toute autre remarque."></textarea></label>
           <label class="piege" aria-hidden="true">Ne pas remplir
             <input name="site_web" tabindex="-1" autocomplete="off"></label>
-          <p class="mention">Tes nom et téléphone servent uniquement à traiter ta commande. Ils peuvent être supprimés sur simple demande à Yoann ou Florian.</p>
           <p class="erreur" role="alert" hidden></p>
-          <button type="submit" class="btn principal large" id="envoyer">Valider ma commande</button>
+          <button type="submit" class="btn action large" id="envoyer">Envoyer ma commande</button>
+          <p class="mention">Ton nom et ton téléphone servent uniquement à traiter ta commande. Ils sont supprimés sur simple demande à Yoann ou Florian.</p>
         </form>
       </section>
     </div>
 
-    <section id="confirmation" class="carte confirmation" hidden aria-live="polite"></section>
+    <section id="confirmation" class="ticket" hidden aria-live="polite"></section>
   </main>
 
-  <footer class="pied conteneur">
-    <p>Boîtes APT · APT Obernai · Paiement en main propre au stand</p>
-  </footer>
+  <div id="barre-panier" class="barre-panier" hidden>
+    <span id="barre-resume"></span>
+    <button type="button" class="btn action" id="barre-aller">Voir mon panier</button>
+  </div>
+
+  <footer class="pied">Boîtes APT · stand de tir APT Obernai</footer>
 
   <script type="module" src="js/commande.js"></script>
 </body>

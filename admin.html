@@ -5,127 +5,149 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Admin — Boîtes APT</title>
   <meta name="robots" content="noindex">
-  <meta name="theme-color" content="#3f4a1e">
+  <meta name="theme-color" content="#1f3d1d">
   <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="css/style.css">
   <link rel="stylesheet" href="css/admin.css">
 </head>
 <body class="admin">
   <header class="barre">
-    <div class="barre-in">
-      <a class="marque" href="./">Boîtes APT</a> <span class="titre-admin">Admin</span>
-      <span class="compte" id="compte"></span>
-      <button type="button" class="btn petit clair" id="deconnexion" hidden>Déconnexion</button>
-    </div>
+    <span class="marque-admin">Boîtes APT</span>
+    <span class="compte" id="compte"></span>
+    <button type="button" class="btn petit clair" id="deconnexion" hidden>Déconnexion</button>
   </header>
 
-  <main class="conteneur">
-    <section id="ecran-connexion" class="carte" hidden>
+  <main class="page-admin">
+    <section id="ecran-connexion" class="connexion" hidden>
+      <p class="marque">Boîtes APT</p>
       <h1>Espace Yoann et Florian</h1>
       <p>Connecte-toi avec ton compte Google autorisé.</p>
       <p class="erreur" id="erreur-connexion" role="alert" hidden></p>
-      <button type="button" class="btn principal large" id="connexion">Se connecter avec Google</button>
+      <button type="button" class="btn action large" id="connexion">Se connecter avec Google</button>
     </section>
-    <p id="attente" class="info">Chargement…</p>
+    <p id="attente" class="note">Chargement…</p>
 
     <div id="espace" hidden>
-      <nav class="onglets" aria-label="Sections">
-        <button type="button" data-onglet="commandes" class="actif">Commandes</button>
-        <button type="button" data-onglet="imprimer">À imprimer</button>
-        <button type="button" data-onglet="saisie">Saisie</button>
-        <button type="button" data-onglet="catalogue">Catalogue</button>
-        <button type="button" data-onglet="reglages">Réglages</button>
-      </nav>
-
+      <!-- Commandes -->
       <section data-panneau="commandes">
         <div id="tableau-bord" class="tableau-bord"></div>
-        <details class="carte filtres">
-          <summary>Filtres et recherche</summary>
-          <div class="filtres-grille">
-            <label class="champ">Nom<input id="f-nom" type="search" placeholder="Rechercher un nom"></label>
-            <label class="champ">Statut<select id="f-statut">
-              <option value="">Tous</option><option value="nouvelle">Nouvelles</option>
-              <option value="À faire">Lignes à faire</option><option value="En cours">Lignes en cours</option>
-              <option value="Fait">Lignes faites</option></select></label>
-            <label class="champ">Imprimeur<select id="f-imprimeur"></select></label>
-            <label class="champ">Livrée<select id="f-livree"><option value="">Toutes</option><option value="oui">Oui</option><option value="non">Non</option></select></label>
-            <label class="champ">Payée<select id="f-payee"><option value="">Toutes</option><option value="oui">Oui</option><option value="non">Non</option></select></label>
-            <label class="champ">Archives<select id="f-archivee"><option value="non">Masquées</option><option value="oui">Seulement archivées</option><option value="tout">Tout afficher</option></select></label>
-          </div>
-          <div class="actions"><button type="button" class="btn petit" id="export-csv">Exporter en CSV</button></div>
-        </details>
+        <div class="recherche">
+          <input id="f-nom" type="search" placeholder="Chercher un nom ou un numéro" aria-label="Chercher un nom ou un numéro">
+        </div>
+        <div class="puces" id="f-vue" role="group" aria-label="Afficher"></div>
+        <div class="puces" id="f-imprimeur" role="group" aria-label="Imprimeur"></div>
         <p class="compteur" id="compteur"></p>
         <div id="liste-commandes" class="liste-commandes"></div>
+        <button type="button" class="btn petit discret" id="export-csv">Exporter toutes les commandes (CSV)</button>
       </section>
 
+      <!-- À imprimer -->
       <section data-panneau="imprimer" hidden>
-        <p class="info">Lignes à faire et en cours, groupées par imprimeur puis par couleur de boîte (pour enchaîner les impressions d'une même bobine).</p>
+        <div class="entete-panneau">
+          <h2>À imprimer</h2>
+          <a class="btn petit" id="lien-fichiers" target="_blank" rel="noopener" hidden>Fichiers 3D (Drive)</a>
+        </div>
+        <p class="aide">Lignes à faire et en cours, par imprimeur puis par couleur de boîte, pour enchaîner une même bobine.</p>
+        <div class="puces" id="imp-filtre" role="group" aria-label="Imprimeur"></div>
         <div id="a-imprimer"></div>
       </section>
 
-      <section data-panneau="saisie" hidden>
-        <div class="carte">
-          <h2>Saisir une commande reçue au stand</h2>
-          <form id="saisie-config" class="formulaire" novalidate></form>
+      <!-- Photos -->
+      <section data-panneau="photos" hidden>
+        <div class="entete-panneau">
+          <h2>Photos des impressions</h2>
+          <button type="button" class="btn petit action" id="photo-ajouter">Ajouter une photo</button>
         </div>
-        <div class="carte">
-          <h2>Lignes</h2>
-          <div id="saisie-panier"></div>
-        </div>
-        <div class="carte">
-          <form id="saisie-client" class="formulaire" novalidate>
-            <label class="champ">Nom du client<input name="nom" maxlength="60" required></label>
-            <label class="champ">Téléphone <span class="facultatif">(facultatif)</span><input name="telephone" type="tel" inputmode="tel" maxlength="20"></label>
-            <label class="champ">Précisions<textarea name="precisions" rows="2" maxlength="500"></textarea></label>
-            <label class="champ">Commentaire interne<textarea name="commentaire" rows="2" maxlength="500"></textarea></label>
-            <p class="erreur" role="alert" hidden></p>
-            <button type="submit" class="btn principal large">Enregistrer la commande</button>
-          </form>
-        </div>
+        <p class="aide">Notre banque de tout ce qu'on imprime. Visible seulement ici, dans l'admin.</p>
+        <form id="photo-form" class="bloc formulaire" hidden novalidate>
+          <label class="champ">Photo<input type="file" name="fichier" accept="image/*" required></label>
+          <label class="champ">Boîte<select name="produit"></select></label>
+          <label class="champ">Calibre<input name="calibre" list="liste-calibres" maxlength="40"></label>
+          <div class="duo">
+            <label class="champ">Couleur de la boîte<input name="couleurBoite" list="liste-couleurs" maxlength="40"></label>
+            <label class="champ">Écriture &amp; insert<input name="couleurCouvercle" list="liste-couleurs" maxlength="40"></label>
+          </div>
+          <label class="champ"><span>Texte sur le couvercle <span class="facultatif">facultatif</span></span><input name="texteCouvercle" maxlength="30"></label>
+          <p class="erreur" role="alert" hidden></p>
+          <div class="actions"><button type="submit" class="btn action">Enregistrer la photo</button><button type="button" class="btn lien" id="photo-annuler">Annuler</button></div>
+        </form>
+        <datalist id="liste-calibres"></datalist><datalist id="liste-couleurs"></datalist>
+        <input id="photo-recherche" type="search" placeholder="Filtrer : calibre, couleur, boîte…" aria-label="Filtrer les photos">
+        <p class="compteur" id="photo-compteur"></p>
+        <div id="galerie" class="galerie-admin"></div>
       </section>
 
-      <section data-panneau="catalogue" hidden>
-        <div class="carte">
-          <h2>Produits</h2>
-          <p class="facultatif">Les modifications sont enregistrées dès que tu quittes un champ. Prix vide = sur devis ou variable (montant fixé à la commande).</p>
+      <!-- Saisie -->
+      <section data-panneau="saisie" hidden>
+        <h2>Commande reçue au stand</h2>
+        <div class="bloc"><form id="saisie-config" class="formulaire config" novalidate></form></div>
+        <h3 class="sous-titre-panneau">Lignes</h3>
+        <div id="saisie-panier" class="bloc"></div>
+        <form id="saisie-client" class="bloc formulaire" novalidate>
+          <label class="champ">Nom du client<input name="nom" maxlength="60" required></label>
+          <label class="champ"><span>Téléphone <span class="facultatif">facultatif</span></span><input name="telephone" type="tel" inputmode="tel" maxlength="20"></label>
+          <label class="champ"><span>Précisions <span class="facultatif">facultatif</span></span><textarea name="precisions" rows="2" maxlength="500"></textarea></label>
+          <label class="champ"><span>Commentaire interne <span class="facultatif">facultatif</span></span><textarea name="commentaire" rows="2" maxlength="500"></textarea></label>
+          <p class="erreur" role="alert" hidden></p>
+          <button type="submit" class="btn action large">Enregistrer la commande</button>
+        </form>
+      </section>
+
+      <!-- Réglages -->
+      <section data-panneau="reglages" hidden>
+        <h2>Réglages</h2>
+        <form id="reglages" class="bloc formulaire">
+          <label class="interrupteur"><input type="checkbox" name="commandesOuvertes"><span>Commandes ouvertes sur le site</span></label>
+          <label class="champ"><span>Message en haut de la page de commande <span class="facultatif">vide = aucun</span></span>
+            <textarea name="messageAccueil" rows="2" maxlength="300"></textarea></label>
+          <label class="champ"><span>Lien des fichiers 3D <span class="facultatif">visible seulement dans l'admin</span></span>
+            <input name="lienFichiers3D" type="url" placeholder="https://drive.google.com/…"></label>
+          <label class="champ"><span>Couleurs proposées <span class="facultatif">une par ligne</span></span>
+            <textarea name="couleurs" rows="6"></textarea></label>
+          <label class="champ"><span>Imprimeurs <span class="facultatif">un par ligne</span></span>
+            <textarea name="imprimeurs" rows="3"></textarea></label>
+          <button type="submit" class="btn action">Enregistrer les réglages</button>
+        </form>
+
+        <details class="bloc repli">
+          <summary>Produits et prix</summary>
+          <p class="aide">Modifications enregistrées dès que tu quittes un champ. Prix vide = sur devis.</p>
           <div id="admin-produits"></div>
-          <details class="ajout"><summary>Ajouter un produit</summary>
+          <details class="ajout-repli"><summary>Ajouter un produit</summary>
             <form id="nouveau-produit" class="formulaire">
               <label class="champ">Nom<input name="nom" required maxlength="60"></label>
-              <label class="champ">Prix (€)<input name="prix" type="number" step="0.5" min="0"></label>
-              <label class="champ">Libellé du prix<input name="libellePrix" maxlength="30" placeholder="10 €, 20 à 30 €, Sur devis"></label>
-              <button class="btn principal" type="submit">Ajouter</button>
+              <div class="duo">
+                <label class="champ">Prix (€)<input name="prix" type="number" step="0.5" min="0"></label>
+                <label class="champ">Libellé du prix<input name="libellePrix" maxlength="30" placeholder="10 €"></label>
+              </div>
+              <button class="btn" type="submit">Ajouter le produit</button>
             </form></details>
-        </div>
-        <div class="carte">
-          <h2>Calibres</h2>
-          <p class="facultatif">La famille décide dans quelles boîtes le calibre est proposé (case « Calibres proposés » de chaque produit). Décocher « actif » retire le calibre des listes sans l'effacer. La capacité n'est pas montrée aux clients.</p>
-          <div id="admin-calibres"></div>
-          <details class="ajout"><summary>Ajouter un calibre</summary>
-            <form id="nouveau-calibre" class="formulaire">
-              <label class="champ">Nom affiché<input name="nom" required maxlength="40" placeholder="ex. 6,5×55 SE"></label>
-              <label class="champ">Famille<select name="categoriePrix"><option value="petit">Armes de poing et .22</option><option value="gros">Carabine</option><option value="chasse">Fusil de chasse</option></select></label>
-              <label class="champ">Capacité (cartouches)<input name="capacite" type="number" min="1" max="1000"></label>
-              <button class="btn principal" type="submit">Ajouter</button>
-            </form></details>
-        </div>
-      </section>
+        </details>
 
-      <section data-panneau="reglages" hidden>
-        <form id="reglages" class="carte formulaire">
-          <h2>Réglages</h2>
-          <label class="interrupteur"><input type="checkbox" name="commandesOuvertes"> Commandes ouvertes</label>
-          <label class="champ">Message d'accueil <span class="facultatif">(affiché en haut de la page de commande, vide = aucun)</span>
-            <textarea name="messageAccueil" rows="2" maxlength="300"></textarea></label>
-          <label class="champ">Couleurs proposées <span class="facultatif">(une par ligne)</span>
-            <textarea name="couleurs" rows="8"></textarea></label>
-          <label class="champ">Imprimeurs <span class="facultatif">(un par ligne)</span>
-            <textarea name="imprimeurs" rows="4"></textarea></label>
-          <button type="submit" class="btn principal">Enregistrer les réglages</button>
-        </form>
+        <details class="bloc repli">
+          <summary>Calibres</summary>
+          <p class="aide">La famille décide dans quelles boîtes le calibre est proposé. Décocher retire le calibre des listes sans l'effacer.</p>
+          <div id="admin-calibres"></div>
+          <details class="ajout-repli"><summary>Ajouter un calibre</summary>
+            <form id="nouveau-calibre" class="formulaire">
+              <label class="champ">Nom affiché<input name="nom" required maxlength="40" placeholder="ex. 6,5×47 Lapua"></label>
+              <label class="champ">Famille<select name="categoriePrix"><option value="petit">Armes de poing et .22</option><option value="gros">Carabine</option><option value="chasse">Fusil de chasse</option></select></label>
+              <button class="btn" type="submit">Ajouter le calibre</button>
+            </form></details>
+        </details>
       </section>
     </div>
   </main>
+
+  <nav class="onglets" id="onglets" aria-label="Sections" hidden>
+    <button type="button" data-onglet="commandes" class="actif"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14v16H5zM8 8h8M8 12h8M8 16h5"/></svg><span>Commandes</span><b class="pastille-compte" id="compte-nouvelles" hidden></b></button>
+    <button type="button" data-onglet="imprimer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 9V3h10v6M5 9h14v8H5zM8 14h8v7H8z"/></svg><span>À imprimer</span></button>
+    <button type="button" data-onglet="photos"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="4"/></svg><span>Photos</span></button>
+    <button type="button" data-onglet="saisie"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Saisie</span></button>
+    <button type="button" data-onglet="reglages"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/></svg><span>Réglages</span></button>
+  </nav>
+
+  <div id="visionneuse" class="visionneuse" hidden role="dialog" aria-modal="true" aria-label="Photo"></div>
   <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 
   <script type="module" src="js/admin.js"></script>

@@ -81,6 +81,17 @@ service cloud.firestore {
       allow write: if estAdmin();
     }
 
+    // Réservé aux admins : banque de photos des impressions et réglages privés (lien des fichiers 3D).
+    match /bibliotheque/{id} {
+      allow read, write: if estAdmin();
+    }
+    match /bibliothequePhotos/{id} {
+      allow read, write: if estAdmin();
+    }
+    match /prive/{id} {
+      allow read, write: if estAdmin();
+    }
+
     // Chacun peut seulement vérifier s'il figure lui-même dans la liste des admins.
     match /admins/{email} {
       allow get: if request.auth != null && request.auth.token.email_verified == true

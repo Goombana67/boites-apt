@@ -1,7 +1,7 @@
 // Page de commande publique.
 import { db, doc, setDoc, serverTimestamp } from "./firebase.js";
-import { esc, chargerCatalogue, visuelProduit, normTel, genNumero, totalLignes, libelleTotal, LIMITES } from "./commun.js";
-import { creerConfigurateur, rendrePanier, lignesPourEnvoi, descLigne } from "./panier.js";
+import { esc, chargerCatalogue, visuelProduit, photosDe, normTel, genNumero, totalLignes, libelleTotal, LIMITES } from "./commun.js";
+import { creerConfigurateur, rendrePanier, lignesPourEnvoi, descLigne, pastillesLigne } from "./panier.js";
 
 const $ = (id) => document.getElementById(id);
 const CLE = "boites-apt-panier";
@@ -16,7 +16,7 @@ async function demarrer() {
     catalogue = await chargerCatalogue();
   } catch (e) {
     console.error(e);
-    $("chargement").textContent = "Impossible de charger le catalogue. Vérifie ta connexion et recharge la page.";
+    $("chargement").textContent = "Le catalogue ne s'est pas chargé. Vérifie ta connexion et recharge la page.";
     return;
   }
   $("chargement").hidden = true;
@@ -26,63 +26,97 @@ async function demarrer() {
   $("ouvert").hidden = false;
 
   const actifs = catalogue.produits.filter((x) => x.actif !== false);
-  $("catalogue").innerHTML = actifs.map((x) => `
-    <button type="button" class="produit" data-produit="${esc(x.id)}">
-      <span class="visuel">${visuelProduit(x)}</span>
-      <span class="produit-nom">${esc(x.nom)}</span>
-      <span class="produit-prix">${esc(x.libellePrix || "")}</span>
-      ${x.description ? `<span class="produit-desc">${esc(x.description)}</span>` : ""}
-    </button>`).join("");
-  // Galeries de photos : le point actif suit le défilement.
-  document.querySelectorAll(".galerie").forEach((g) => {
-    const points = g.nextElementSibling?.children || [];
-    const maj = () => { const i = Math.round(g.scrollLeft / g.clientWidth); [...points].forEach((p, j) => p.classList.toggle("on", i === j)); };
-    g.addEventListener("scroll", maj, { passive: true });
-    maj();
-  });
-  $("catalogue").addEventListener("click", (e) => {
-    const b = e.target.closest("[data-produit]");
-    if (!b) return;
-    conf.ouvrir(b.dataset.produit);
-    marquerChoix(b.dataset.produit);
-    $("bloc-config").scrollIntoView({ behavior: "smooth", block: "start" });
-  });
+  $("catalogue").innerHTML = actifs.map((x) => {
+    const photos = photosDe(x);
+    return `<li class="taille" data-produit="${esc(x.id)}">
+      <button type="button" class="taille-tete" aria-expanded="false" aria-controls="corps-${esc(x.id)}">
+        <span class="taille-vignette">${visuelProduit({ ...x, photos: photos.slice(0, 1) })}</span>
+        <span class="taille-texte"><span class="taille-nom">${esc(x.nom)}</span>${x.description ? `<span class="taille-desc">${esc(x.description)}</span>` : ""}</span>
+        <span class="taille-prix">${esc(x.libellePrix || "")}</span>
+      </button>
+      <div class="taille-corps" id="corps-${esc(x.id)}" hidden>
+        ${photos.length ? `<div class="exemples">${photos.map((u, i) => `<img src="${esc(u)}" alt="${esc(x.nom)}, exemple ${i + 1}" loading="lazy">`).join("")}</div>
+        <p class="exemples-note">${photos.length > 1 ? "Exemples déjà imprimés. Fais glisser pour en voir d'autres." : "Exemple déjà imprimé."}</p>` : ""}
+      </div>
+    </li>`;
+  }).join("");
 
   conf = creerConfigurateur($("config"), catalogue, {
+    mode: "fixe",
     onAjout(ligne, index) {
       if (index === null || index === undefined) {
-        if (lignes.length >= LIMITES.lignes) return alerteCoord(`${LIMITES.lignes} lignes maximum par commande.`);
+        if (lignes.length >= LIMITES.lignes) return alerteCoord(`${LIMITES.lignes} lignes maximum par commande : précise le reste dans « Précisions ».`);
         lignes.push(ligne);
       } else lignes[index] = ligne;
       sauver();
       majPanier();
-      $("panier").scrollIntoView({ behavior: "smooth", block: "center" });
+      fermerTout();
+      $("bloc-panier").scrollIntoView({ behavior: "smooth", block: "start" });
+      const dernier = $("panier").querySelectorAll(".ligne")[index ?? lignes.length - 1];
+      dernier?.classList.add("vient-ajouter");
     },
   });
-  $("config").addEventListener("change", (e) => { if (e.target.name === "produit") marquerChoix(e.target.value); });
-  marquerChoix($("config").elements.produit.value);
+  $("config").hidden = true;
+
+  $("catalogue").addEventListener("click", (e) => {
+    const tete = e.target.closest(".taille-tete");
+    if (!tete) return;
+    const li = tete.closest(".taille");
+    if (tete.getAttribute("aria-expanded") === "true") return fermerTout();
+    ouvrirTaille(li.dataset.produit);
+  });
+  $("barre-aller").onclick = () => $("bloc-panier").scrollIntoView({ behavior: "smooth", block: "start" });
+  new IntersectionObserver((ent) => { visibles = ent[0].isIntersecting; majBarre(); }, { threshold: 0.05 }).observe($("bloc-panier"));
   majPanier();
 }
 
-function marquerChoix(id) {
-  document.querySelectorAll("[data-produit]").forEach((b) => b.classList.toggle("choisi", b.dataset.produit === id));
+function fermerTout() {
+  document.querySelectorAll(".taille").forEach((li) => {
+    li.classList.remove("ouverte");
+    li.querySelector(".taille-tete").setAttribute("aria-expanded", "false");
+    li.querySelector(".taille-corps").hidden = true;
+  });
+  $("config").hidden = true;
+}
+
+function ouvrirTaille(id, ligne = null, index = null) {
+  fermerTout();
+  const li = document.querySelector(`.taille[data-produit="${CSS.escape(id)}"]`);
+  if (!li) return;
+  li.classList.add("ouverte");
+  li.querySelector(".taille-tete").setAttribute("aria-expanded", "true");
+  const corps = li.querySelector(".taille-corps");
+  corps.hidden = false;
+  corps.appendChild($("config"));
+  $("config").hidden = false;
+  conf.ouvrir(id, ligne, index);
+  li.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+let visibles = false;
+function majBarre() {
+  const n = lignes.reduce((s, l) => s + l.quantite, 0);
+  const { connu, aConfirmer } = totalLignes(lignes);
+  $("barre-resume").innerHTML = `<b>${n} article${n > 1 ? "s" : ""}</b> · ${esc(libelleTotal(connu, aConfirmer))}`;
+  $("barre-panier").hidden = !lignes.length || visibles;
 }
 
 function majPanier() {
   rendrePanier($("panier"), lignes, {
     onModifier(i) {
-      conf.ouvrir(lignes[i]._produitId || catalogue.produits.find((p) => p.nom === lignes[i].produit)?.id, lignes[i], i);
-      marquerChoix($("config").elements.produit.value);
-      $("bloc-config").scrollIntoView({ behavior: "smooth", block: "start" });
+      const id = lignes[i]._produitId || catalogue.produits.find((p) => p.nom === lignes[i].produit)?.id;
+      ouvrirTaille(id, lignes[i], i);
     },
     onSupprimer(i) { lignes.splice(i, 1); sauver(); majPanier(); },
   });
+  majBarre();
 }
 
 function alerteCoord(msg) {
   const e = document.querySelector("#coordonnees .erreur");
   e.textContent = msg || "";
   e.hidden = !msg;
+  if (msg) e.scrollIntoView({ behavior: "smooth", block: "center" });
 }
 
 $("coordonnees").addEventListener("submit", async (e) => {
@@ -90,12 +124,12 @@ $("coordonnees").addEventListener("submit", async (e) => {
   const f = e.target.elements;
   const bouton = $("envoyer");
   alerteCoord("");
-  if (!lignes.length) return alerteCoord("Ajoute au moins une ligne au panier.");
+  if (!lignes.length) return alerteCoord("Ton panier est vide : choisis au moins une boîte.");
   const nom = f.nom.value.trim().replace(/\s+/g, " ");
   const tel = normTel(f.telephone.value);
   const precisions = f.precisions.value.trim();
-  if (nom.length < 2) return alerteCoord("Indique ton nom et prénom.");
-  if (!tel) return alerteCoord("Numéro de téléphone invalide (exemple : 06 12 34 56 78).");
+  if (nom.length < 2) return alerteCoord("Indique ton nom et ton prénom.");
+  if (!tel) return alerteCoord("Ce numéro de téléphone n'est pas valide. Exemple : 06 12 34 56 78.");
   if (lignes.some((l) => l._produitId === "sur-mesure") && !precisions) return alerteCoord("Pour la boîte sur mesure, décris l'objet et ses dimensions dans « Précisions ».");
 
   bouton.disabled = true;
@@ -104,18 +138,8 @@ $("coordonnees").addEventListener("submit", async (e) => {
   const envoi = lignesPourEnvoi(lignes);
   const { connu, aConfirmer } = totalLignes(envoi);
   const donnees = (numero) => ({
-    numero,
-    creeLe: serverTimestamp(),
-    client: { nom, telephone: tel },
-    lignes: envoi,
-    precisions,
-    totalConnu: connu,
-    aConfirmer,
-    livree: false,
-    payee: false,
-    archivee: false,
-    commentaireInterne: "",
-    source: "site",
+    numero, creeLe: serverTimestamp(), client: { nom, telephone: tel }, lignes: envoi, precisions,
+    totalConnu: connu, aConfirmer, livree: false, payee: false, archivee: false, commentaireInterne: "", source: "site",
   });
 
   // Champ piège rempli : un robot. On fait comme si tout allait bien, sans rien enregistrer.
@@ -129,26 +153,27 @@ $("coordonnees").addEventListener("submit", async (e) => {
       sauver();
       return afficherConfirmation(numero, envoi, connu, aConfirmer);
     } catch (err) {
-      console.error(err);
-      // Un refus peut venir d'un numéro déjà pris : on réessaie avec un autre.
+      console.error(err); // un numéro déjà pris est refusé : on en tire un autre
     }
   }
   bouton.disabled = false;
-  bouton.textContent = "Valider ma commande";
-  alerteCoord("La commande n'a pas pu être enregistrée. Vérifie ta connexion et réessaie ; sinon, parles-en au stand.");
+  bouton.textContent = "Envoyer ma commande";
+  alerteCoord("La commande n'a pas été enregistrée. Vérifie ta connexion et réessaie, ou passe commande au stand.");
 });
 
 function afficherConfirmation(numero, envoi, connu, aConfirmer) {
   $("ouvert").hidden = true;
+  $("barre-panier").hidden = true;
   const c = $("confirmation");
   c.hidden = false;
   c.innerHTML = `
-    <h2>Commande enregistrée, merci !</h2>
-    <p>Ton numéro de commande :</p>
+    <p class="ticket-titre">Commande envoyée</p>
+    <p class="ticket-label">Ton numéro</p>
     <p class="numero">${esc(numero)}</p>
-    <p><strong>Montre ce numéro au stand</strong> (fais une capture d'écran). Retrait et paiement en main propre.</p>
-    <ul class="lignes recap">${envoi.map((l) => `<li class="ligne"><div class="ligne-txt"><strong>${l.quantite} × ${esc(l.produit)}</strong><span>${esc(descLigne(l))}</span></div></li>`).join("")}</ul>
-    <p class="total">Total : <strong>${esc(libelleTotal(connu, aConfirmer))}</strong></p>
+    <p class="ticket-consigne">Montre ce numéro au stand. Fais une capture d'écran pour le garder.</p>
+    <ul class="lignes recap">${envoi.map((l) => `<li class="ligne">${pastillesLigne(l)}<div class="ligne-txt"><strong>${l.quantite} × ${esc(l.produit)}</strong><span>${esc(descLigne(l))}</span></div></li>`).join("")}</ul>
+    <p class="total"><span>Total</span><strong>${esc(libelleTotal(connu, aConfirmer))}</strong></p>
+    <p class="ticket-consigne">Retrait et paiement en main propre au stand. Yoann ou Florian te préviennent quand c'est prêt.</p>
     <button type="button" class="btn" id="nouvelle">Passer une autre commande</button>`;
   $("nouvelle").onclick = () => location.reload();
   window.scrollTo({ top: 0, behavior: "smooth" });

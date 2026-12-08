@@ -1,24 +1,30 @@
-// Page admin : connexion Google réservée aux admins, commandes en temps réel, catalogue et réglages.
+// Page admin : connexion Google réservée aux admins, commandes en temps réel, impression, banque de photos,
+// saisie au stand, catalogue et réglages.
 import {
   getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut,
 } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
 import {
-  app, db, collection, doc, getDoc, setDoc, updateDoc, deleteDoc, onSnapshot, query, orderBy, serverTimestamp, runTransaction,
+  app, db, collection, doc, getDoc, setDoc, updateDoc, deleteDoc, onSnapshot, query, orderBy, serverTimestamp,
+  runTransaction, writeBatch,
 } from "./firebase.js";
 import {
   esc, euros, fmtTel, normTel, genNumero, totalLignes, libelleTotal, dateFr, chargerCatalogue, visuelProduit,
-  famillesDe, photosDe, STATUTS, PARAMETRES_DEFAUT, LIMITES, FAMILLES,
+  famillesDe, photosDe, pastille, reduireImage, STATUTS, PARAMETRES_DEFAUT, LIMITES, FAMILLES,
 } from "./commun.js";
-import { creerConfigurateur, rendrePanier, lignesPourEnvoi, descLigne } from "./panier.js";
+import { creerConfigurateur, rendrePanier, lignesPourEnvoi, descLigne, pastillesLigne } from "./panier.js";
 
 const $ = (id) => document.getElementById(id);
 const auth = getAuth(app);
 auth.languageCode = "fr";
 
 let commandes = [];
+let photos = [];
+let prive = {};
 let catalogue = { produits: [], calibres: [], parametres: { ...PARAMETRES_DEFAUT } };
 let desabonnements = [];
-let rendreEnAttente = false;
+let utilisateur = null;
+const ouvertes = new Set(); // commandes dépliées, conservées entre deux mises à jour
+const filtres = { vue: "actives", imprimeur: "", imprimerQui: "" };
 
 /* ---------- Utilitaires d'interface ---------- */
 let minuteurToast;
@@ -31,7 +37,7 @@ function toast(msg, erreur = false) {
   minuteurToast = setTimeout(() => (t.hidden = true), erreur ? 5000 : 1800);
 }
 async function action(fn, ok = "Enregistré") {
-  try { await fn(); if (ok) toast(ok); } catch (e) { console.error(e); toast("Échec : " + (e.code || e.message), true); }
+  try { await fn(); if (ok) toast(ok); return true; } catch (e) { console.error(e); toast("Échec : " + (e.code || e.message), true); return false; }
 }
 // Bouton à double appui (pas de boîte de dialogue du navigateur) : 1er appui arme, 2e appui confirme.
 function doubleAppui(bouton, libelleConfirm, fn) {
@@ -42,6 +48,7 @@ function doubleAppui(bouton, libelleConfirm, fn) {
   bouton.textContent = libelleConfirm;
   setTimeout(() => { bouton.dataset.arme = ""; bouton.classList.remove("arme"); bouton.textContent = libelle; }, 4000);
 }
+const saisieEnCours = (zone) => zone.contains(document.activeElement) && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName);
 
 /* ---------- Connexion ---------- */
 const fournisseur = new GoogleAuthProvider();
@@ -66,40 +73,56 @@ function montrerErreurConnexion(msg) {
 onAuthStateChanged(auth, async (user) => {
   desabonnements.forEach((f) => f());
   desabonnements = [];
+  utilisateur = user;
   $("attente").hidden = true;
   $("espace").hidden = true;
+  $("onglets").hidden = true;
   $("deconnexion").hidden = !user;
-  $("compte").textContent = user ? user.email : "";
+  $("compte").textContent = user ? (user.displayName || user.email) : "";
   if (!user) { $("ecran-connexion").hidden = false; return; }
   let autorise = false;
   try { autorise = user.emailVerified && (await getDoc(doc(db, "admins", user.email.toLowerCase()))).exists(); }
   catch { autorise = false; }
   if (!autorise) {
     $("ecran-connexion").hidden = false;
-    montrerErreurConnexion(`Le compte ${user.email} n'est pas autorisé à accéder à l'admin. Connecte-toi avec le compte de Yoann ou de Florian.`);
+    montrerErreurConnexion(`Le compte ${user.email} n'est pas autorisé. Connecte-toi avec le compte de Yoann ou de Florian.`);
     await signOut(auth);
     return;
   }
   $("ecran-connexion").hidden = true;
   $("espace").hidden = false;
+  $("onglets").hidden = false;
   demarrerEspace();
 });
 
 /* ---------- Onglets ---------- */
-document.querySelector(".onglets").addEventListener("click", (e) => {
+$("onglets").addEventListener("click", (e) => {
   const b = e.target.closest("[data-onglet]");
-  if (!b) return;
-  document.querySelectorAll("[data-onglet]").forEach((x) => x.classList.toggle("actif", x === b));
-  document.querySelectorAll("[data-panneau]").forEach((p) => (p.hidden = p.dataset.panneau !== b.dataset.onglet));
-  window.scrollTo({ top: 0 });
+  if (b) montrerOnglet(b.dataset.onglet);
 });
+function montrerOnglet(nom) {
+  document.querySelectorAll("[data-onglet]").forEach((x) => x.classList.toggle("actif", x.dataset.onglet === nom));
+  document.querySelectorAll("[data-panneau]").forEach((p) => (p.hidden = p.dataset.panneau !== nom));
+  window.scrollTo({ top: 0 });
+}
 
 /* ---------- Données en temps réel ---------- */
 function demarrerEspace() {
+  const erreur = (quoi) => (e) => toast(`Lecture ${quoi} impossible : ${e.code}`, true);
   desabonnements.push(onSnapshot(query(collection(db, "commandes"), orderBy("creeLe", "desc")), (s) => {
     commandes = s.docs.map((d) => ({ id: d.id, ...d.data() }));
+    rendreTout();
+  }, erreur("des commandes")));
+  desabonnements.push(onSnapshot(query(collection(db, "bibliotheque"), orderBy("ajouteLe", "desc")), (s) => {
+    photos = s.docs.map((d) => ({ id: d.id, ...d.data() }));
+    rendreGalerie();
     rendreCommandes();
-  }, (e) => toast("Lecture des commandes impossible : " + e.code, true)));
+  }, erreur("des photos")));
+  desabonnements.push(onSnapshot(doc(db, "prive", "reglages"), (s) => {
+    prive = s.exists() ? s.data() : {};
+    majLienFichiers();
+    rendreReglages();
+  }, erreur("des réglages privés")));
   desabonnements.push(onSnapshot(collection(db, "produits"), () => rechargerCatalogue()));
   desabonnements.push(onSnapshot(collection(db, "calibres"), () => rechargerCatalogue()));
   desabonnements.push(onSnapshot(doc(db, "parametres", "general"), () => rechargerCatalogue()));
@@ -110,69 +133,75 @@ function rechargerCatalogue() {
   clearTimeout(minuteurCatalogue);
   minuteurCatalogue = setTimeout(async () => {
     catalogue = await chargerCatalogue();
-    remplirFiltreImprimeurs();
-    rendreCommandes();
+    rendreTout();
     rendreCatalogue();
     rendreReglages();
     preparerSaisie();
+    preparerFormPhoto();
   }, 150);
+}
+function rendreTout() {
+  rendreTableauBord();
+  rendrePuces();
+  rendreCommandes();
+  rendreAImprimer();
 }
 
 /* ---------- Calculs ---------- */
 const actives = () => commandes.filter((c) => !c.archivee);
-const estNouvelle = (c) => (c.lignes || []).every((l) => !l.imprimeur);
+const estNouvelle = (c) => !c.archivee && (c.lignes || []).every((l) => !l.imprimeur);
+const enImpression = (c) => (c.lignes || []).some((l) => l.statut !== "Fait");
+const photosLigne = (c, i) => photos.filter((p) => p.commande === c.numero && p.ligne === i);
 
 function rendreTableauBord() {
   const act = actives();
   const nouvelles = act.filter(estNouvelle).length;
   const aEncaisser = act.filter((c) => !c.payee);
   const montant = aEncaisser.reduce((s, c) => s + (c.totalConnu || 0), 0);
-  const montantAConf = aEncaisser.some((c) => c.aConfirmer);
   const aLivrer = act.filter((c) => !c.livree).length;
-  const parImp = {};
-  let nonAttribuees = 0;
-  for (const c of act) for (const l of c.lignes || []) {
-    if (!l.imprimeur) { if (l.statut !== "Fait") nonAttribuees++; continue; }
-    if (l.statut === "À faire" || l.statut === "En cours") {
-      parImp[l.imprimeur] ??= { lignes: 0, boites: 0 };
-      parImp[l.imprimeur].lignes++;
-      parImp[l.imprimeur].boites += l.quantite || 0;
-    }
-  }
+  const nonAttribuees = act.reduce((s, c) => s + (c.lignes || []).filter((l) => !l.imprimeur && l.statut !== "Fait").length, 0);
   const tuiles = [
-    ["Nouvelles commandes", nouvelles, nouvelles ? "alerte" : ""],
-    ["À encaisser", `${aEncaisser.length} · ${libelleTotal(montant, montantAConf)}`, ""],
-    ["À livrer", aLivrer, ""],
-    ["Lignes non attribuées", nonAttribuees, nonAttribuees ? "alerte" : ""],
+    ["nouvelles", "Nouvelles", nouvelles, nouvelles > 0],
+    ["a-livrer", "À livrer", aLivrer, false],
+    ["a-encaisser", "À encaisser", aEncaisser.length ? libelleTotal(montant, aEncaisser.some((c) => c.aConfirmer)) : "0 €", false],
+    ["non-attribuees", "Lignes sans imprimeur", nonAttribuees, nonAttribuees > 0],
   ];
-  const imps = Object.entries(parImp).map(([n, v]) => `<li><strong>${esc(n)}</strong> : ${v.lignes} ligne${v.lignes > 1 ? "s" : ""} (${v.boites} pièce${v.boites > 1 ? "s" : ""})</li>`).join("");
-  $("tableau-bord").innerHTML = tuiles.map(([t, v, cl]) => `<div class="tuile ${cl}"><span>${t}</span><strong>${esc(v)}</strong></div>`).join("") +
-    `<div class="tuile large"><span>À imprimer (à faire + en cours)</span>${imps ? `<ul>${imps}</ul>` : "<strong>0</strong>"}</div>`;
+  $("tableau-bord").innerHTML = tuiles.map(([vue, lib, val, alerte]) =>
+    `<button type="button" class="tuile ${alerte ? "alerte" : ""} ${filtres.vue === vue ? "on" : ""}" data-vue="${vue}"><strong>${esc(val)}</strong><span>${lib}</span></button>`).join("");
+  const n = $("compte-nouvelles");
+  n.textContent = nouvelles;
+  n.hidden = !nouvelles;
 }
+$("tableau-bord").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-vue]");
+  if (!b) return;
+  filtres.vue = filtres.vue === b.dataset.vue ? "actives" : b.dataset.vue;
+  rendreTout();
+});
 
-/* ---------- Liste des commandes ---------- */
-function remplirFiltreImprimeurs() {
-  const sel = $("f-imprimeur");
-  const v = sel.value;
-  sel.innerHTML = `<option value="">Tous</option><option value="__aucun">Non attribuée</option>` +
-    catalogue.parametres.imprimeurs.map((i) => `<option>${esc(i)}</option>`).join("");
-  sel.value = v;
+const VUES = [["actives", "En cours"], ["nouvelles", "Nouvelles"], ["en-impression", "À imprimer"], ["a-livrer", "À livrer"], ["a-encaisser", "À encaisser"], ["archivees", "Archivées"], ["toutes", "Toutes"]];
+function rendrePuces() {
+  $("f-vue").innerHTML = VUES.map(([v, l]) => `<button type="button" class="puce ${filtres.vue === v ? "on" : ""}" data-v="${v}">${l}</button>`).join("");
+  const imps = ["", ...catalogue.parametres.imprimeurs, "__aucun"];
+  $("f-imprimeur").innerHTML = imps.map((i) => `<button type="button" class="puce petite ${filtres.imprimeur === i ? "on" : ""}" data-i="${esc(i)}">${i === "" ? "Tous les imprimeurs" : i === "__aucun" ? "Sans imprimeur" : esc(i)}</button>`).join("");
 }
-["f-nom", "f-statut", "f-imprimeur", "f-livree", "f-payee", "f-archivee"].forEach((id) => $(id).addEventListener("input", () => rendreCommandes(true)));
+$("f-vue").addEventListener("click", (e) => { const b = e.target.closest("[data-v]"); if (b) { filtres.vue = b.dataset.v; rendreTout(); } });
+$("f-imprimeur").addEventListener("click", (e) => { const b = e.target.closest("[data-i]"); if (b) { filtres.imprimeur = b.dataset.i; rendreTout(); } });
+$("f-nom").addEventListener("input", () => rendreCommandes(true));
 
 function filtrer() {
   const nom = $("f-nom").value.trim().toLowerCase();
-  const st = $("f-statut").value, imp = $("f-imprimeur").value, liv = $("f-livree").value, pay = $("f-payee").value, arc = $("f-archivee").value;
+  const v = filtres.vue, imp = filtres.imprimeur;
   return commandes.filter((c) => {
-    if (arc === "non" && c.archivee) return false;
-    if (arc === "oui" && !c.archivee) return false;
+    if (v === "archivees" ? !c.archivee : v !== "toutes" && c.archivee) return false;
+    if (v === "nouvelles" && !estNouvelle(c)) return false;
+    if (v === "en-impression" && !enImpression(c)) return false;
+    if (v === "a-livrer" && c.livree) return false;
+    if (v === "a-encaisser" && c.payee) return false;
+    if (v === "non-attribuees" && !(c.lignes || []).some((l) => !l.imprimeur && l.statut !== "Fait")) return false;
     if (nom && !String(c.client?.nom || "").toLowerCase().includes(nom) && !String(c.numero || "").toLowerCase().includes(nom)) return false;
-    if (st === "nouvelle" && !estNouvelle(c)) return false;
-    if (st && st !== "nouvelle" && !(c.lignes || []).some((l) => l.statut === st)) return false;
     if (imp === "__aucun" && !(c.lignes || []).some((l) => !l.imprimeur)) return false;
     if (imp && imp !== "__aucun" && !(c.lignes || []).some((l) => l.imprimeur === imp)) return false;
-    if (liv && (liv === "oui") !== !!c.livree) return false;
-    if (pay && (pay === "oui") !== !!c.payee) return false;
     return true;
   });
 }
@@ -184,64 +213,81 @@ const prixVariable = (l) => {
 
 function htmlLigne(c, l, i, contexte = "") {
   const imps = catalogue.parametres.imprimeurs;
+  const ph = photosLigne(c, i);
   return `<li class="ligne-admin statut-${esc(l.statut).replace(/\s/g, "-")}" data-cmd="${esc(c.id)}" data-ligne="${i}">
-    <div class="ligne-txt"><strong>${l.quantite} × ${esc(l.produit)}</strong><span>${esc(descLigne(l))}</span>${contexte}</div>
-    <div class="segments" role="group" aria-label="Statut">${STATUTS.map((s) => `<button type="button" data-statut="${esc(s)}" class="${l.statut === s ? "on" : ""}">${esc(s)}</button>`).join("")}</div>
-    <div class="ligne-reglages">
-      <label>Imprimeur <select data-imprimeur>
-        <option value="">Non attribuée</option>
-        ${imps.concat(l.imprimeur && !imps.includes(l.imprimeur) ? [l.imprimeur] : []).map((n) => `<option ${n === l.imprimeur ? "selected" : ""}>${esc(n)}</option>`).join("")}
-      </select></label>
-      ${prixVariable(l)
-        ? `<label>Prix unitaire <input data-prix type="number" inputmode="decimal" min="0" step="0.5" value="${typeof l.prixUnitaire === "number" ? l.prixUnitaire : ""}" placeholder="à fixer"> €</label>`
-        : `<span class="prix-ligne">${euros(l.prixUnitaire)} / pièce</span>`}
+    <div class="ligne-haut">
+      ${pastillesLigne(l)}
+      <div class="ligne-txt"><strong>${l.quantite} × ${esc(l.produit)}</strong><span>${esc(descLigne(l))}</span>${contexte}</div>
     </div>
+    <div class="segments" role="group" aria-label="Statut">${STATUTS.map((s) => `<button type="button" data-statut="${esc(s)}" class="${l.statut === s ? "on" : ""}" aria-pressed="${l.statut === s}">${esc(s)}</button>`).join("")}</div>
+    <div class="ligne-reglages">
+      <select data-imprimeur aria-label="Imprimeur">
+        <option value="">Sans imprimeur</option>
+        ${imps.concat(l.imprimeur && !imps.includes(l.imprimeur) ? [l.imprimeur] : []).map((n) => `<option ${n === l.imprimeur ? "selected" : ""}>${esc(n)}</option>`).join("")}
+      </select>
+      ${prixVariable(l)
+        ? `<label class="prix-saisie"><input data-prix type="number" inputmode="decimal" min="0" step="0.5" value="${typeof l.prixUnitaire === "number" ? l.prixUnitaire : ""}" placeholder="prix" aria-label="Prix unitaire"> €</label>`
+        : `<span class="prix-ligne">${euros(l.prixUnitaire)} pièce</span>`}
+      <label class="btn petit photo-btn" title="Ajouter une photo de l'impression">📷${ph.length ? ` ${ph.length}` : ""}<input type="file" accept="image/*" data-photo-ligne hidden></label>
+    </div>
+    ${ph.length ? `<div class="ligne-photos">${ph.slice(0, 4).map((p) => `<button type="button" data-voir="${esc(p.id)}"><img src="${esc(p.miniature)}" alt="Photo de l'impression"></button>`).join("")}</div>` : ""}
   </li>`;
 }
 
 function htmlCommande(c) {
-  const nouvelle = !c.archivee && estNouvelle(c);
-  return `<article class="commande carte ${c.archivee ? "archivee" : ""}" data-id="${esc(c.id)}">
-    <header class="commande-tete">
-      <div><span class="num">${esc(c.numero || c.id)}</span>
-        ${nouvelle ? `<span class="badge nouveau">Nouvelle</span>` : ""}
-        ${c.source === "saisie manuelle" ? `<span class="badge">Saisie stand</span>` : ""}
-        ${c.archivee ? `<span class="badge">Archivée</span>` : ""}</div>
-      <span class="date">${esc(dateFr(c.creeLe))}</span>
-    </header>
-    <p class="client"><strong>${esc(c.client?.nom)}</strong>${c.client?.telephone ? ` · <a href="tel:${esc(c.client.telephone)}">${esc(fmtTel(c.client.telephone))}</a>` : ""}</p>
-    ${c.precisions ? `<p class="precisions">« ${esc(c.precisions)} »</p>` : ""}
-    <ul class="lignes">${(c.lignes || []).map((l, i) => htmlLigne(c, l, i)).join("")}</ul>
-    <p class="total">Total : <strong>${esc(libelleTotal(c.totalConnu || 0, c.aConfirmer))}</strong></p>
-    <div class="bascules">
-      <button type="button" class="bascule ${c.livree ? "on" : ""}" data-bascule="livree">${c.livree ? "✓ Livrée" : "Non livrée"}</button>
-      <button type="button" class="bascule ${c.payee ? "on" : ""}" data-bascule="payee">${c.payee ? "✓ Payée" : "Non payée"}</button>
+  const nouvelle = estNouvelle(c);
+  const lignes = c.lignes || [];
+  const faites = lignes.filter((l) => l.statut === "Fait").length;
+  const pieces = lignes.reduce((s, l) => s + (l.quantite || 0), 0);
+  return `<details class="commande ${c.archivee ? "archivee" : ""} ${nouvelle ? "nouvelle" : ""}" data-id="${esc(c.id)}" ${ouvertes.has(c.id) ? "open" : ""}>
+    <summary>
+      <span class="num">${esc(c.numero || c.id)}</span>
+      <span class="resume">
+        <span class="client-nom">${esc(c.client?.nom)}</span>
+        <span class="etats">
+          ${nouvelle ? `<i class="etat neuf">Nouvelle</i>` : ""}
+          <i class="etat">${faites}/${lignes.length} faites · ${pieces} pièce${pieces > 1 ? "s" : ""}</i>
+          <i class="etat ${c.livree ? "ok" : ""}">${c.livree ? "Livrée" : "Pas livrée"}</i>
+          <i class="etat ${c.payee ? "ok" : ""}">${c.payee ? "Payée" : "Pas payée"}</i>
+        </span>
+      </span>
+      <span class="montant">${esc(libelleTotal(c.totalConnu || 0, c.aConfirmer))}</span>
+    </summary>
+    <div class="commande-corps">
+      <p class="client">${c.client?.telephone ? `<a class="btn petit" href="tel:${esc(c.client.telephone)}">Appeler ${esc(fmtTel(c.client.telephone))}</a>` : "Pas de téléphone"}
+        <span class="date">${esc(dateFr(c.creeLe))}${c.source === "saisie manuelle" ? " · saisie au stand" : ""}</span></p>
+      ${c.precisions ? `<p class="precisions">${esc(c.precisions)}</p>` : ""}
+      <ul class="lignes">${lignes.map((l, i) => htmlLigne(c, l, i)).join("")}</ul>
+      <div class="bascules">
+        <button type="button" class="bascule ${c.livree ? "on" : ""}" data-bascule="livree" aria-pressed="${!!c.livree}">${c.livree ? "✓ Livrée" : "Marquer livrée"}</button>
+        <button type="button" class="bascule ${c.payee ? "on" : ""}" data-bascule="payee" aria-pressed="${!!c.payee}">${c.payee ? "✓ Payée" : "Marquer payée"}</button>
+      </div>
+      <label class="champ commentaire"><span>Commentaire interne</span>
+        <textarea data-commentaire rows="2" maxlength="500" placeholder="Visible seulement par Yoann et Florian">${esc(c.commentaireInterne || "")}</textarea></label>
+      <div class="actions">
+        <button type="button" class="btn petit" data-archiver>${c.archivee ? "Sortir des archives" : "Archiver"}</button>
+        <button type="button" class="btn petit danger" data-supprimer>Supprimer</button>
+      </div>
     </div>
-    <label class="champ commentaire">Commentaire interne
-      <textarea data-commentaire rows="2" maxlength="500">${esc(c.commentaireInterne || "")}</textarea></label>
-    <div class="actions">
-      <button type="button" class="btn petit" data-archiver>${c.archivee ? "Désarchiver" : "Archiver"}</button>
-      <button type="button" class="btn petit danger" data-supprimer>Supprimer</button>
-    </div>
-  </article>`;
+  </details>`;
 }
 
 function rendreCommandes(force = false) {
-  rendreTableauBord();
-  rendreAImprimer();
   const liste = $("liste-commandes");
-  if (!force && liste.contains(document.activeElement) && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) {
-    rendreEnAttente = true;
-    return;
-  }
-  rendreEnAttente = false;
+  if (!force && saisieEnCours(liste)) { liste.dataset.attente = "1"; return; }
+  liste.dataset.attente = "";
   const f = filtrer();
-  $("compteur").textContent = `${f.length} commande${f.length > 1 ? "s" : ""} affichée${f.length > 1 ? "s" : ""}`;
-  liste.innerHTML = f.length ? f.map(htmlCommande).join("") : `<p class="vide">Aucune commande pour ces filtres.</p>`;
+  $("compteur").textContent = `${f.length} commande${f.length > 1 ? "s" : ""}`;
+  liste.innerHTML = f.length ? f.map(htmlCommande).join("") : `<p class="vide bloc">Aucune commande ici.</p>`;
 }
 document.addEventListener("focusout", () => setTimeout(() => {
-  if (rendreEnAttente && !$("liste-commandes").contains(document.activeElement)) rendreCommandes();
+  if ($("liste-commandes").dataset.attente === "1" && !saisieEnCours($("liste-commandes"))) rendreCommandes();
+  if ($("a-imprimer").dataset.attente === "1" && !saisieEnCours($("a-imprimer"))) rendreAImprimer();
 }, 50));
+$("liste-commandes").addEventListener("toggle", (e) => {
+  const d = e.target.closest("details.commande");
+  if (d) d.open ? ouvertes.add(d.dataset.id) : ouvertes.delete(d.dataset.id);
+}, true);
 
 // Modifie une ligne dans une transaction (évite d'écraser un changement simultané de l'autre admin).
 function modifierLigne(id, i, patch) {
@@ -256,28 +302,35 @@ function modifierLigne(id, i, patch) {
 }
 
 function gererClicCommandes(e) {
+  const voir = e.target.closest("[data-voir]");
+  if (voir) return ouvrirPhoto(voir.dataset.voir);
   const li = e.target.closest("[data-ligne]");
   const seg = e.target.closest("[data-statut]");
   if (li && seg) return modifierLigne(li.dataset.cmd, Number(li.dataset.ligne), { statut: seg.dataset.statut });
-  const art = e.target.closest("[data-id]");
+  const art = e.target.closest("details.commande");
   if (!art) return;
   const id = art.dataset.id;
   const c = commandes.find((x) => x.id === id);
   const bas = e.target.closest("[data-bascule]");
   if (bas) return action(() => updateDoc(doc(db, "commandes", id), { [bas.dataset.bascule]: !c[bas.dataset.bascule] }));
-  if (e.target.closest("[data-archiver]")) return action(() => updateDoc(doc(db, "commandes", id), { archivee: !c.archivee }), c.archivee ? "Désarchivée" : "Archivée");
+  if (e.target.closest("[data-archiver]")) return action(() => updateDoc(doc(db, "commandes", id), { archivee: !c.archivee }), c.archivee ? "Sortie des archives" : "Archivée");
   const sup = e.target.closest("[data-supprimer]");
   if (sup) doubleAppui(sup, "Confirmer la suppression", () => action(() => deleteDoc(doc(db, "commandes", id)), "Commande supprimée"));
 }
 function gererChangementCommandes(e) {
   const li = e.target.closest("[data-ligne]");
+  if (li && e.target.matches("[data-photo-ligne]")) {
+    const c = commandes.find((x) => x.id === li.dataset.cmd);
+    const i = Number(li.dataset.ligne);
+    return ajouterPhoto(e.target.files[0], { ...c.lignes[i], commande: c.numero, ligne: i });
+  }
   if (li && e.target.matches("[data-imprimeur]")) return modifierLigne(li.dataset.cmd, Number(li.dataset.ligne), { imprimeur: e.target.value });
   if (li && e.target.matches("[data-prix]")) {
     const v = e.target.value === "" ? null : Math.round(parseFloat(e.target.value.replace(",", ".")) * 100) / 100;
     if (v !== null && !(v >= 0)) return toast("Prix invalide", true);
     return modifierLigne(li.dataset.cmd, Number(li.dataset.ligne), { prixUnitaire: v });
   }
-  const art = e.target.closest("[data-id]");
+  const art = e.target.closest("details.commande");
   if (art && e.target.matches("[data-commentaire]")) return action(() => updateDoc(doc(db, "commandes", art.dataset.id), { commentaireInterne: e.target.value.trim() }));
 }
 for (const id of ["liste-commandes", "a-imprimer"]) {
@@ -286,27 +339,129 @@ for (const id of ["liste-commandes", "a-imprimer"]) {
 }
 
 /* ---------- Vue « À imprimer » ---------- */
+function majLienFichiers() {
+  const a = $("lien-fichiers");
+  a.hidden = !prive.lienFichiers3D;
+  if (prive.lienFichiers3D) a.href = prive.lienFichiers3D;
+}
 function rendreAImprimer() {
+  const zone = $("a-imprimer");
   const groupes = {};
   for (const c of actives()) (c.lignes || []).forEach((l, i) => {
     if (l.statut === "Fait") return;
-    const imp = l.imprimeur || "Non attribuée";
-    const coul = l.couleurBoite || "—";
-    ((groupes[imp] ??= {})[coul] ??= []).push({ c, l, i });
+    const imp = l.imprimeur || "Sans imprimeur";
+    ((groupes[imp] ??= {})[l.couleurBoite || "Sans couleur"] ??= []).push({ c, l, i });
   });
-  const ordre = [...catalogue.parametres.imprimeurs, "Non attribuée"];
+  const ordre = [...catalogue.parametres.imprimeurs, "Sans imprimeur"];
   const noms = Object.keys(groupes).sort((a, b) => (ordre.indexOf(a) + 1 || 99) - (ordre.indexOf(b) + 1 || 99));
-  if (!noms.length) { $("a-imprimer").innerHTML = `<p class="vide carte">Rien à imprimer. 🎯</p>`; return; }
-  if ($("a-imprimer").contains(document.activeElement) && document.activeElement.tagName !== "BUTTON") return;
-  $("a-imprimer").innerHTML = noms.map((imp) => {
+  const compte = (imp) => Object.values(groupes[imp]).flat().reduce((s, x) => s + x.l.quantite, 0);
+  if (filtres.imprimerQui && !noms.includes(filtres.imprimerQui)) filtres.imprimerQui = "";
+  $("imp-filtre").innerHTML = noms.length > 1
+    ? [["", "Tout"], ...noms.map((n) => [n, `${n} · ${compte(n)}`])].map(([v, l]) => `<button type="button" class="puce ${filtres.imprimerQui === v ? "on" : ""}" data-q="${esc(v)}">${esc(l)}</button>`).join("") : "";
+  if (saisieEnCours(zone)) { zone.dataset.attente = "1"; return; }
+  zone.dataset.attente = "";
+  if (!noms.length) { zone.innerHTML = `<p class="vide bloc">Rien à imprimer pour le moment.</p>`; return; }
+  zone.innerHTML = noms.filter((n) => !filtres.imprimerQui || n === filtres.imprimerQui).map((imp) => {
     const couleurs = Object.keys(groupes[imp]).sort((a, b) => a.localeCompare(b, "fr"));
-    const total = couleurs.reduce((s, k) => s + groupes[imp][k].reduce((t, x) => t + x.l.quantite, 0), 0);
-    return `<div class="carte groupe-imp"><h2>${esc(imp)} <span class="facultatif">· ${total} pièce${total > 1 ? "s" : ""}</span></h2>
-      ${couleurs.map((coul) => `<h3 class="couleur-titre">${esc(coul)}</h3>
-        <ul class="lignes">${groupes[imp][coul].map(({ c, l, i }) => htmlLigne(c, l, i, `<span class="ref">Cde ${esc(c.numero)} · ${esc(c.client?.nom)}</span>`)).join("")}</ul>`).join("")}
+    return `<div class="groupe-imp"><h3>${esc(imp)} <span class="facultatif">${compte(imp)} pièce${compte(imp) > 1 ? "s" : ""}</span></h3>
+      ${couleurs.map((coul) => `<p class="couleur-titre">${pastille(coul, "pastille mini")} ${esc(coul)}</p>
+        <ul class="lignes">${groupes[imp][coul].map(({ c, l, i }) => htmlLigne(c, l, i, `<span class="ref">Commande ${esc(c.numero)} · ${esc(c.client?.nom)}</span>`)).join("")}</ul>`).join("")}
     </div>`;
   }).join("");
 }
+$("imp-filtre").addEventListener("click", (e) => { const b = e.target.closest("[data-q]"); if (b) { filtres.imprimerQui = b.dataset.q; rendreAImprimer(); } });
+
+/* ---------- Banque de photos ---------- */
+// Miniature légère dans « bibliotheque » (liste rapide), photo complète dans « bibliothequePhotos » (chargée à l'ouverture).
+async function ajouterPhoto(fichier, infos) {
+  if (!fichier) return false;
+  toast("Préparation de la photo…");
+  return action(async () => {
+    const [miniature, photo] = await Promise.all([reduireImage(fichier, 320, 24), reduireImage(fichier, 1200, 260)]);
+    const ref = doc(collection(db, "bibliotheque"));
+    const b = writeBatch(db);
+    b.set(ref, {
+      miniature, produit: infos.produit || "", calibre: infos.calibre || "", couleurBoite: infos.couleurBoite || "",
+      couleurCouvercle: infos.couleurCouvercle || "", texteCouvercle: infos.texteCouvercle || "",
+      commande: infos.commande || "", ligne: Number.isInteger(infos.ligne) ? infos.ligne : null,
+      ajouteLe: serverTimestamp(), ajoutePar: utilisateur?.displayName?.split(" ")[0] || "",
+    });
+    b.set(doc(db, "bibliothequePhotos", ref.id), { photo });
+    await b.commit();
+  }, "Photo ajoutée à la banque");
+}
+
+function rendreGalerie() {
+  const q = $("photo-recherche").value.trim().toLowerCase();
+  const liste = photos.filter((p) => !q || [p.produit, p.calibre, p.couleurBoite, p.couleurCouvercle, p.texteCouvercle, p.commande].join(" ").toLowerCase().includes(q));
+  $("photo-compteur").textContent = photos.length ? `${liste.length} photo${liste.length > 1 ? "s" : ""}` : "";
+  $("galerie").innerHTML = liste.length ? liste.map((p) => `
+    <button type="button" class="vignette-photo" data-voir="${esc(p.id)}">
+      <img src="${esc(p.miniature)}" alt="" loading="lazy">
+      <span class="legende">${pastillesLigne(p)}<span>${esc(p.calibre || p.produit || "Sans détail")}</span></span>
+    </button>`).join("")
+    : `<p class="vide bloc">${photos.length ? "Aucune photo pour ce filtre." : "Pas encore de photo. Ajoute la première avec le bouton ci-dessus, ou avec 📷 sur une ligne de commande imprimée."}</p>`;
+}
+$("photo-recherche").addEventListener("input", rendreGalerie);
+$("galerie").addEventListener("click", (e) => { const b = e.target.closest("[data-voir]"); if (b) ouvrirPhoto(b.dataset.voir); });
+
+async function ouvrirPhoto(id) {
+  const p = photos.find((x) => x.id === id);
+  if (!p) return;
+  const v = $("visionneuse");
+  v.hidden = false;
+  v.innerHTML = `<div class="visionneuse-in">
+    <img src="${esc(p.miniature)}" alt="Photo de l'impression" id="visionneuse-img">
+    <div class="visionneuse-infos">
+      <p><strong>${esc(p.produit || "Boîte")}</strong>${p.calibre ? ` · ${esc(p.calibre)}` : ""}</p>
+      ${p.couleurBoite ? `<p>${pastillesLigne(p)} boîte ${esc(p.couleurBoite)}${p.couleurCouvercle ? `, écriture & insert ${esc(p.couleurCouvercle)}` : ""}</p>` : ""}
+      ${p.texteCouvercle ? `<p>Texte « ${esc(p.texteCouvercle)} »</p>` : ""}
+      <p class="aide">${p.commande ? `Commande ${esc(p.commande)} · ` : ""}${esc(dateFr(p.ajouteLe))}${p.ajoutePar ? ` · ${esc(p.ajoutePar)}` : ""}</p>
+      <div class="actions"><button type="button" class="btn" data-fermer>Fermer</button><button type="button" class="btn petit danger" data-supprimer-photo>Supprimer la photo</button></div>
+    </div></div>`;
+  v.onclick = (e) => {
+    if (e.target === v || e.target.closest("[data-fermer]")) { v.hidden = true; v.innerHTML = ""; return; }
+    const s = e.target.closest("[data-supprimer-photo]");
+    if (s) doubleAppui(s, "Confirmer la suppression", async () => {
+      const ok = await action(async () => {
+        const b = writeBatch(db);
+        b.delete(doc(db, "bibliotheque", id));
+        b.delete(doc(db, "bibliothequePhotos", id));
+        await b.commit();
+      }, "Photo supprimée");
+      if (ok) { v.hidden = true; v.innerHTML = ""; }
+    });
+  };
+  try {
+    const s = await getDoc(doc(db, "bibliothequePhotos", id));
+    const img = $("visionneuse-img");
+    if (s.exists() && img) img.src = s.data().photo;
+  } catch (e) { console.error(e); }
+}
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("visionneuse").hidden) { $("visionneuse").hidden = true; $("visionneuse").innerHTML = ""; } });
+
+function preparerFormPhoto() {
+  const f = $("photo-form").elements;
+  const v = f.produit.value;
+  f.produit.innerHTML = `<option value="">—</option>` + catalogue.produits.map((p) => `<option>${esc(p.nom)}</option>`).join("");
+  f.produit.value = v;
+  $("liste-calibres").innerHTML = catalogue.calibres.map((c) => `<option value="${esc(c.nom)}">`).join("");
+  $("liste-couleurs").innerHTML = catalogue.parametres.couleurs.map((c) => `<option value="${esc(c)}">`).join("");
+}
+$("photo-ajouter").onclick = () => { $("photo-form").hidden = false; $("photo-form").scrollIntoView({ behavior: "smooth" }); };
+$("photo-annuler").onclick = () => { $("photo-form").reset(); $("photo-form").hidden = true; };
+$("photo-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const f = e.target.elements;
+  const err = e.target.querySelector(".erreur");
+  if (!f.fichier.files[0]) { err.textContent = "Choisis une photo."; err.hidden = false; return; }
+  err.hidden = true;
+  const ok = await ajouterPhoto(f.fichier.files[0], {
+    produit: f.produit.value, calibre: f.calibre.value.trim(), couleurBoite: f.couleurBoite.value.trim(),
+    couleurCouvercle: f.couleurCouvercle.value.trim(), texteCouvercle: f.texteCouvercle.value.trim(),
+  });
+  if (ok) { e.target.reset(); e.target.hidden = true; }
+});
 
 /* ---------- Export CSV ---------- */
 $("export-csv").onclick = () => {
@@ -327,7 +482,7 @@ $("export-csv").onclick = () => {
   setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 };
 
-/* ---------- Saisie manuelle ---------- */
+/* ---------- Saisie au stand ---------- */
 let saisieLignes = [];
 let saisieConf = null;
 function preparerSaisie() {
@@ -338,7 +493,6 @@ function preparerSaisie() {
       rendreSaisie();
     },
   });
-  $("saisie-config").querySelector('[data-role="ajouter"]').textContent = "Ajouter la ligne";
   rendreSaisie();
 }
 function rendreSaisie() {
@@ -358,7 +512,7 @@ $("saisie-client").addEventListener("submit", async (e) => {
   const nom = f.nom.value.trim();
   if (!nom) return montrer("Indique le nom du client.");
   let tel = "";
-  if (f.telephone.value.trim()) { tel = normTel(f.telephone.value); if (!tel) return montrer("Téléphone invalide."); }
+  if (f.telephone.value.trim()) { tel = normTel(f.telephone.value); if (!tel) return montrer("Ce numéro de téléphone n'est pas valide."); }
   const lignes = lignesPourEnvoi(saisieLignes);
   const { connu, aConfirmer } = totalLignes(lignes);
   const numero = genNumero();
@@ -380,38 +534,37 @@ function rendreCatalogue() {
   if (!zoneP.contains(document.activeElement)) {
     zoneP.innerHTML = catalogue.produits.map((p) => `
       <div class="fiche" data-produit="${esc(p.id)}">
-        <div class="fiche-visuel visuel">${visuelProduit(p)}</div>
-        <div class="fiche-champs">
-          <label class="champ">Nom<input data-champ="nom" value="${esc(p.nom)}" maxlength="60"></label>
-          <label class="champ">Description<input data-champ="description" value="${esc(p.description || "")}" maxlength="160"></label>
-          <div class="duo">
-            <label class="champ">Prix (€)<input data-champ="prix" type="number" step="0.5" min="0" value="${typeof p.prix === "number" ? p.prix : ""}" placeholder="variable"></label>
-            <label class="champ">Libellé du prix<input data-champ="libellePrix" value="${esc(p.libellePrix || "")}" maxlength="30"></label>
-          </div>
-          <fieldset class="champ familles"><legend>Calibres proposés</legend>
-            ${Object.entries(FAMILLES).map(([k, lib]) => `<label class="case"><input type="checkbox" data-famille="${k}" ${famillesDe(p).includes(k) ? "checked" : ""}> ${esc(lib)}</label>`).join("")}
-          </fieldset>
-          <label class="case"><input type="checkbox" data-champ="avecCouvercle" ${p.avecCouvercle !== false ? "checked" : ""}> Couleurs et personnalisation du couvercle</label>
-          <label class="case"><input type="checkbox" data-champ="actif" ${p.actif !== false ? "checked" : ""}> Proposé à la commande</label>
-          <label class="champ">Ordre d'affichage<input data-champ="ordre" type="number" value="${p.ordre ?? ""}"></label>
-          <div class="photos-admin">
-            ${photosDe(p).map((u, i) => `<span class="vignette"><img src="${esc(u)}" alt=""><button type="button" class="btn petit danger" data-retirer-photo="${i}" aria-label="Retirer la photo ${i + 1}">✕</button></span>`).join("")}
-            ${photosDe(p).length < 5 ? `<label class="btn petit">📷 Ajouter une photo<input type="file" accept="image/*" data-photo hidden></label>` : ""}
-          </div>
+        <div class="fiche-tete"><span class="fiche-visuel">${visuelProduit({ ...p, photos: photosDe(p).slice(0, 1) })}</span>
+          <label class="champ">Nom<input data-champ="nom" value="${esc(p.nom)}" maxlength="60"></label></div>
+        <label class="champ">Description<input data-champ="description" value="${esc(p.description || "")}" maxlength="160"></label>
+        <div class="duo">
+          <label class="champ">Prix (€)<input data-champ="prix" type="number" step="0.5" min="0" value="${typeof p.prix === "number" ? p.prix : ""}" placeholder="sur devis"></label>
+          <label class="champ">Libellé du prix<input data-champ="libellePrix" value="${esc(p.libellePrix || "")}" maxlength="30"></label>
+        </div>
+        <fieldset class="champ"><legend>Calibres proposés</legend>
+          <div class="cases">${Object.entries(FAMILLES).map(([k, lib]) => `<label class="case"><input type="checkbox" data-famille="${k}" ${famillesDe(p).includes(k) ? "checked" : ""}> ${esc(lib)}</label>`).join("")}</div>
+        </fieldset>
+        <div class="cases">
+          <label class="case"><input type="checkbox" data-champ="avecCouvercle" ${p.avecCouvercle !== false ? "checked" : ""}> Couleurs et pseudo</label>
+          <label class="case"><input type="checkbox" data-champ="actif" ${p.actif !== false ? "checked" : ""}> En vente</label>
+        </div>
+        <label class="champ ordre">Position dans la liste<input data-champ="ordre" type="number" value="${p.ordre ?? ""}"></label>
+        <div class="photos-admin">
+          ${photosDe(p).map((u, i) => `<span class="vignette"><img src="${esc(u)}" alt=""><button type="button" class="btn petit danger" data-retirer-photo="${i}" aria-label="Retirer la photo ${i + 1}">✕</button></span>`).join("")}
+          ${photosDe(p).length < 5 ? `<label class="btn petit">Ajouter une photo<input type="file" accept="image/*" data-photo hidden></label>` : ""}
         </div>
       </div>`).join("");
   }
   const zoneC = $("admin-calibres");
   if (!zoneC.contains(document.activeElement)) {
-    zoneC.innerHTML = `<div class="calibres-tete"><span>Nom</span><span>Famille</span><span>Capacité</span><span>Ordre</span><span>Actif</span></div>` +
-      catalogue.calibres.map((c) => `
+    zoneC.innerHTML = Object.entries(FAMILLES).map(([fam, lib]) => `
+      <p class="couleur-titre">${esc(lib)}</p>
+      ${catalogue.calibres.filter((c) => c.categoriePrix === fam).map((c) => `
       <div class="calibre ${c.actif === false ? "inactif" : ""}" data-calibre="${esc(c.id)}">
+        <input data-champ="actif" type="checkbox" ${c.actif !== false ? "checked" : ""} aria-label="Proposé">
         <input data-champ="nom" value="${esc(c.nom)}" maxlength="40" aria-label="Nom">
         <select data-champ="categoriePrix" aria-label="Famille">${Object.entries({ petit: "Poing/.22", gros: "Carabine", chasse: "Chasse" }).map(([k, l]) => `<option value="${k}" ${c.categoriePrix === k ? "selected" : ""}>${l}</option>`).join("")}</select>
-        <input data-champ="capacite" type="number" min="1" value="${c.capacite ?? ""}" placeholder="?" aria-label="Capacité">
-        <input data-champ="ordre" type="number" value="${c.ordre ?? ""}" aria-label="Ordre">
-        <input data-champ="actif" type="checkbox" ${c.actif !== false ? "checked" : ""} aria-label="Actif">
-      </div>`).join("");
+      </div>`).join("")}`).join("");
   }
 }
 
@@ -419,11 +572,11 @@ $("admin-produits").addEventListener("change", async (e) => {
   const fiche = e.target.closest("[data-produit]");
   if (!fiche) return;
   const id = fiche.dataset.produit;
+  const p = catalogue.produits.find((x) => x.id === id);
   if (e.target.matches("[data-photo]")) {
     const fichier = e.target.files[0];
     if (!fichier) return;
     toast("Préparation de la photo…");
-    const p = catalogue.produits.find((x) => x.id === id);
     return action(async () => updateDoc(doc(db, "produits", id), { photos: [...photosDe(p), await reduireImage(fichier)].slice(0, 5), photo: "" }), "Photo ajoutée");
   }
   if (e.target.matches("[data-famille]")) {
@@ -451,8 +604,6 @@ $("admin-calibres").addEventListener("change", (e) => {
   if (!ligne) return;
   const champ = e.target.dataset.champ;
   let v = e.target.type === "checkbox" ? e.target.checked : e.target.value;
-  if (champ === "capacite") v = v === "" ? null : Number(v);
-  if (champ === "ordre") v = Number(v) || 0;
   if (champ === "nom") v = v.trim();
   action(() => updateDoc(doc(db, "calibres", ligne.dataset.calibre), { [champ]: v }));
 });
@@ -464,7 +615,7 @@ $("nouveau-calibre").addEventListener("submit", (e) => {
   const nom = f.nom.value.trim();
   const ordre = Math.max(0, ...catalogue.calibres.map((c) => c.ordre || 0)) + 10;
   action(async () => {
-    await setDoc(doc(db, "calibres", slug(nom)), { nom, categoriePrix: f.categoriePrix.value, capacite: f.capacite.value ? Number(f.capacite.value) : null, actif: true, ordre });
+    await setDoc(doc(db, "calibres", slug(nom)), { nom, categoriePrix: f.categoriePrix.value, capacite: null, actif: true, ordre });
     e.target.reset();
   }, "Calibre ajouté");
 });
@@ -483,27 +634,6 @@ $("nouveau-produit").addEventListener("submit", (e) => {
   }, "Produit ajouté");
 });
 
-// Photo : redimensionnée dans le navigateur (800 px max) et compressée sous 150 Ko, stockée dans Firestore.
-async function reduireImage(fichier) {
-  const url = URL.createObjectURL(fichier);
-  const img = await new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = ko; i.src = url; });
-  URL.revokeObjectURL(url);
-  let cote = 800;
-  for (let essai = 0; essai < 6; essai++) {
-    const r = Math.min(1, cote / Math.max(img.width, img.height));
-    const cv = document.createElement("canvas");
-    cv.width = Math.round(img.width * r);
-    cv.height = Math.round(img.height * r);
-    cv.getContext("2d").drawImage(img, 0, 0, cv.width, cv.height);
-    for (const q of [0.82, 0.72, 0.62, 0.52]) {
-      const data = cv.toDataURL("image/jpeg", q);
-      if (data.length * 0.75 < 150 * 1024) return data;
-    }
-    cote = Math.round(cote * 0.8);
-  }
-  throw new Error("photo trop lourde");
-}
-
 /* ---------- Réglages ---------- */
 function rendreReglages() {
   const f = $("reglages");
@@ -513,15 +643,21 @@ function rendreReglages() {
   f.elements.messageAccueil.value = p.messageAccueil || "";
   f.elements.couleurs.value = (p.couleurs || []).join("\n");
   f.elements.imprimeurs.value = (p.imprimeurs || []).join("\n");
+  f.elements.lienFichiers3D.value = prive.lienFichiers3D || "";
 }
 $("reglages").addEventListener("submit", (e) => {
   e.preventDefault();
   const f = e.target.elements;
   const liste = (t) => [...new Set(t.split("\n").map((x) => x.trim()).filter(Boolean))];
-  action(() => setDoc(doc(db, "parametres", "general"), {
-    commandesOuvertes: f.commandesOuvertes.checked,
-    messageAccueil: f.messageAccueil.value.trim(),
-    couleurs: liste(f.couleurs.value),
-    imprimeurs: liste(f.imprimeurs.value),
-  }, { merge: true }), "Réglages enregistrés");
+  const lien = f.lienFichiers3D.value.trim();
+  if (lien && !/^https:\/\//.test(lien)) return toast("Le lien doit commencer par https://", true);
+  action(async () => {
+    await setDoc(doc(db, "parametres", "general"), {
+      commandesOuvertes: f.commandesOuvertes.checked,
+      messageAccueil: f.messageAccueil.value.trim(),
+      couleurs: liste(f.couleurs.value),
+      imprimeurs: liste(f.imprimeurs.value),
+    }, { merge: true });
+    await setDoc(doc(db, "prive", "reglages"), { lienFichiers3D: lien }, { merge: true });
+  }, "Réglages enregistrés");
 });
