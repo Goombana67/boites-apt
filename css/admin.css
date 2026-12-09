@@ -280,6 +280,14 @@ body.admin { padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
 .choix-banque .aide { margin: -4px 0 0; font-size: .85rem; color: var(--gris); }
 .grille-banque { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; max-height: 60vh; overflow-y: auto; }
 .vignette-photo.deja { opacity: .45; cursor: default; }
+.choix-produits { display: grid; gap: 8px; max-height: 60vh; overflow-y: auto; }
+.choix-produit { display: flex; align-items: center; gap: 10px; text-align: left; padding: 8px; border: 1px solid var(--sable); border-radius: 10px; background: var(--blanc); color: inherit; font: inherit; cursor: pointer; min-height: 64px; }
+.choix-produit:disabled { opacity: .5; cursor: default; }
+.choix-produit.deja { border-color: var(--ok); }
+.choix-produit .mini-visuel { flex: 0 0 52px; width: 52px; height: 52px; border-radius: 8px; overflow: hidden; background: var(--sable-clair); display: grid; place-items: center; }
+.choix-produit .mini-visuel img, .choix-produit .mini-visuel svg { width: 100%; height: 100%; object-fit: cover; display: block; }
+.choix-produit strong { display: block; }
+.choix-produit small { color: var(--gris); }
 .ok-bandeau { border-color: var(--ok); color: var(--ok); cursor: default; display: inline-flex; align-items: center; }
 /* Parcours d'une commande (admin) */
 .parcours { list-style: none; margin: 4px 0 0; padding: 0; }

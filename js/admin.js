@@ -6,13 +6,13 @@ import {
 import {
   app, db, collection, doc, getDoc, setDoc, updateDoc, deleteDoc, onSnapshot, query, orderBy, serverTimestamp,
   runTransaction, writeBatch, increment,
-} from "./firebase.js?v=18";
+} from "./firebase.js?v=19";
 import {
   esc, euros, fmtTel, normTel, genNumero, totalLignes, dateFr, chargerCatalogue, visuelProduit,
   famillesDe, photosDe, pastille, reduireImage, vitrineParDefaut, VITRINE_MAX, apercuCouvercle, formeDuProduit, contenance, TAILLES, STATUTS, PARAMETRES_DEFAUT, LIMITES, FAMILLES,
-} from "./commun.js?v=18";
-import { creerConfigurateur, rendrePanier, lignesPourEnvoi, descLigne, pastillesLigne } from "./panier.js?v=18";
-import { ETAPES, etapeDe, libelleEtape, suiviPublic, lienSuivi, MODELES_DEFAUT, remplirModele } from "./suivi.js?v=18";
+} from "./commun.js?v=19";
+import { creerConfigurateur, rendrePanier, lignesPourEnvoi, descLigne, pastillesLigne } from "./panier.js?v=19";
+import { ETAPES, etapeDe, libelleEtape, suiviPublic, lienSuivi, MODELES_DEFAUT, remplirModele } from "./suivi.js?v=19";
 
 const $ = (id) => document.getElementById(id);
 const auth = getAuth(app);
@@ -719,10 +719,11 @@ async function ouvrirPhoto(id) {
       ${p.couleurBoite ? `<p class="avec-teintes">${pastillesLigne(p)} boîte ${esc(p.couleurBoite)}${p.couleurCouvercle ? `, écriture & insert ${esc(p.couleurCouvercle)}` : ""}</p>` : ""}
       ${p.texteCouvercle ? `<p>Texte « ${esc(p.texteCouvercle)} »</p>` : ""}
       <p class="aide">${p.commande ? `Commande ${esc(p.commande)} · ` : ""}${esc(dateFr(p.ajouteLe))}${p.ajoutePar ? ` · ${esc(p.ajoutePar)}` : ""}</p>
-      <div class="actions"><button type="button" class="btn" data-fermer>Fermer</button>${boutonBandeau(id)}<button type="button" class="btn petit danger" data-supprimer-photo>Supprimer la photo</button></div>
+      <div class="actions"><button type="button" class="btn" data-fermer>Fermer</button>${boutonBandeau(id)}<button type="button" class="btn petit" data-vers-produit>Mettre sur un produit</button><button type="button" class="btn petit danger" data-supprimer-photo>Supprimer la photo</button></div>
     </div></div>`;
   v.onclick = (e) => {
     if (e.target === v || e.target.closest("[data-fermer]")) { v.hidden = true; v.innerHTML = ""; return; }
+    if (e.target.closest("[data-vers-produit]")) return choisirProduitPour(id);
     const band = e.target.closest("[data-bandeau]");
     if (band) {
       band.disabled = true;
@@ -926,6 +927,57 @@ async function photoDeLaBanque(id, cote, poidsKo) {
   if (!source) throw new Error("photo introuvable");
   return reduireImage(await (await fetch(source)).blob(), cote, poidsKo);
 }
+// Ajoute une photo de la banque (pid) au produit (id). Renvoie true si c'est fait (ou déjà fait).
+async function ajouterAuProduit(id, pid) {
+  const produit = () => catalogue.produits.find((x) => x.id === id);
+  const p = produit();
+  if (!p || photosDe(p).length >= 5) { toast("5 photos maximum par produit.", true); return false; }
+  if (sourcesDe(p).includes(pid)) return true;
+  toast("Préparation de la photo…");
+  return action(async () => {
+    // Mêmes réglages qu'un ajout direct : 800 px, 150 Ko max.
+    const photo = await photoDeLaBanque(pid, 800, 150);
+    const q = produit();
+    const maj = { photos: [...photosDe(q), photo].slice(0, 5), photosSources: [...sourcesDe(q), pid].slice(0, 5), photo: "" };
+    await updateDoc(doc(db, "produits", id), maj);
+    // Le catalogue se recharge en différé : on l'avance tout de suite pour que les fenêtres affichent le bon compte.
+    Object.assign(q, maj);
+  }, "Photo ajoutée au produit");
+}
+// Depuis la visionneuse d'une photo : liste des produits, un appui = la photo va sur ce produit.
+function choisirProduitPour(pid) {
+  const ph = photos.find((x) => x.id === pid);
+  const d = document.createElement("dialog");
+  d.className = "dialogue-taille choix-banque";
+  const rendre = () => {
+    // La boîte de la photo d'abord, puis l'ordre du catalogue.
+    const liste = [...catalogue.produits].sort((a, b) => (b.nom === ph?.produit) - (a.nom === ph?.produit));
+    return `<form method="dialog">
+    <h3>Mettre sur un produit</h3>
+    <p class="aide">Touche un produit : la photo s'ajoute à ses photos sur la page de commande (5 maximum par produit).</p>
+    <div class="choix-produits">${liste.map((p) => {
+      const n = photosDe(p).length;
+      const deja = sourcesDe(p).includes(pid);
+      const etat = deja ? "✓ Déjà sur ce produit" : n >= 5 ? "Complet (5 / 5)" : `${n} / 5 photo${n > 1 ? "s" : ""}`;
+      return `<button type="button" class="choix-produit ${deja ? "deja" : ""}" data-vers="${esc(p.id)}" ${deja || n >= 5 ? "disabled" : ""}>
+        <span class="mini-visuel">${visuelProduit({ ...p, photos: photosDe(p).slice(0, 1) })}</span>
+        <span><strong>${esc(p.nom)}</strong><small>${etat}${p.actif === false ? " · pas en vente" : ""}</small></span></button>`;
+    }).join("")}</div>
+    <button type="submit" class="btn">Fermer</button></form>`;
+  };
+  d.innerHTML = rendre();
+  document.body.append(d);
+  d.addEventListener("close", () => d.remove());
+  d.addEventListener("click", async (e) => {
+    if (e.target === d) return d.close();
+    const b = e.target.closest("[data-vers]");
+    if (!b) return;
+    b.disabled = true;
+    await ajouterAuProduit(b.dataset.vers, pid);
+    d.innerHTML = rendre();
+  });
+  d.showModal();
+}
 function choisirPourProduit(id) {
   const produit = () => catalogue.produits.find((x) => x.id === id);
   if (!produit()) return;
@@ -936,21 +988,7 @@ function choisirPourProduit(id) {
     deja: (pid) => sourcesDe(produit() || {}).includes(pid),
     libelleDeja: "✓ Déjà sur ce produit",
     plein: () => photosDe(produit() || {}).length >= 5,
-    choisir: async (pid) => {
-      const p = produit();
-      if (!p || photosDe(p).length >= 5) { toast("5 photos maximum par produit.", true); return false; }
-      if (sourcesDe(p).includes(pid)) return true;
-      toast("Préparation de la photo…");
-      return action(async () => {
-        // Mêmes réglages qu'un ajout direct : 800 px, 150 Ko max.
-        const photo = await photoDeLaBanque(pid, 800, 150);
-        const q = produit();
-        const maj = { photos: [...photosDe(q), photo].slice(0, 5), photosSources: [...sourcesDe(q), pid].slice(0, 5), photo: "" };
-        await updateDoc(doc(db, "produits", id), maj);
-        // Le catalogue se recharge en différé : on l'avance tout de suite pour que la fenêtre affiche le bon compte.
-        Object.assign(q, maj);
-      }, "Photo ajoutée au produit");
-    },
+    choisir: (pid) => ajouterAuProduit(id, pid),
   });
 }
 $("admin-calibres").addEventListener("change", (e) => {
