@@ -4,11 +4,11 @@ Mémoire entre les sessions de travail : à lire avant toute modification. Prime
 
 ## Reprendre dans un nouveau chat (lire en premier)
 
-État au 09/12/2026 : **v7.16 en ligne (`?v=30`)**. Rien en attente.
+État au 09/12/2026 : **v7.17 en ligne (`?v=31`)**. Rien en attente.
 
 1. Cloner `Goombana67/boites-apt` (dépôt public, branche `main`, publié tel quel par GitHub Pages, pas de compilation). Pousser avec `git -c push.negotiate=true push`.
 2. Pour situer le code : section « Fichiers » ci-dessous. Admin = `admin.html` + `js/admin.js` (onglets Commandes, Impressions, Stock, Photos, Saisie, Réglages). Client = `index.html` + `js/commande.js`. Suivi de commande (étapes, modèles de message) = `js/suivi.js`. Composition d'une boîte = `js/panier.js`. Aperçu du couvercle = `js/apercu.js`. Styles = `css/style.css` (commun + client) et `css/admin.css`.
-3. **Après chaque modification de CSS/JS : augmenter le numéro de version partout** (`sed -i 's/?v=30/?v=31/g' index.html admin.html js/*.js`), sinon les téléphones gardent l'ancienne version.
+3. **Après chaque modification de CSS/JS : augmenter le numéro de version partout** (`sed -i 's/?v=31/?v=32/g' index.html admin.html js/*.js`), sinon les téléphones gardent l'ancienne version.
 4. **Aperçu local sans toucher aux vraies données** : `python3 outils/maquette/rendu.py '[["imp","admin.html",390,844,"document.querySelector(\"[data-onglet=imprimer]\").click()"],["client","index.html",390,844,""]]'` → captures dans `outils/maquette/captures/`, liste des erreurs JS affichée. Données inventées dans `rendu.py` (3 commandes, imprimeurs Yoann/Florian/Bernard), Firebase remplacé par des faux modules. Pratique et économe pour vérifier une mise en page avant de publier.
 5. **Vérification en ligne** : page de commande vérifiable sans connexion. L'admin exige une connexion Google d'un admin : par le Chrome de Yoann (extension Claude, déjà connecté) ou par le navigateur intégré de l'appli si Yoann s'y est connecté. Les mots de passe restent à Yoann. Commandes de test : données inventées, à supprimer ensuite ; ne jamais toucher aux vraies commandes ni à l'article de stock réel.
 6. **Règles Firestore** : modifier `firestore.rules`, puis les publier dans la console Firebase (Firestore → Règles), en remplaçant le texte de l'éditeur, par exemple en JS : `document.querySelector('.cm-content').cmView.view.dispatch({changes:{from:0,to:view.state.doc.length,insert:TEXTE}})`, puis « Publier ». Yoann autorise à cliquer soi-même sur « Publier » (09/12/2026). Garder la console identique au fichier. **Publier les règles avant de pousser du code qui en dépend.** Attention à la limite de 1 000 expressions par requête (voir « 10 lignes maximum »).
@@ -204,6 +204,16 @@ Mémoire entre les sessions de travail : à lire avant toute modification. Prime
 - 09/12/2026 (v7.14–7.15, `?v=28`, `?v=29`) : un format = un prix ; nombres en double fusionnés dans les listes (« 50 ou 50 » → « 50 »). Vérifié en ligne (3 contrôles automatiques).
 
 - 09/12/2026 (v7.16, `?v=30`) : Normale petit calibre 10 à 15 € (boîte standard pistolet et .22 à 10 €), correction de la fourchette de cartouches. Triple contrôle en ligne.
+
+- 09/12/2026 (v7.17, `?v=31`), passe finale complète (demande de Yoann) :
+  - Données : 59 calibres et 7 produits contrôlés automatiquement (actifs, ordres uniques, familles, contenances lisibles, sans doublon, prix 5 à 30, chaque taille remplie vendue par un produit de la bonne famille, chaque calibre proposé quelque part).
+  - Poids : 38 modèles sensibles relus en direct sur MakerWorld (ceux à moins de 10 g d'un seuil de prix, et toutes les boîtes à 25 ou 30 €). Seul écart : .410 × 72 = 378 g (et non 370 g), prix inchangé (25 €).
+  - Page client en ligne : les 146 choix de « Compose ta boîte » ouvrent la bonne boîte (calibre, nombre coché, prix du bouton, aperçu). Les 146 choix des boîtes ouvertes directement correspondent à Compose, dans les deux sens. Testés aussi : changement de taille, quantité (limite 20), autre calibre, drapeau, sur mesure, modifier/retirer, refus d'une ligne périmée, nom, téléphone et e-mail invalides, suivi inconnu et suivi réel (lecture seule).
+  - Corrigé : la fenêtre « Changer de taille » affiche le nombre déjà choisi pour la boîte actuelle ; le bouton affiche « prix à confirmer » pour un autre calibre en Grande.
+  - Commande de test 97G6 (données inventées) : total 50 € + à confirmer juste dans l'admin (5 + 15 + 30 + sur mesure), prix modifiable sur la Grande, fiche d'impression (version double compacte en orange), changement de statut (suivi client passé à « En cours ») ; puis supprimée avec sa fiche de suivi. Une notification ntfy de test est partie vers Yoann.
+  - Visiteur non connecté : lecture des commandes, d'une commande, des admins, de `prive`, et liste des fiches de suivi refusées. Les écritures n'ont pas été retestées (outil de vérification bloqué) ; règles inchangées depuis la v7, où elles avaient été testées.
+  - Admin : tous les onglets ouverts, 10 filtres cliqués, aucune erreur JavaScript ; Réglages affiche bien contenances et prix.
+  - Commandes réelles BU4F, C5HJ, GX7H : identiques (produits, calibres, prix, statuts).
 
 ## Reste à faire
 
