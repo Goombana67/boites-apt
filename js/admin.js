@@ -6,13 +6,13 @@ import {
 import {
   app, db, collection, doc, getDoc, setDoc, updateDoc, deleteDoc, onSnapshot, query, orderBy, serverTimestamp,
   runTransaction, writeBatch, increment,
-} from "./firebase.js?v=10";
+} from "./firebase.js?v=11";
 import {
   esc, euros, fmtTel, normTel, genNumero, totalLignes, dateFr, chargerCatalogue, visuelProduit,
   famillesDe, photosDe, pastille, reduireImage, apercuCouvercle, formeDuProduit, contenance, TAILLES, STATUTS, PARAMETRES_DEFAUT, LIMITES, FAMILLES,
-} from "./commun.js?v=10";
-import { creerConfigurateur, rendrePanier, lignesPourEnvoi, descLigne, pastillesLigne } from "./panier.js?v=10";
-import { ETAPES, etapeDe, libelleEtape, suiviPublic, lienSuivi, MODELES_DEFAUT, remplirModele } from "./suivi.js?v=10";
+} from "./commun.js?v=11";
+import { creerConfigurateur, rendrePanier, lignesPourEnvoi, descLigne, pastillesLigne } from "./panier.js?v=11";
+import { ETAPES, etapeDe, libelleEtape, suiviPublic, lienSuivi, MODELES_DEFAUT, remplirModele } from "./suivi.js?v=11";
 
 const $ = (id) => document.getElementById(id);
 const auth = getAuth(app);
@@ -363,6 +363,7 @@ function gererClicCommandes(e) {
   const sup = e.target.closest("[data-supprimer]");
   if (sup) doubleAppui(sup, "Confirmer la suppression", () => action(async () => {
     // La fiche de suivi publique part avec la commande.
+    supprimees.add(id);
     const lot = writeBatch(db);
     lot.delete(doc(db, "commandes", id));
     lot.delete(doc(db, "suivi", id));
@@ -1041,6 +1042,9 @@ function ouvrirPrevenir(c, cle) {
 // Tient à jour les fiches de suivi publiques (suivi/{numero}) à partir des commandes.
 // N'écrit que ce qui a changé ; plusieurs admins connectés écrivent la même chose, sans conflit.
 let minuteurSuivi;
+let envoisSuivi = [];
+const supprimees = new Set(); // commandes supprimées depuis cette page : leur fiche ne doit pas revenir
+const empreinte = (ls) => (ls || []).map((l) => [l.produit, l.calibre, l.quantite, l.statut].join("¦")).join("§");
 function synchroniserSuivi() {
   clearTimeout(minuteurSuivi);
   minuteurSuivi = setTimeout(async () => {
@@ -1050,10 +1054,18 @@ function synchroniserSuivi() {
     for (const c of commandes) {
       const voulu = suiviPublic(c);
       const actuel = suivis.get(c.id);
-      if (actuel && actuel.etape === voulu.etape && JSON.stringify(actuel.lignes || []) === JSON.stringify(voulu.lignes)) continue;
+      if (supprimees.has(c.id)) continue;
+      // Comparaison champ par champ : Firestore ne rend pas les champs dans l'ordre où on les a écrits.
+      if (actuel && actuel.etape === voulu.etape && empreinte(actuel.lignes) === empreinte(voulu.lignes)) continue;
       lot.set(doc(db, "suivi", c.id), { ...voulu, majLe: serverTimestamp(), ...(actuel?.creeLe ? {} : { creeLe: c.creeLe || serverTimestamp() }) }, { merge: true });
       if (++n >= 400) break; // limite d'un lot Firestore : le reste passera au tour suivant
     }
-    if (n) { try { await lot.commit(); } catch (e) { console.error("suivi", e); } }
+    if (!n) return;
+    // Garde-fou : jamais plus de 30 envois de suivi par minute depuis une page (évite toute boucle d'écritures).
+    const maintenant = Date.now();
+    envoisSuivi = envoisSuivi.filter((t) => maintenant - t < 60000);
+    if (envoisSuivi.length >= 30) { console.warn("suivi : trop d'envois, pause d'une minute"); return; }
+    envoisSuivi.push(maintenant);
+    try { await lot.commit(); } catch (e) { console.error("suivi", e); }
   }, 600);
 }
