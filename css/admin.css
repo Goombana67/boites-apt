@@ -162,9 +162,11 @@ body.admin { padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
 .chez select { width: auto; min-height: 36px; padding: 4px 30px 4px 10px; font-size: .9rem; background-position: right 8px center; }
 .ref-bobine { font-weight: 400; color: var(--gris); font-size: .85rem; }
 .calibre { grid-template-columns: 26px 1fr 104px; }
-.capacites { grid-column: 2 / -1; display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; margin-bottom: 8px; }
+.capacites { grid-column: 2 / -1; display: grid; grid-template-columns: 1fr; gap: 6px; margin-bottom: 8px; }
 .capacites label { display: grid; gap: 2px; font-size: .72rem; color: var(--gris); font-weight: 600; }
 .capacites input { min-height: 34px; padding: 2px 6px; font-size: .88rem; }
+.capacite { display: grid; grid-template-columns: 1fr 70px; gap: 4px; align-items: end; }
+.capacite-prix input { width: 100%; }
 
 /* ---------- Atelier : qui imprime quoi ---------- */
 .avatar { --c: #8e9194; display: inline-grid; place-items: center; width: 34px; height: 34px; flex: none; border-radius: 50%; background: var(--c); color: #fff; font: 800 1.15rem/1 var(--pochoir); }

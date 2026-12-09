@@ -3,8 +3,8 @@
 import {
   esc, euros, AUTRE, AUTRE_CALIBRE, COUVERCLE_STANDARD, FAMILLES, LIMITES,
   calibresPour, famillesDe, totalLignes, libelleTotal, pastille, apercuCouvercle, formeDuProduit, contenance, TAILLES,
-  estSurMesure, OBJET_LIGNE, groupesCalibres, calibresEnVente, estBoite, optionsContenance, nombresContenance, calibreSeul, choixDeLigne,
-} from "./commun.js?v=26";
+  estSurMesure, OBJET_LIGNE, groupesCalibres, calibresEnVente, estBoite, optionsContenance, nombresContenance, calibreSeul, choixDeLigne, prixBoite,
+} from "./commun.js?v=27";
 
 const OBJET = "__objet";
 const NB_MESURE_MAX = 500;
@@ -141,7 +141,9 @@ export function creerConfigurateur(form, catalogue, { onAjout, mode = "liste", l
     const cle = opts.length > 1 ? `${p.id}|${calObj.id}` : "";
     if (cle !== cleChoix) {
       const avant = radio("nbCartouches");
-      $(".choix-nb").innerHTML = opts.length > 1 ? opts.map((o) => `<label class="nb-choix"><input type="radio" name="nbCartouches" value="${esc(o.libelle)}" ${o.libelle === avant ? "checked" : ""}><span><b>${esc(o.n)}</b><i>${o.note ? `version ${esc(o.note)}` : "cartouches"}</i></span></label>`).join("") : "";
+      const pxs = opts.map((o) => prixBoite(p, calObj, o));
+      const differents = new Set(pxs.map(String)).size > 1;
+      $(".choix-nb").innerHTML = opts.length > 1 ? opts.map((o, k) => `<label class="nb-choix"><input type="radio" name="nbCartouches" value="${esc(o.libelle)}" ${o.libelle === avant ? "checked" : ""}><span><b>${esc(o.n)}</b><i>${o.note ? `version ${esc(o.note)}` : "cartouches"}</i>${differents && typeof pxs[k] === "number" ? `<em>${esc(euros(pxs[k]))}</em>` : ""}</span></label>`).join("") : "";
       cleChoix = cle;
     }
     $('[data-bloc="choix-nb"]').hidden = opts.length < 2;
@@ -158,7 +160,7 @@ export function creerConfigurateur(form, catalogue, { onAjout, mode = "liste", l
         const nb = esc(nombresContenance(calObj.capacites[k]));
         if (k === formeDuProduit(p.id)) return `<span class="on">${l} : ${nb}</span>`;
         const cible = produitPourTaille(k, calObj);
-        return `<button type="button" data-taille="${esc(cible.id)}" title="Passer à : ${esc(cible.nom)} (${esc(cible.libellePrix || "")})">${l} : ${nb}</button>`;
+        return `<button type="button" data-taille="${esc(cible.id)}" title="Passer à : ${esc(cible.nom)} (${esc(prixTaille(cible))})">${l} : ${nb}</button>`;
       }).join("");
       const nomCal = esc(calObj.nom.split(" / ")[0]);
       zoneCont.innerHTML = mesure
@@ -185,7 +187,8 @@ export function creerConfigurateur(form, catalogue, { onAjout, mode = "liste", l
       }) + `<p class="apercu-note">Aperçu indicatif de ta ${esc(p.nom.toLowerCase())}</p>`;
     }
     const q = parseInt(f.quantite.value, 10) || 1;
-    const prix = typeof p.prix === "number" ? ` · ${euros(p.prix * q)}` : p.libellePrix ? ` · ${p.libellePrix}` : "";
+    const pu = prixCourant();
+    const prix = typeof pu === "number" ? ` · ${euros(pu * q)}` : !estBoite(p.id) && p.libellePrix ? ` · ${p.libellePrix}` : "";
     $('[data-role="ajouter"]').textContent = (edition === null ? libelleAjout : "Mettre à jour") + (libelleAjout === "Ajouter au panier" ? prix : "");
   }
 
@@ -198,6 +201,34 @@ export function creerConfigurateur(form, catalogue, { onAjout, mode = "liste", l
     const p = produitCourant();
     const calObj = catalogue.calibres.find((c) => c.nom === f.calibre.value);
     return p && estBoite(p.id) && calObj ? optionsContenance(contenance(calObj, p.id)) : [];
+  }
+  // Prix unitaire de la ligne en cours : option choisie (ou unique), sinon prix de la taille pour ce calibre,
+  // sinon prix du produit ; null si le prix dépend d'un nombre de cartouches pas encore choisi, ou à confirmer.
+  function prixCourant() {
+    const p = produitCourant();
+    if (!p) return null;
+    if (!estBoite(p.id)) return typeof p.prix === "number" ? p.prix : null;
+    const calObj = catalogue.calibres.find((c) => c.nom === f.calibre.value);
+    const opts = optionsCourantes();
+    if (opts.length > 1) {
+      const choisi = opts.find((o) => o.libelle === radio("nbCartouches"));
+      if (choisi) return prixBoite(p, calObj, choisi);
+      const pxs = new Set(opts.map((o) => prixBoite(p, calObj, o)));
+      return pxs.size === 1 ? [...pxs][0] : null;
+    }
+    return prixBoite(p, calObj, opts[0] || null);
+  }
+  // Prix d'une taille pour le calibre en cours, en texte (« 10 € », « 5 à 10 € »), pour les changements de taille.
+  function bornesTaille(p) {
+    const calObj = catalogue.calibres.find((c) => c.nom === f.calibre.value);
+    const opts = estBoite(p.id) && calObj ? optionsContenance(contenance(calObj, p.id)) : [];
+    const v = (opts.length ? opts : [null]).map((o) => prixBoite(p, calObj, o)).filter((x) => typeof x === "number");
+    return v.length ? [Math.min(...v), Math.max(...v)] : null;
+  }
+  const fourchette = (b, q = 1) => (b[0] === b[1] ? euros(b[0] * q) : `${b[0] * q} à ${euros(b[1] * q)}`);
+  function prixTaille(p) {
+    const b = bornesTaille(p);
+    return b ? fourchette(b) : p.libellePrix || "prix à confirmer";
   }
   function lireLigne() {
     return {
@@ -212,8 +243,10 @@ export function creerConfigurateur(form, catalogue, { onAjout, mode = "liste", l
     const calObj = catalogue.calibres.find((c) => c.nom === f.calibre.value);
     if (!avant || !apres) return;
     const q = parseInt(f.quantite.value, 10) || 1;
-    const prixU = (p) => (typeof p.prix === "number" ? euros(p.prix) : p.libellePrix || "prix à confirmer");
-    const total = (p) => (typeof p.prix === "number" ? euros(p.prix * q) : p.libellePrix || "à confirmer");
+    // Prix de la boîte actuelle : celui du choix en cours ; nouvelle boîte : prix de la taille pour ce calibre.
+    const actuel = () => (p) => (p === avant ? prixCourant() : null);
+    const prixU = (p) => { const u = actuel()(p); return typeof u === "number" ? euros(u) : prixTaille(p); };
+    const total = (p) => { const u = actuel()(p); if (typeof u === "number") return euros(u * q); const b = bornesTaille(p); return b ? fourchette(b, q) : "à confirmer"; };
     const cont = (p) => { const n = nombresContenance(contenance(calObj, p.id)); return n ? `${n} cartouches` : "à confirmer"; };
     const nomCal = calObj ? calObj.nom.split(" / ")[0] : "";
     const d = document.createElement("dialog");
@@ -251,7 +284,7 @@ export function creerConfigurateur(form, catalogue, { onAjout, mode = "liste", l
     const calObj = catalogue.calibres.find((c) => c.nom === f.calibre.value);
     const n = nombresContenance(contenance(calObj, apres.id));
     const avis = $(".avis-taille");
-    avis.innerHTML = `Boîte changée : <strong>${esc(apres.nom)}</strong>${n ? `, ${esc(n)} cartouches` : ""}, ${esc(apres.libellePrix || "")}.${optionsContenance(contenance(calObj, apres.id)).length > 1 ? " Choisis maintenant ton nombre de cartouches." : ""}`;
+    avis.innerHTML = `Boîte changée : <strong>${esc(apres.nom)}</strong>${n ? `, ${esc(n)} cartouches` : ""}, ${esc(prixTaille(apres))}.${optionsContenance(contenance(calObj, apres.id)).length > 1 ? " Choisis maintenant ton nombre de cartouches." : ""}`;
     avis.hidden = false;
   }
 
@@ -312,7 +345,7 @@ export function creerConfigurateur(form, catalogue, { onAjout, mode = "liste", l
       couleurCouvercle: perso ? valeur("couleurCouvercle") : "",
       couvercle: perso ? COUVERCLE_STANDARD : "",
       texteCouvercle: perso ? f.texteCouvercle.value.trim() : "",
-      prixUnitaire: typeof p.prix === "number" ? p.prix : null,
+      prixUnitaire: prixCourant(),
       statut: "À faire",
       imprimeur: "",
       _produitId: p.id,

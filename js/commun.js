@@ -1,5 +1,5 @@
 // Fonctions et vocabulaire communs aux deux pages.
-import { db, collection, doc, getDoc, getDocs } from "./firebase.js?v=26";
+import { db, collection, doc, getDoc, getDocs } from "./firebase.js?v=27";
 
 export const STATUTS = ["À faire", "En cours", "Fait"];
 // Marquage standard du couvercle (calibre + dessin de la munition) ; le client peut ajouter un texte.
@@ -95,8 +95,8 @@ export function photosDe(produit) {
 }
 
 // Teintes, pastilles et aperçu du couvercle : voir apercu.js (module sans dépendance).
-export { teinte, estPaillete, estBrillant, estClair, pastille, apercuCouvercle, formeDuProduit, etiquetteCalibre, definirTeintes } from "./apercu.js?v=26";
-import { definirTeintes, formeDuProduit as forme_ } from "./apercu.js?v=26";
+export { teinte, estPaillete, estBrillant, estClair, pastille, apercuCouvercle, formeDuProduit, etiquetteCalibre, definirTeintes } from "./apercu.js?v=27";
+import { definirTeintes, formeDuProduit as forme_ } from "./apercu.js?v=27";
 
 // Contenance d'une taille de boîte pour un calibre (texte, ex. « 50 » ou « 20 ou 25 »), ou "" si inconnue.
 export const TAILLES = [["mini", "Mini"], ["petite", "Petite"], ["normale", "Normale"], ["grande", "Grande"]];
@@ -122,21 +122,61 @@ export function calibresEnVente(produit, calibres) {
   const liste = calibresPour(produit, calibres);
   return estBoite(produit.id) ? liste.filter((c) => contenance(c, produit.id)) : liste;
 }
-// Contenance découpée en modèles : « 25 ou 50 (compacte) » → 25, puis 50 en version compacte.
-// Séparateurs : virgule ou « ou ». Une note entre parenthèses après un nombre = variante du modèle
-// (« compacte », « double compacte »). Texte qui ne se découpe pas (« 25 à 49 ») = un seul choix, tel quel.
+// Contenance découpée en modèles : « 25 ou 50 (compacte, 10 €) » → 25, puis 50 en version compacte à 10 €.
+// Séparateurs : virgule ou « ou » (hors parenthèses). Entre parenthèses après un nombre : la variante du modèle
+// (« compacte », « double compacte ») et/ou son prix s'il diffère du prix de la taille (« 15 € »).
+// Texte qui ne se découpe pas (« 25 à 49 ») = un seul choix, tel quel.
 export function optionsContenance(texte) {
   const t = String(texte || "").trim();
   if (!t) return [];
-  const morceaux = t.split(/\s*,\s*|\s+ou\s+/);
+  const morceaux = [];
+  let cur = "", prof = 0;
+  for (let i = 0; i < t.length; i++) {
+    const ch = t[i];
+    if (ch === "(") prof++;
+    if (ch === ")") prof = Math.max(0, prof - 1);
+    if (!prof && ch === ",") { morceaux.push(cur); cur = ""; continue; }
+    if (!prof && t.slice(i, i + 4) === " ou ") { morceaux.push(cur); cur = ""; i += 3; continue; }
+    cur += ch;
+  }
+  morceaux.push(cur);
   const opts = morceaux.map((m) => {
-    const x = m.match(/^(\d+)\s*(?:\(([^)]+)\))?$/);
+    const x = m.trim().match(/^(\d+)\s*(?:\(([^)]+)\))?$/);
     if (!x) return null;
-    const note = (x[2] || "").trim();
-    return { n: x[1], note, libelle: `${x[1]} cartouches${note ? `, version ${note}` : ""}`, court: note ? `${x[1]} · ${note}` : x[1] };
+    let prix = null;
+    const notes = [];
+    for (const bout of (x[2] || "").split(",").map((b) => b.trim()).filter(Boolean)) {
+      const pr = bout.match(/^(\d+(?:[.,]\d+)?)\s*€$/);
+      if (pr) prix = Number(pr[1].replace(",", ".")); else notes.push(bout);
+    }
+    const note = notes.join(", ");
+    return { n: x[1], note, prix, libelle: `${x[1]} cartouches${note ? `, version ${note}` : ""}`, court: note ? `${x[1]} · ${note}` : x[1] };
   });
-  if (opts.some((o) => !o)) return [{ n: t, note: "", libelle: `${t} cartouches`, court: t }];
+  if (opts.some((o) => !o)) return [{ n: t, note: "", prix: null, libelle: `${t} cartouches`, court: t }];
   return opts;
+}
+// Prix d'une boîte pour un calibre et un choix de contenance : prix de l'option, sinon prix de la taille
+// pour ce calibre (champ « prix » du calibre), sinon prix du produit. null = à confirmer.
+export function prixBoite(produit, calibre, option = null) {
+  if (!produit) return null;
+  if (estBoite(produit.id) && calibre) {
+    if (option && typeof option.prix === "number") return option.prix;
+    const p = calibre.prix?.[forme_(produit.id)];
+    if (typeof p === "number") return p;
+  }
+  return typeof produit.prix === "number" ? produit.prix : null;
+}
+// Fourchette de prix d'un produit sur les calibres en vente (« 5 à 10 € »), sinon son libellé.
+export function fourchettePrix(produit, calibres) {
+  if (!estBoite(produit.id)) return produit.libellePrix || "";
+  const v = [];
+  for (const c of calibresEnVente(produit, calibres)) {
+    const opts = optionsContenance(contenance(c, produit.id));
+    for (const o of opts.length ? opts : [null]) { const p = prixBoite(produit, c, o); if (typeof p === "number") v.push(p); }
+  }
+  if (!v.length) return produit.libellePrix || "";
+  const a = Math.min(...v), b = Math.max(...v);
+  return a === b ? euros(a) : `${String(a).replace(".", ",")} à ${euros(b)}`;
 }
 // Nombres seuls, pour un affichage court : « 25 ou 50 ».
 export function nombresContenance(texte) {

@@ -212,6 +212,8 @@ input:focus, select:focus, textarea:focus { border-color: var(--caisse); outline
 .nb-choix span { display: grid; justify-items: center; min-width: 64px; min-height: 48px; padding: 6px 12px; border: 2px solid var(--trait); border-radius: var(--rayon-champ); background: var(--blanc); line-height: 1.1; }
 .nb-choix b { font: 800 1.35rem/1 var(--pochoir); color: var(--caisse); }
 .nb-choix i { font-style: normal; font-size: .72rem; font-weight: 600; color: var(--gris); margin-top: 2px; }
+.nb-choix em { font: 700 .95rem/1.1 var(--pochoir); font-style: normal; color: var(--signal-fonce); margin-top: 2px; }
+.nb-choix input:checked + span em { color: #fff; }
 .nb-choix input:checked + span { border-color: var(--caisse); background: var(--caisse); }
 .nb-choix input:checked + span b, .nb-choix input:checked + span i { color: #fff; }
 .nb-choix input:focus-visible + span { outline: 3px solid var(--signal); outline-offset: 2px; }
@@ -290,6 +292,8 @@ input:focus, select:focus, textarea:focus { border-color: var(--caisse); outline
 .pc-nbb { display: grid; justify-items: center; min-width: 66px; min-height: 52px; padding: 6px 10px; border-radius: var(--rayon-champ); border: 2px solid var(--caisse); background: var(--blanc); color: var(--caisse); cursor: pointer; font: inherit; line-height: 1.05; }
 .pc-nbb b { font: 800 1.6rem/1 var(--pochoir); }
 .pc-nbb i { font-style: normal; font-size: .72rem; font-weight: 600; color: var(--gris); margin-top: 2px; }
+.pc-nbb em { font: 700 .95rem/1.1 var(--pochoir); font-style: normal; color: var(--signal-fonce); margin-top: 2px; }
+.pc-nbb:hover em, .pc-nbb:focus-visible em { color: #fff; }
 .pc-nbb:hover, .pc-nbb:focus-visible { background: var(--caisse); color: #fff; }
 .pc-nbb:hover i, .pc-nbb:focus-visible i { color: #dfe7d8; }
 .pc-mesure { display: flex; align-items: center; gap: 12px; width: 100%; margin-top: 8px; padding: 10px 12px; border-radius: var(--rayon-champ); border: 2px dashed var(--sable); background: transparent; color: #fff; text-align: left; cursor: pointer; font: inherit; }

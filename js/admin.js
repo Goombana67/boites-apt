@@ -6,13 +6,13 @@ import {
 import {
   app, db, collection, doc, getDoc, setDoc, updateDoc, deleteDoc, onSnapshot, query, orderBy, serverTimestamp,
   runTransaction, writeBatch, increment,
-} from "./firebase.js?v=26";
+} from "./firebase.js?v=27";
 import {
   esc, euros, fmtTel, normTel, genNumero, totalLignes, dateFr, chargerCatalogue, visuelProduit,
   famillesDe, photosDe, pastille, reduireImage, vitrineParDefaut, VITRINE_MAX, apercuCouvercle, formeDuProduit, contenance, TAILLES, calibreSeul, choixDeLigne, nombresContenance, STATUTS, PARAMETRES_DEFAUT, LIMITES, FAMILLES,
-} from "./commun.js?v=26";
-import { creerConfigurateur, rendrePanier, lignesPourEnvoi, descLigne, pastillesLigne } from "./panier.js?v=26";
-import { ETAPES, etapeDe, libelleEtape, suiviPublic, lienSuivi, MODELES_DEFAUT, remplirModele } from "./suivi.js?v=26";
+} from "./commun.js?v=27";
+import { creerConfigurateur, rendrePanier, lignesPourEnvoi, descLigne, pastillesLigne } from "./panier.js?v=27";
+import { ETAPES, etapeDe, libelleEtape, suiviPublic, lienSuivi, MODELES_DEFAUT, remplirModele } from "./suivi.js?v=27";
 
 const $ = (id) => document.getElementById(id);
 const auth = getAuth(app);
@@ -877,7 +877,7 @@ function rendreCatalogue() {
         <input data-champ="actif" type="checkbox" ${c.actif !== false ? "checked" : ""} aria-label="Proposé">
         <input data-champ="nom" value="${esc(c.nom)}" maxlength="40" aria-label="Nom">
         <select data-champ="categoriePrix" aria-label="Famille">${Object.entries({ petit: "Poing/.22", gros: "Carabine", chasse: "Chasse" }).map(([k, l]) => `<option value="${k}" ${c.categoriePrix === k ? "selected" : ""}>${l}</option>`).join("")}</select>
-        <div class="capacites">${TAILLES.map(([k, l]) => `<label>${l}<input data-capacite="${k}" value="${esc(c.capacites?.[k] || "")}" maxlength="80" placeholder="—"></label>`).join("")}</div>
+        <div class="capacites">${TAILLES.map(([k, l]) => `<div class="capacite"><label>${l}<input data-capacite="${k}" value="${esc(c.capacites?.[k] || "")}" maxlength="80" placeholder="—"></label><label class="capacite-prix">Prix €<input data-prix-taille="${k}" type="number" inputmode="decimal" min="0" step="0.5" value="${typeof c.prix?.[k] === "number" ? c.prix[k] : ""}" placeholder="—" aria-label="Prix ${l} en euros"></label></div>`).join("")}</div>
       </div>`).join("")}`).join("");
   }
 }
@@ -1000,6 +1000,11 @@ $("admin-calibres").addEventListener("change", (e) => {
   const ligne = e.target.closest("[data-calibre]");
   if (!ligne) return;
   if (e.target.matches("[data-capacite]")) return action(() => updateDoc(doc(db, "calibres", ligne.dataset.calibre), { [`capacites.${e.target.dataset.capacite}`]: e.target.value.trim() }));
+  if (e.target.matches("[data-prix-taille]")) {
+    const n = e.target.value.trim() === "" ? null : Number(e.target.value.replace(",", "."));
+    if (n !== null && !(n >= 0)) return;
+    return action(() => updateDoc(doc(db, "calibres", ligne.dataset.calibre), { [`prix.${e.target.dataset.prixTaille}`]: n }));
+  }
   const champ = e.target.dataset.champ;
   let v = e.target.type === "checkbox" ? e.target.checked : e.target.value;
   if (champ === "nom") v = v.trim();

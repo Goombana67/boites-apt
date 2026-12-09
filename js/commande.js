@@ -1,9 +1,9 @@
 // Page de commande publique.
-import { db, doc, getDoc, writeBatch, serverTimestamp } from "./firebase.js?v=26";
-import { ntfy } from "./config.js?v=26";
-import { esc, chargerCatalogue, visuelProduit, photosDe, normTel, genNumero, totalLignes, libelleTotal, LIMITES, contenance, FAMILLES, chargerVitrine, estSurMesure, OBJET_LIGNE, famillesDe, calibresEnVente, estBoite, TAILLES, formeDuProduit, optionsContenance, calibreSeul, groupesCalibres } from "./commun.js?v=26";
-import { creerConfigurateur, rendrePanier, lignesPourEnvoi, descLigne, pastillesLigne } from "./panier.js?v=26";
-import { ETAPES } from "./suivi.js?v=26";
+import { db, doc, getDoc, writeBatch, serverTimestamp } from "./firebase.js?v=27";
+import { ntfy } from "./config.js?v=27";
+import { esc, chargerCatalogue, visuelProduit, photosDe, normTel, genNumero, totalLignes, libelleTotal, LIMITES, contenance, FAMILLES, chargerVitrine, estSurMesure, OBJET_LIGNE, famillesDe, calibresEnVente, estBoite, TAILLES, formeDuProduit, optionsContenance, calibreSeul, groupesCalibres, prixBoite, fourchettePrix, euros } from "./commun.js?v=27";
+import { creerConfigurateur, rendrePanier, lignesPourEnvoi, descLigne, pastillesLigne } from "./panier.js?v=27";
+import { ETAPES } from "./suivi.js?v=27";
 
 const $ = (id) => document.getElementById(id);
 const CLE = "boites-apt-panier";
@@ -46,7 +46,7 @@ async function demarrer() {
       <button type="button" class="taille-tete" aria-expanded="false" aria-controls="corps-${esc(x.id)}">
         <span class="taille-vignette">${visuelProduit({ ...x, photos: photos.slice(0, 1) })}</span>
         <span class="taille-texte"><span class="taille-nom">${esc(x.nom)}</span>${x.description ? `<span class="taille-desc">${esc(x.description)}</span>` : ""}${fourchette(x) ? `<span class="taille-contenance">${esc(fourchette(x))}</span>` : ""}</span>
-        <span class="taille-prix">${esc(x.libellePrix || "")}</span>
+        <span class="taille-prix">${esc(fourchettePrix(x, catalogue.calibres))}</span>
       </button>
       <div class="taille-corps" id="corps-${esc(x.id)}" hidden>
         ${photos.length ? `<div class="exemples">${photos.map((u, i) => `<button type="button" class="exemple" data-i="${i}" aria-label="Agrandir l'exemple ${i + 1}"><img src="${esc(u)}" alt="${esc(x.nom)}, exemple ${i + 1}" loading="lazy"></button>`).join("")}</div>
@@ -131,10 +131,15 @@ function preparerParCalibre(actifs) {
     zone.innerHTML = `<p class="pc-note">Combien de cartouches veux-tu ranger ? Touche ton nombre.</p>
       <div class="pc-lignes">${options.map((p) => {
         const opts = optionsContenance(contenance(cal, p.id));
+        // Prix par nombre de cartouches : en tête de ligne s'il est le même partout, sinon sur chaque bouton.
+        const pxs = opts.map((o) => prixBoite(p, cal, o));
+        const nums = pxs.filter((x) => typeof x === "number");
+        const unique = new Set(pxs.map(String)).size === 1;
+        const tete = !nums.length ? (p.libellePrix || "") : unique ? euros(nums[0]) : `${Math.min(...nums)} à ${euros(Math.max(...nums))}`;
         return `<div class="pc-ligne">
-          <p class="pc-tete"><span class="pc-nom">${esc(p.nom.replace(/\s[–-]\s.*$/, ""))}</span><span class="pc-prix">${esc(p.libellePrix || "")}</span></p>
-          <div class="pc-nbs">${opts.map((o) => `<button type="button" class="pc-nbb" data-produit="${esc(p.id)}" data-choix="${opts.length > 1 ? esc(o.libelle) : ""}" aria-label="${esc(p.nom)}, ${esc(o.libelle)}">
-            <b>${esc(o.n)}</b><i>${o.note ? `version ${esc(o.note)}` : "cartouches"}</i></button>`).join("")}</div>
+          <p class="pc-tete"><span class="pc-nom">${esc(p.nom.replace(/\s[–-]\s.*$/, ""))}</span><span class="pc-prix">${esc(tete)}</span></p>
+          <div class="pc-nbs">${opts.map((o, k) => `<button type="button" class="pc-nbb" data-produit="${esc(p.id)}" data-choix="${opts.length > 1 ? esc(o.libelle) : ""}" aria-label="${esc(p.nom)}, ${esc(o.libelle)}${typeof pxs[k] === "number" ? `, ${esc(euros(pxs[k]))}` : ""}">
+            <b>${esc(o.n)}</b><i>${o.note ? `version ${esc(o.note)}` : "cartouches"}</i>${!unique && typeof pxs[k] === "number" ? `<em>${esc(euros(pxs[k]))}</em>` : ""}</button>`).join("")}</div>
         </div>`;
       }).join("")}</div>${tuileMesure()}${noteMesure}`;
   });

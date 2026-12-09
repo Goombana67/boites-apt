@@ -131,6 +131,10 @@
    "capacites": {
     "normale": "50",
     "grande": "100"
+   },
+   "prix": {
+    "normale": 10,
+    "grande": 20
    }
   },
   {
@@ -141,6 +145,9 @@
    "ordre": 20,
    "capacites": {
     "petite": "25"
+   },
+   "prix": {
+    "petite": 5
    }
   },
   {
@@ -151,6 +158,9 @@
    "ordre": 30,
    "capacites": {
     "petite": "25"
+   },
+   "prix": {
+    "petite": 5
    }
   },
   {
@@ -161,9 +171,15 @@
    "ordre": 40,
    "capacites": {
     "mini": "18",
-    "petite": "25 ou 50 (compacte)",
+    "petite": "25 ou 50 (compacte, 10 €)",
     "normale": "50",
     "grande": "150"
+   },
+   "prix": {
+    "mini": 5,
+    "petite": 5,
+    "normale": 10,
+    "grande": 20
    }
   },
   {
@@ -174,9 +190,15 @@
    "ordre": 50,
    "capacites": {
     "mini": "10, 15 ou 18",
-    "petite": "25 ou 50 (compacte)",
-    "normale": "50, 60, 72 ou 108 (double compacte)",
+    "petite": "25 ou 50 (compacte, 10 €)",
+    "normale": "50, 60, 72 ou 108 (double compacte, 15 €)",
     "grande": "100 ou 150"
+   },
+   "prix": {
+    "mini": 5,
+    "petite": 5,
+    "normale": 10,
+    "grande": 20
    }
   },
   {
@@ -188,6 +210,10 @@
    "capacites": {
     "normale": "50",
     "grande": "100"
+   },
+   "prix": {
+    "normale": 10,
+    "grande": 20
    }
   },
   {
@@ -198,6 +224,9 @@
    "ordre": 70,
    "capacites": {
     "normale": "50"
+   },
+   "prix": {
+    "normale": 10
    }
   },
   {
@@ -208,6 +237,9 @@
    "ordre": 80,
    "capacites": {
     "normale": "50"
+   },
+   "prix": {
+    "normale": 10
    }
   },
   {
@@ -220,6 +252,11 @@
     "petite": "25",
     "normale": "50",
     "grande": "100"
+   },
+   "prix": {
+    "petite": 10,
+    "normale": 15,
+    "grande": 25
    }
   },
   {
@@ -229,9 +266,14 @@
    "actif": true,
    "ordre": 100,
    "capacites": {
-    "petite": "25 ou 40 (compacte)",
+    "petite": "25 ou 40 (compacte, 10 €)",
     "normale": "50",
     "grande": "100"
+   },
+   "prix": {
+    "petite": 5,
+    "normale": 10,
+    "grande": 20
    }
   },
   {
@@ -244,6 +286,11 @@
     "petite": "25",
     "normale": "50",
     "grande": "100"
+   },
+   "prix": {
+    "petite": 5,
+    "normale": 10,
+    "grande": 20
    }
   },
   {
@@ -254,6 +301,9 @@
    "ordre": 120,
    "capacites": {
     "normale": "50"
+   },
+   "prix": {
+    "normale": 10
    }
   },
   {
@@ -266,6 +316,11 @@
     "petite": "25",
     "normale": "50",
     "grande": "100"
+   },
+   "prix": {
+    "petite": 5,
+    "normale": 10,
+    "grande": 20
    }
   },
   {
@@ -276,6 +331,9 @@
    "ordre": 140,
    "capacites": {
     "normale": "50"
+   },
+   "prix": {
+    "normale": 10
    }
   },
   {
@@ -286,6 +344,9 @@
    "ordre": 150,
    "capacites": {
     "normale": "50"
+   },
+   "prix": {
+    "normale": 15
    }
   },
   {
@@ -299,6 +360,12 @@
     "petite": "25, 36 ou 49",
     "normale": "50 (compacte), 60 (compacte), 78 (compacte), 105, 112 ou 120",
     "grande": "300"
+   },
+   "prix": {
+    "mini": 5,
+    "petite": 5,
+    "normale": 10,
+    "grande": 20
    }
   },
   {
@@ -309,6 +376,9 @@
    "ordre": 170,
    "capacites": {
     "normale": "120"
+   },
+   "prix": {
+    "normale": 15
    }
   },
   {
@@ -319,6 +389,9 @@
    "ordre": 180,
    "capacites": {
     "normale": "120"
+   },
+   "prix": {
+    "normale": 15
    }
   },
   {
@@ -329,6 +402,9 @@
    "ordre": 190,
    "capacites": {
     "normale": "105"
+   },
+   "prix": {
+    "normale": 10
    }
   },
   {
@@ -340,6 +416,10 @@
    "capacites": {
     "petite": "25",
     "normale": "50"
+   },
+   "prix": {
+    "petite": 10,
+    "normale": 15
    }
   },
   {
@@ -353,6 +433,12 @@
     "petite": "25 ou 36",
     "normale": "50 ou 60",
     "grande": "100 ou 152"
+   },
+   "prix": {
+    "mini": 10,
+    "petite": 10,
+    "normale": 15,
+    "grande": 25
    }
   },
   {
@@ -363,6 +449,9 @@
    "ordre": 220,
    "capacites": {
     "normale": "50"
+   },
+   "prix": {
+    "normale": 15
    }
   },
   {
@@ -373,6 +462,9 @@
    "ordre": 230,
    "capacites": {
     "normale": "50"
+   },
+   "prix": {
+    "normale": 15
    }
   },
   {
@@ -385,6 +477,11 @@
     "petite": "20 ou 25",
     "normale": "50",
     "grande": "100"
+   },
+   "prix": {
+    "petite": 10,
+    "normale": 15,
+    "grande": 25
    }
   },
   {
@@ -397,6 +494,11 @@
     "mini": "10",
     "normale": "50",
     "grande": "100"
+   },
+   "prix": {
+    "mini": 10,
+    "normale": 15,
+    "grande": 25
    }
   },
   {
@@ -407,6 +509,9 @@
    "ordre": 260,
    "capacites": {
     "normale": "50"
+   },
+   "prix": {
+    "normale": 15
    }
   },
   {
@@ -419,6 +524,11 @@
     "petite": "20 ou 25",
     "normale": "50",
     "grande": "100"
+   },
+   "prix": {
+    "petite": 10,
+    "normale": 15,
+    "grande": 25
    }
   },
   {
@@ -429,6 +539,9 @@
    "ordre": 280,
    "capacites": {
     "normale": "50"
+   },
+   "prix": {
+    "normale": 20
    }
   },
   {
@@ -441,6 +554,11 @@
     "mini": "10",
     "normale": "50",
     "grande": "100"
+   },
+   "prix": {
+    "mini": 5,
+    "normale": 15,
+    "grande": 25
    }
   },
   {
@@ -453,6 +571,11 @@
     "petite": "20 ou 25",
     "normale": "50",
     "grande": "100"
+   },
+   "prix": {
+    "petite": 10,
+    "normale": 15,
+    "grande": 25
    }
   },
   {
@@ -463,6 +586,9 @@
    "ordre": 310,
    "capacites": {
     "petite": "20"
+   },
+   "prix": {
+    "petite": 10
    }
   },
   {
@@ -474,6 +600,10 @@
    "capacites": {
     "petite": "16",
     "normale": "36"
+   },
+   "prix": {
+    "petite": 10,
+    "normale": 15
    }
   },
   {
@@ -484,6 +614,9 @@
    "ordre": 330,
    "capacites": {
     "normale": "50"
+   },
+   "prix": {
+    "normale": 15
    }
   },
   {
@@ -494,6 +627,9 @@
    "ordre": 340,
    "capacites": {
     "normale": "50"
+   },
+   "prix": {
+    "normale": 20
    }
   },
   {
@@ -505,6 +641,10 @@
    "capacites": {
     "petite": "16",
     "normale": "36"
+   },
+   "prix": {
+    "petite": 15,
+    "normale": 20
    }
   },
   {
@@ -515,6 +655,9 @@
    "ordre": 360,
    "capacites": {
     "normale": "40"
+   },
+   "prix": {
+    "normale": 20
    }
   },
   {
@@ -525,6 +668,9 @@
    "ordre": 370,
    "capacites": {
     "normale": "36"
+   },
+   "prix": {
+    "normale": 20
    }
   },
   {
@@ -536,6 +682,10 @@
    "capacites": {
     "normale": "50",
     "grande": "100"
+   },
+   "prix": {
+    "normale": 15,
+    "grande": 25
    }
   },
   {
@@ -549,6 +699,12 @@
     "petite": "25",
     "normale": "50",
     "grande": "100"
+   },
+   "prix": {
+    "mini": 10,
+    "petite": 10,
+    "normale": 15,
+    "grande": 25
    }
   },
   {
@@ -561,6 +717,11 @@
     "mini": "10",
     "petite": "20 ou 25",
     "normale": "50"
+   },
+   "prix": {
+    "mini": 10,
+    "petite": 10,
+    "normale": 15
    }
   },
   {
@@ -574,6 +735,12 @@
     "petite": "20 ou 25",
     "normale": "50",
     "grande": "100"
+   },
+   "prix": {
+    "mini": 10,
+    "petite": 10,
+    "normale": 15,
+    "grande": 25
    }
   },
   {
@@ -587,6 +754,12 @@
     "petite": "20",
     "normale": "50",
     "grande": "100"
+   },
+   "prix": {
+    "mini": 10,
+    "petite": 15,
+    "normale": 20,
+    "grande": 30
    }
   },
   {
@@ -600,6 +773,12 @@
     "petite": "16",
     "normale": "40",
     "grande": "80"
+   },
+   "prix": {
+    "mini": 10,
+    "petite": 15,
+    "normale": 20,
+    "grande": 30
    }
   },
   {
@@ -611,6 +790,10 @@
    "capacites": {
     "petite": "16",
     "normale": "36"
+   },
+   "prix": {
+    "petite": 15,
+    "normale": 20
    }
   },
   {
@@ -621,6 +804,9 @@
    "ordre": 450,
    "capacites": {
     "normale": "36"
+   },
+   "prix": {
+    "normale": 20
    }
   },
   {
@@ -632,6 +818,10 @@
    "capacites": {
     "petite": "16",
     "normale": "36"
+   },
+   "prix": {
+    "petite": 10,
+    "normale": 15
    }
   },
   {
@@ -642,6 +832,9 @@
    "ordre": 470,
    "capacites": {
     "normale": "50"
+   },
+   "prix": {
+    "normale": 20
    }
   },
   {
@@ -652,6 +845,9 @@
    "ordre": 480,
    "capacites": {
     "normale": "50"
+   },
+   "prix": {
+    "normale": 15
    }
   },
   {
@@ -662,6 +858,9 @@
    "ordre": 490,
    "capacites": {
     "normale": "50"
+   },
+   "prix": {
+    "normale": 15
    }
   },
   {
@@ -672,6 +871,9 @@
    "ordre": 500,
    "capacites": {
     "normale": "40"
+   },
+   "prix": {
+    "normale": 20
    }
   },
   {
@@ -682,6 +884,9 @@
    "ordre": 510,
    "capacites": {
     "normale": "50"
+   },
+   "prix": {
+    "normale": 20
    }
   },
   {
@@ -694,6 +899,11 @@
     "mini": "10 ou 15",
     "petite": "25",
     "normale": "50"
+   },
+   "prix": {
+    "mini": 10,
+    "petite": 10,
+    "normale": 15
    }
   },
   {
@@ -705,6 +915,10 @@
    "capacites": {
     "normale": "36",
     "grande": "72"
+   },
+   "prix": {
+    "normale": 20,
+    "grande": 30
    }
   },
   {
@@ -716,6 +930,10 @@
    "capacites": {
     "mini": "8",
     "normale": "40"
+   },
+   "prix": {
+    "mini": 5,
+    "normale": 15
    }
   },
   {
@@ -725,7 +943,10 @@
    "actif": true,
    "ordre": 550,
    "capacites": {
-    "grande": "15 ou 30"
+    "grande": "15 ou 30 (20 €)"
+   },
+   "prix": {
+    "grande": 15
    }
   },
   {
@@ -735,7 +956,10 @@
    "actif": true,
    "ordre": 560,
    "capacites": {
-    "grande": "15 ou 30"
+    "grande": "15 ou 30 (20 €)"
+   },
+   "prix": {
+    "grande": 15
    }
   },
   {
@@ -745,7 +969,10 @@
    "actif": true,
    "ordre": 570,
    "capacites": {
-    "grande": "15 ou 30"
+    "grande": "15 ou 30 (20 €)"
+   },
+   "prix": {
+    "grande": 15
    }
   },
   {
@@ -756,6 +983,9 @@
    "ordre": 580,
    "capacites": {
     "grande": "28"
+   },
+   "prix": {
+    "grande": 15
    }
   },
   {
@@ -765,7 +995,10 @@
    "actif": true,
    "ordre": 590,
    "capacites": {
-    "grande": "36 ou 72"
+    "grande": "36 ou 72 (25 €)"
+   },
+   "prix": {
+    "grande": 15
    }
   }
  ],
