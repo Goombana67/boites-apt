@@ -236,3 +236,31 @@ body.admin { padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
 .tuile.moi strong { font: 700 1.05rem/1.2 var(--texte); color: #fff; }
 .tuile.moi .tm-texte span { color: rgba(255,255,255,.85); font-size: .85rem; }
 .tuile.moi .fleche { font-size: 2rem; line-height: 1; color: rgba(255,255,255,.8); }
+
+/* ---------- Suivi client (dans chaque commande) ---------- */
+.etat.prevenir { background: var(--signal); color: var(--encre); }
+.etat.etape-receptionnee { background: var(--sable-clair); color: var(--caisse); }
+.etat.etape-en-cours { background: #fde9dc; color: var(--signal-fonce); }
+.etat.etape-prete { background: #e3f0e3; color: var(--ok); }
+.etat.etape-livree { background: #e3f0e3; color: var(--ok); }
+.suivi-admin { display: grid; gap: 8px; padding: 10px 12px; border-radius: var(--rayon-champ); background: var(--sable-clair); }
+.suivi-admin-titre { margin: 0; font-weight: 700; }
+.suivi-admin-titre span { font-weight: 400; font-size: .82rem; color: var(--gris); }
+.mini-etapes { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px; font-size: .74rem; font-weight: 600; }
+.mini-etapes li { padding: 2px 8px; border-radius: 999px; background: var(--blanc); color: var(--gris); }
+.mini-etapes li.faite { background: var(--caisse); color: #fff; }
+.mini-etapes li.actuelle { background: var(--signal); color: var(--encre); }
+.bascule.suggere { border: 1.5px solid var(--signal); background: #fde9dc; color: var(--signal-fonce); }
+.prevenu { margin: 0; font-size: .88rem; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.prevenu.ok { color: var(--ok); }
+.prevenu.attente { color: var(--signal-fonce); font-weight: 600; }
+.prevenu .btn.lien { min-height: 28px; font-size: .85rem; }
+.dialogue-prevenir .message-client { width: 100%; padding: 10px; border: 1.5px solid var(--trait); border-radius: var(--rayon-champ); font-size: .95rem; line-height: 1.4; resize: vertical; }
+.dialogue-prevenir .aide { margin: -4px 0 0; font-size: .85rem; color: var(--gris); }
+.dialogue-prevenir .envois { display: grid; gap: 8px; }
+.dialogue-prevenir .envois .btn { display: flex; align-items: center; justify-content: center; text-decoration: none; text-align: center; overflow-wrap: anywhere; }
+.dialogue-prevenir .note-prevenu { margin: 0; color: var(--ok); font-weight: 600; }
+.dialogue-prevenir .note-prevenu:empty { display: none; }
+.modeles { border: 1px solid var(--trait); border-radius: var(--rayon-champ); padding: 10px 12px; display: grid; gap: 10px; }
+.modeles legend { font-weight: 700; padding: 0 4px; }
+.modeles .aide { margin: 0; font-size: .85rem; color: var(--gris); }

@@ -15,7 +15,11 @@ cmds = [
  dict(id="P2QR", numero="P2QR", creeLe=ts(3), client=dict(nom="Client Deux", telephone="0600000002"), lignes=[L("Boîte normale – gros calibre",".223 Rem / 5,56",1,"Sable désert","Vert foncé","À faire","Yoann"), L("Grande boîte","Calibre 12",1,"Bronze","Noir","À faire","")], precisions="", totalConnu=35, aConfirmer=True, livree=False, payee=False, archivee=False, commentaireInterne="", source="site"),
  dict(id="Z9TT", numero="Z9TT", creeLe=ts(1), client=dict(nom="Client Trois", telephone=""), lignes=[L("Boîte normale – petit calibre","9 mm (9×19)",3,"Bleu","Blanc","Fait","Florian")], precisions="", totalConnu=30, aConfirmer=False, livree=True, payee=False, archivee=False, commentaireInterne="", source="saisie manuelle"),
 ]
-D = dict(produits=cat["produits"], calibres=cat["calibres"], commandes=cmds, bibliotheque=[], stock=[], parametres_general={**cat["parametres"], "imprimeurs": ["Yoann", "Florian", "Bernard"], "commandesOuvertes": True, "messageAccueil": ""}, prive=[{"id": "reglages", "lienFichiers3D": "https://example.com"}])
+cmds[0]["receptionnee"] = True; cmds[0]["email"] = "client.un@example.com"
+cmds[0]["prevenuReception"] = dict(le=ts(4), par="Yoann", via="SMS")
+cmds[1]["receptionnee"] = True
+suivis = [dict(id="K7MX", etape="en-cours", lignes=[dict(produit="Petite boîte", calibre=".308 Win", quantite=2, statut="En cours"), dict(produit="Mini boîte", calibre=".22 LR", quantite=1, statut="Fait")])]
+D = dict(produits=cat["produits"], calibres=cat["calibres"], commandes=cmds, suivi=suivis, bibliotheque=[], stock=[], parametres_general={**cat["parametres"], "imprimeurs": ["Yoann", "Florian", "Bernard"], "commandesOuvertes": True, "messageAccueil": ""}, prive=[{"id": "reglages", "lienFichiers3D": "https://example.com"}])
 D["parametres"] = [dict(id="general", **D["parametres_general"])]
 H = functools.partial(http.server.SimpleHTTPRequestHandler, directory=racine)
 H.log_message = lambda *a: None

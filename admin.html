@@ -7,8 +7,8 @@
   <meta name="robots" content="noindex">
   <meta name="theme-color" content="#1f3d1d">
   <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="css/style.css?v=9">
-  <link rel="stylesheet" href="css/admin.css?v=9">
+  <link rel="stylesheet" href="css/style.css?v=10">
+  <link rel="stylesheet" href="css/admin.css?v=10">
 </head>
 <body class="admin">
   <header class="barre">
@@ -103,6 +103,7 @@
         <form id="saisie-client" class="bloc formulaire" novalidate>
           <label class="champ">Nom du client<input name="nom" maxlength="60" required></label>
           <label class="champ"><span>Téléphone <span class="facultatif">facultatif</span></span><input name="telephone" type="tel" inputmode="tel" maxlength="20"></label>
+          <label class="champ"><span>E-mail <span class="facultatif">facultatif</span></span><input name="email" type="email" inputmode="email" maxlength="100"></label>
           <label class="champ"><span>Précisions <span class="facultatif">facultatif</span></span><textarea name="precisions" rows="2" maxlength="500"></textarea></label>
           <label class="champ"><span>Commentaire interne <span class="facultatif">facultatif</span></span><textarea name="commentaire" rows="2" maxlength="500"></textarea></label>
           <p class="erreur" role="alert" hidden></p>
@@ -123,6 +124,12 @@
             <textarea name="couleurs" rows="8" spellcheck="false"></textarea></label>
           <label class="champ"><span>Imprimeurs <span class="facultatif">un par ligne</span></span>
             <textarea name="imprimeurs" rows="3"></textarea></label>
+          <fieldset class="modeles">
+            <legend>Messages aux clients</legend>
+            <p class="aide">Repères remplacés automatiquement : {nom} {numero} {detail} (les boîtes) {total} {lien} (page de suivi). Champ vidé = texte d'origine.</p>
+            <label class="champ">Commande réceptionnée<textarea name="modeleReception" rows="8"></textarea></label>
+            <label class="champ">Commande terminée<textarea name="modelePrete" rows="8"></textarea></label>
+          </fieldset>
           <button type="submit" class="btn action">Enregistrer les réglages</button>
         </form>
 
@@ -168,6 +175,6 @@
   <div id="visionneuse" class="visionneuse" hidden role="dialog" aria-modal="true" aria-label="Photo"></div>
   <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 
-  <script type="module" src="js/admin.js?v=9"></script>
+  <script type="module" src="js/admin.js?v=10"></script>
 </body>
 </html>

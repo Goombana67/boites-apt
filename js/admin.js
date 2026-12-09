@@ -6,12 +6,13 @@ import {
 import {
   app, db, collection, doc, getDoc, setDoc, updateDoc, deleteDoc, onSnapshot, query, orderBy, serverTimestamp,
   runTransaction, writeBatch, increment,
-} from "./firebase.js?v=9";
+} from "./firebase.js?v=10";
 import {
   esc, euros, fmtTel, normTel, genNumero, totalLignes, dateFr, chargerCatalogue, visuelProduit,
   famillesDe, photosDe, pastille, reduireImage, apercuCouvercle, formeDuProduit, contenance, TAILLES, STATUTS, PARAMETRES_DEFAUT, LIMITES, FAMILLES,
-} from "./commun.js?v=9";
-import { creerConfigurateur, rendrePanier, lignesPourEnvoi, descLigne, pastillesLigne } from "./panier.js?v=9";
+} from "./commun.js?v=10";
+import { creerConfigurateur, rendrePanier, lignesPourEnvoi, descLigne, pastillesLigne } from "./panier.js?v=10";
+import { ETAPES, etapeDe, libelleEtape, suiviPublic, lienSuivi, MODELES_DEFAUT, remplirModele } from "./suivi.js?v=10";
 
 const $ = (id) => document.getElementById(id);
 const auth = getAuth(app);
@@ -21,6 +22,8 @@ let commandes = [];
 let photos = [];
 let stock = [];
 let prive = {};
+let suivis = null; // fiches de suivi publiques (suivi/{numero}), null tant qu'elles ne sont pas chargées
+let commandesChargees = false;
 let catalogue = { produits: [], calibres: [], parametres: { ...PARAMETRES_DEFAUT } };
 let desabonnements = [];
 let utilisateur = null;
@@ -112,8 +115,14 @@ function demarrerEspace() {
   const erreur = (quoi) => (e) => toast(`Lecture ${quoi} impossible : ${e.code}`, true);
   desabonnements.push(onSnapshot(query(collection(db, "commandes"), orderBy("creeLe", "desc")), (s) => {
     commandes = s.docs.map((d) => ({ id: d.id, ...d.data() }));
+    commandesChargees = true;
     rendreTout();
+    synchroniserSuivi();
   }, erreur("des commandes")));
+  desabonnements.push(onSnapshot(collection(db, "suivi"), (s) => {
+    suivis = new Map(s.docs.map((d) => [d.id, d.data()]));
+    synchroniserSuivi();
+  }, erreur("du suivi")));
   desabonnements.push(onSnapshot(query(collection(db, "bibliotheque"), orderBy("ajouteLe", "desc")), (s) => {
     photos = s.docs.map((d) => ({ id: d.id, ...d.data() }));
     rendreGalerie();
@@ -157,7 +166,15 @@ function rendreTout() {
 
 /* ---------- Calculs ---------- */
 const actives = () => commandes.filter((c) => !c.archivee);
-const estNouvelle = (c) => !c.archivee && (c.lignes || []).every((l) => !l.imprimeur);
+const estNouvelle = (c) => !c.archivee && !c.receptionnee && !c.prete && (c.lignes || []).every((l) => !l.imprimeur && l.statut === "À faire");
+const toutFait = (c) => (c.lignes || []).length > 0 && c.lignes.every((l) => l.statut === "Fait");
+// Client à prévenir : commande réceptionnée ou terminée sans message envoyé, ou toutes les boîtes faites mais pas encore marquée terminée.
+function aPrevenir(c) {
+  if (c.archivee || c.livree) return false;
+  if (c.prete) return !c.prevenuPrete;
+  if (toutFait(c)) return true;
+  return !!c.receptionnee && !c.prevenuReception;
+}
 const enImpression = (c) => (c.lignes || []).some((l) => l.statut !== "Fait");
 const photosLigne = (c, i) => photos.filter((p) => p.commande === c.numero && p.ligne === i);
 
@@ -176,6 +193,7 @@ function rendreTableauBord() {
       <span>${miennes.length ? `${mesEnCours} en cours · ${miennes.length - mesEnCours} à faire` : "Regarde s'il y a des impressions sans imprimeur"}</span></span><span class="fleche" aria-hidden="true">›</span></button>` : "";
   const tuiles = [
     ["nouvelles", "Nouvelles", nouvelles, nouvelles > 0],
+    ["a-prevenir", "Clients à prévenir", act.filter(aPrevenir).length, act.some(aPrevenir)],
     ["a-livrer", "À livrer", aLivrer, false],
     ["a-encaisser", aEncaisser.some((c) => c.aConfirmer) ? "À encaisser (+ montants à confirmer)" : "À encaisser", euros(montant), false],
     ["non-attribuees", "Lignes sans imprimeur", nonAttribuees, nonAttribuees > 0],
@@ -194,7 +212,7 @@ $("tableau-bord").addEventListener("click", (e) => {
   rendreTout();
 });
 
-const VUES = [["actives", "En cours"], ["nouvelles", "Nouvelles"], ["en-impression", "À imprimer"], ["a-livrer", "À livrer"], ["a-encaisser", "À encaisser"], ["archivees", "Archivées"], ["toutes", "Toutes"]];
+const VUES = [["actives", "En cours"], ["nouvelles", "Nouvelles"], ["a-prevenir", "À prévenir"], ["en-impression", "À imprimer"], ["a-livrer", "À livrer"], ["a-encaisser", "À encaisser"], ["archivees", "Archivées"], ["toutes", "Toutes"]];
 function rendrePuces() {
   $("f-vue").innerHTML = VUES.map(([v, l]) => `<button type="button" class="puce ${filtres.vue === v ? "on" : ""}" data-v="${v}">${l}</button>`).join("");
   const imps = ["", ...catalogue.parametres.imprimeurs, "__aucun"];
@@ -210,6 +228,7 @@ function filtrer() {
   return commandes.filter((c) => {
     if (v === "archivees" ? !c.archivee : v !== "toutes" && c.archivee) return false;
     if (v === "nouvelles" && !estNouvelle(c)) return false;
+    if (v === "a-prevenir" && !aPrevenir(c)) return false;
     if (v === "en-impression" && !enImpression(c)) return false;
     if (v === "a-livrer" && c.livree) return false;
     if (v === "a-encaisser" && c.payee) return false;
@@ -262,7 +281,8 @@ function htmlCommande(c) {
         <span class="client-nom">${esc(c.client?.nom)}</span>
         <span class="jetons" aria-label="Lignes : imprimeur et état">${lignes.map((l) => `<span class="jeton ${l.statut === "Fait" ? "fait" : l.statut === "En cours" ? "en-cours" : "a-faire"} ${l.imprimeur ? "" : "personne"}" style="--c:${couleurImprimeur(l.imprimeur)}" title="${esc(`${l.quantite} × ${l.produit} ${l.calibre} : ${l.imprimeur || "sans imprimeur"}, ${l.statut}`)}">${l.statut === "Fait" ? "✓" : esc((l.imprimeur || "?").slice(0, 1).toUpperCase())}</span>`).join("")}</span>
         <span class="etats">
-          ${nouvelle ? `<i class="etat neuf">Nouvelle</i>` : ""}
+          ${nouvelle ? `<i class="etat neuf">Nouvelle</i>` : `<i class="etat etape-${etapeDe(c)}">${esc(libelleEtape(etapeDe(c)))}</i>`}
+          ${aPrevenir(c) ? `<i class="etat prevenir">À prévenir</i>` : ""}
           <i class="etat">${faites}/${lignes.length} faites · ${nbPieces} pièce${nbPieces > 1 ? "s" : ""}</i>
           <i class="etat ${c.livree ? "ok" : ""}">${c.livree ? "Livrée" : "Pas livrée"}</i>
           <i class="etat ${c.payee ? "ok" : ""}">${c.payee ? "Payée" : "Pas payée"}</i>
@@ -272,9 +292,11 @@ function htmlCommande(c) {
     </summary>
     <div class="commande-corps">
       <p class="client">${c.client?.telephone ? `<a class="btn petit" href="tel:${esc(c.client.telephone)}">Appeler ${esc(fmtTel(c.client.telephone))}</a>` : "Pas de téléphone"}
+        ${c.email ? `<a class="btn petit" href="mailto:${esc(c.email)}">${esc(c.email)}</a>` : ""}
         <span class="date">${esc(dateFr(c.creeLe))}${c.source === "saisie manuelle" ? " · saisie au stand" : ""}</span></p>
       ${c.precisions ? `<p class="precisions">${esc(c.precisions)}</p>` : ""}
       <ul class="lignes">${lignes.map((l, i) => htmlLigne(c, l, i)).join("")}</ul>
+      ${htmlSuiviAdmin(c)}
       <div class="bascules">
         <button type="button" class="bascule ${c.livree ? "on" : ""}" data-bascule="livree" aria-pressed="${!!c.livree}">${c.livree ? "✓ Livrée" : "Marquer livrée"}</button>
         <button type="button" class="bascule ${c.payee ? "on" : ""}" data-bascule="payee" aria-pressed="${!!c.payee}">${c.payee ? "✓ Payée" : "Marquer payée"}</button>
@@ -331,11 +353,21 @@ function gererClicCommandes(e) {
   if (!art) return;
   const id = art.dataset.id;
   const c = commandes.find((x) => x.id === id);
+  const etape = e.target.closest("[data-etape]");
+  if (etape) return basculerEtape(c, etape.dataset.etape);
+  const prev = e.target.closest("[data-prevenir]");
+  if (prev) return ouvrirPrevenir(c, prev.dataset.prevenir);
   const bas = e.target.closest("[data-bascule]");
   if (bas) return action(() => updateDoc(doc(db, "commandes", id), { [bas.dataset.bascule]: !c[bas.dataset.bascule] }));
   if (e.target.closest("[data-archiver]")) return action(() => updateDoc(doc(db, "commandes", id), { archivee: !c.archivee }), c.archivee ? "Sortie des archives" : "Archivée");
   const sup = e.target.closest("[data-supprimer]");
-  if (sup) doubleAppui(sup, "Confirmer la suppression", () => action(() => deleteDoc(doc(db, "commandes", id)), "Commande supprimée"));
+  if (sup) doubleAppui(sup, "Confirmer la suppression", () => action(async () => {
+    // La fiche de suivi publique part avec la commande.
+    const lot = writeBatch(db);
+    lot.delete(doc(db, "commandes", id));
+    lot.delete(doc(db, "suivi", id));
+    await lot.commit();
+  }, "Commande supprimée"));
 }
 function gererChangementCommandes(e) {
   const li = e.target.closest("[data-ligne]");
@@ -694,7 +726,7 @@ $("photo-form").addEventListener("submit", async (e) => {
 
 /* ---------- Export CSV ---------- */
 $("export-csv").onclick = () => {
-  const ent = ["Numéro", "Date", "Nom", "Téléphone", "Source", "Produit", "Calibre", "Quantité", "Couleur boîte", "Couleur écriture & insert", "Marquage", "Texte couvercle", "Prix unitaire", "Statut", "Imprimeur", "Livrée", "Payée", "Archivée", "Total connu", "À confirmer", "Précisions", "Commentaire interne"];
+  const ent = ["Numéro", "Date", "Nom", "Téléphone", "Source", "Produit", "Calibre", "Quantité", "Couleur boîte", "Couleur écriture & insert", "Marquage", "Texte couvercle", "Prix unitaire", "Statut", "Imprimeur", "Livrée", "Payée", "Archivée", "Total connu", "À confirmer", "Précisions", "Commentaire interne", "E-mail", "Étape du suivi", "Prévenu réception", "Prévenu fin"];
   const cell = (v) => { const s = String(v ?? ""); return /[";\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
   const ouiNon = (b) => (b ? "oui" : "non");
   const rows = [ent];
@@ -702,6 +734,7 @@ $("export-csv").onclick = () => {
     c.numero, dateFr(c.creeLe), c.client?.nom, fmtTel(c.client?.telephone), c.source, l.produit, l.calibre, l.quantite, l.couleurBoite, l.couleurCouvercle,
     l.couvercle, l.texteCouvercle, typeof l.prixUnitaire === "number" ? String(l.prixUnitaire).replace(".", ",") : "", l.statut, l.imprimeur,
     ouiNon(c.livree), ouiNon(c.payee), ouiNon(c.archivee), String(c.totalConnu ?? "").replace(".", ","), ouiNon(c.aConfirmer), c.precisions, c.commentaireInterne,
+    c.email || "", libelleEtape(etapeDe(c)), textePrevenu(c.prevenuReception), textePrevenu(c.prevenuPrete),
   ]);
   const blob = new Blob(["﻿" + rows.map((r) => r.map(cell).join(";")).join("\r\n")], { type: "text/csv;charset=utf-8" });
   const a = document.createElement("a");
@@ -742,6 +775,8 @@ $("saisie-client").addEventListener("submit", async (e) => {
   if (!nom) return montrer("Indique le nom du client.");
   let tel = "";
   if (f.telephone.value.trim()) { tel = normTel(f.telephone.value); if (!tel) return montrer("Ce numéro de téléphone n'est pas valide."); }
+  const email = f.email.value.trim().toLowerCase();
+  if (email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return montrer("Cette adresse e-mail n'est pas valide.");
   const lignes = lignesPourEnvoi(saisieLignes);
   const { connu, aConfirmer } = totalLignes(lignes);
   const numero = genNumero();
@@ -750,6 +785,7 @@ $("saisie-client").addEventListener("submit", async (e) => {
       numero, creeLe: serverTimestamp(), client: { nom, telephone: tel }, lignes, precisions: f.precisions.value.trim(),
       totalConnu: connu, aConfirmer, livree: false, payee: false, archivee: false,
       commentaireInterne: f.commentaire.value.trim(), source: "saisie manuelle",
+      ...(email ? { email } : {}),
     });
     saisieLignes = [];
     e.target.reset();
@@ -876,6 +912,8 @@ function rendreReglages() {
     ? [c, p.teintes?.[c] || "", p.gammes?.[c] || "", p.refsBambu?.[c] || ""].join(" | ").replace(/( \| )+$/, "") : c).join("\n");
   f.elements.imprimeurs.value = (p.imprimeurs || []).join("\n");
   f.elements.lienFichiers3D.value = prive.lienFichiers3D || "";
+  f.elements.modeleReception.value = modele("reception");
+  f.elements.modelePrete.value = modele("prete");
 }
 $("reglages").addEventListener("submit", (e) => {
   e.preventDefault();
@@ -899,6 +937,123 @@ $("reglages").addEventListener("submit", (e) => {
       couleurs, teintes, gammes, refsBambu,
       imprimeurs: liste(f.imprimeurs.value),
     });
-    await setDoc(doc(db, "prive", "reglages"), { lienFichiers3D: lien }, { merge: true });
+    // Un modèle vidé revient au texte par défaut.
+    await setDoc(doc(db, "prive", "reglages"), {
+      lienFichiers3D: lien,
+      modeles: { reception: f.modeleReception.value.trim() || MODELES_DEFAUT.reception, prete: f.modelePrete.value.trim() || MODELES_DEFAUT.prete },
+    }, { merge: true });
   }, "Réglages enregistrés");
 });
+
+/* ---------- Suivi client ---------- */
+const modele = (cle) => prive.modeles?.[cle] || MODELES_DEFAUT[cle];
+const textePrevenu = (p) => (p ? `${dateFr(p.le)}${p.par ? " par " + p.par : ""}${p.via ? " (" + p.via + ")" : ""}` : "");
+
+// Bloc « Suivi client » d'une commande : étapes, cases Réceptionnée / Terminée, client prévenu ou non.
+function htmlSuiviAdmin(c) {
+  const etape = etapeDe(c);
+  const ici = ETAPES.findIndex((x) => x[0] === etape);
+  const ligneMsg = (cle, quand, titre) => {
+    if (!quand) return "";
+    const p = cle === "reception" ? c.prevenuReception : c.prevenuPrete;
+    return p
+      ? `<p class="prevenu ok">✓ ${titre} : client prévenu le ${esc(textePrevenu(p))} <button type="button" class="btn lien" data-prevenir="${cle}">Renvoyer</button></p>`
+      : `<p class="prevenu attente">${titre} : client pas encore prévenu <button type="button" class="btn petit action" data-prevenir="${cle}">Prévenir le client</button></p>`;
+  };
+  const finir = toutFait(c) && !c.prete;
+  return `<div class="suivi-admin">
+    <p class="suivi-admin-titre">Suivi client <span>· ce que voit le client avec son numéro</span></p>
+    <ol class="mini-etapes">${ETAPES.map(([k, lib], i) => `<li class="${i < ici ? "faite" : i === ici ? "actuelle" : ""}">${esc(lib)}</li>`).join("")}</ol>
+    <div class="bascules">
+      <button type="button" class="bascule ${c.receptionnee ? "on" : ""}" data-etape="receptionnee" aria-pressed="${!!c.receptionnee}">${c.receptionnee ? "✓ Réceptionnée" : "Marquer réceptionnée"}</button>
+      <button type="button" class="bascule ${c.prete ? "on" : ""} ${finir ? "suggere" : ""}" data-etape="prete" aria-pressed="${!!c.prete}">${c.prete ? "✓ Terminée" : finir ? "Tout est fait : marquer terminée" : "Marquer terminée"}</button>
+    </div>
+    ${ligneMsg("reception", c.receptionnee && !c.prete, "Réception")}
+    ${ligneMsg("prete", c.prete, "Commande terminée")}
+    ${!c.email && !c.client?.telephone ? `<p class="prevenu">Ni téléphone ni e-mail : à prévenir de vive voix.</p>` : ""}
+  </div>`;
+}
+
+// Cocher « Réceptionnée » ou « Terminée » ouvre la fenêtre du message ; décocher annule simplement.
+async function basculerEtape(c, champ) {
+  const valeur = !c[champ];
+  const ok = await action(() => updateDoc(doc(db, "commandes", c.id), { [champ]: valeur, [champ + "Le"]: valeur ? serverTimestamp() : null }),
+    valeur ? (champ === "prete" ? "Commande terminée" : "Commande réceptionnée") : "Étape retirée");
+  if (ok && valeur) ouvrirPrevenir({ ...c, [champ]: true }, champ === "prete" ? "prete" : "reception");
+}
+
+// Fenêtre « Prévenir le client » : message prêt (modifiable), SMS, e-mail ou copie ; l'envoi est noté (qui, quand, comment).
+function ouvrirPrevenir(c, cle) {
+  const champ = cle === "prete" ? "prevenuPrete" : "prevenuReception";
+  const tel = c.client?.telephone || "";
+  const detail = (c.lignes || []).map((l) => `- ${l.quantite} × ${l.produit}${l.calibre ? " " + String(l.calibre).replace(/^Autre : /, "") : ""}`).join("\n");
+  const { connu, aConfirmer } = totalLignes(c.lignes);
+  const total = aConfirmer ? (connu ? `${euros(connu)} + montant à confirmer` : "montant à confirmer ensemble") : euros(connu);
+  const texte = remplirModele(modele(cle), { nom: c.client?.nom || "", numero: c.numero || c.id, detail, total, lien: lienSuivi(c.numero || c.id) });
+  const sujet = cle === "prete" ? `Ta commande ${c.numero} est prête – Boîtes APT` : `Commande ${c.numero} bien reçue – Boîtes APT`;
+  const telIntl = tel ? "+33" + tel.slice(1) : "";
+
+  const d = document.createElement("dialog");
+  d.className = "dialogue-taille dialogue-prevenir";
+  d.innerHTML = `<form method="dialog">
+    <h3>Prévenir ${esc(c.client?.nom || "le client")}</h3>
+    <p class="aide">${cle === "prete" ? "Commande terminée" : "Commande réceptionnée"} · ${esc(c.numero)}. Tu peux modifier le message avant de l'envoyer.</p>
+    <textarea rows="11" class="message-client" aria-label="Message au client">${esc(texte)}</textarea>
+    <div class="envois">
+      ${tel ? `<a class="btn action" data-via="SMS" href="#">SMS au ${esc(fmtTel(tel))}</a>` : ""}
+      ${c.email ? `<a class="btn action" data-via="e-mail" href="#">E-mail à ${esc(c.email)}</a>` : ""}
+      <button type="button" class="btn" data-via="copie">Copier le message</button>
+      <button type="button" class="btn discret" data-via="de vive voix">Déjà prévenu (de vive voix, autre)</button>
+    </div>
+    <p class="note-prevenu" aria-live="polite"></p>
+    <button type="submit" class="btn lien">Fermer</button>
+  </form>`;
+  document.body.append(d);
+  const zone = d.querySelector(".message-client"), note = d.querySelector(".note-prevenu");
+  d.addEventListener("close", () => d.remove());
+  d.addEventListener("click", async (e) => {
+    if (e.target === d) return d.close();
+    const annuler = e.target.closest("[data-annuler]");
+    if (annuler) {
+      e.preventDefault();
+      await action(() => updateDoc(doc(db, "commandes", c.id), { [champ]: null }), "Annulé");
+      note.textContent = "";
+      return;
+    }
+    const b = e.target.closest("[data-via]");
+    if (!b) return;
+    const msg = zone.value;
+    const via = b.dataset.via;
+    // Les liens sms: et mailto: ouvrent l'appli du téléphone avec le message déjà rempli.
+    if (via === "SMS") b.href = `sms:${telIntl}?&body=${encodeURIComponent(msg)}`;
+    else if (via === "e-mail") b.href = `mailto:${c.email}?subject=${encodeURIComponent(sujet)}&body=${encodeURIComponent(msg)}`;
+    else if (via === "copie") {
+      try { await navigator.clipboard.writeText(msg); }
+      catch { zone.select(); document.execCommand("copy"); }
+    }
+    const ok = await action(() => updateDoc(doc(db, "commandes", c.id), { [champ]: { le: serverTimestamp(), par: moi() || (utilisateur?.displayName || "").split(" ")[0], via } }),
+      via === "copie" ? "Message copié, client noté comme prévenu" : "Client noté comme prévenu");
+    if (ok) note.innerHTML = `✓ Noté : client prévenu (${esc(via)}). <button type="button" class="btn lien" data-annuler>Annuler</button>`;
+  });
+  d.showModal();
+}
+
+// Tient à jour les fiches de suivi publiques (suivi/{numero}) à partir des commandes.
+// N'écrit que ce qui a changé ; plusieurs admins connectés écrivent la même chose, sans conflit.
+let minuteurSuivi;
+function synchroniserSuivi() {
+  clearTimeout(minuteurSuivi);
+  minuteurSuivi = setTimeout(async () => {
+    if (!commandesChargees || !suivis) return;
+    const lot = writeBatch(db);
+    let n = 0;
+    for (const c of commandes) {
+      const voulu = suiviPublic(c);
+      const actuel = suivis.get(c.id);
+      if (actuel && actuel.etape === voulu.etape && JSON.stringify(actuel.lignes || []) === JSON.stringify(voulu.lignes)) continue;
+      lot.set(doc(db, "suivi", c.id), { ...voulu, majLe: serverTimestamp(), ...(actuel?.creeLe ? {} : { creeLe: c.creeLe || serverTimestamp() }) }, { merge: true });
+      if (++n >= 400) break; // limite d'un lot Firestore : le reste passera au tour suivant
+    }
+    if (n) { try { await lot.commit(); } catch (e) { console.error("suivi", e); } }
+  }, 600);
+}

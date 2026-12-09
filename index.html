@@ -8,7 +8,7 @@
   <meta name="theme-color" content="#2f5a2c">
   <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
   <link rel="preload" href="fonts/big-shoulders-stencil-display-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="css/style.css?v=9">
+  <link rel="stylesheet" href="css/style.css?v=10">
 </head>
 <body class="client">
   <header class="bandeau">
@@ -28,6 +28,17 @@
   <main class="page">
     <p id="chargement" class="note">Chargement du catalogue…</p>
     <p id="message-accueil" class="note accent" hidden></p>
+
+    <section id="suivi" class="suivi-bloc" aria-labelledby="t-suivi">
+      <h2 id="t-suivi" class="suivi-titre">Suivre ma commande</h2>
+      <form id="suivi-form" class="suivi-form" novalidate>
+        <label class="lecteur" for="suivi-numero">Numéro de commande</label>
+        <input id="suivi-numero" name="numero" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Ton numéro, ex. K7MX">
+        <button type="submit" class="btn">Voir</button>
+      </form>
+      <p id="suivi-mes" class="suivi-mes" hidden></p>
+      <div id="suivi-resultat" aria-live="polite"></div>
+    </section>
 
     <section id="ferme" class="bloc" hidden>
       <h2>Commandes fermées pour le moment</h2>
@@ -55,13 +66,16 @@
           <label class="champ">Téléphone
             <input name="telephone" type="tel" inputmode="tel" autocomplete="tel" maxlength="20" placeholder="06 12 34 56 78" required>
             <span class="aide">Pour te prévenir quand c'est prêt.</span></label>
+          <label class="champ"><span>E-mail <span class="facultatif">facultatif</span></span>
+            <input name="email" type="email" inputmode="email" autocomplete="email" maxlength="100" placeholder="prenom.nom@exemple.fr">
+            <span class="aide">Pas obligatoire. Seulement pour recevoir le suivi de ta commande par e-mail ; sinon on te prévient par SMS.</span></label>
           <label class="champ"><span>Précisions <span class="facultatif">facultatif</span></span>
             <textarea name="precisions" rows="3" maxlength="500" placeholder="Boîte sur mesure : objet à ranger et dimensions. Ou toute autre remarque."></textarea></label>
           <label class="piege" aria-hidden="true">Ne pas remplir
             <input name="site_web" tabindex="-1" autocomplete="off"></label>
           <p class="erreur" role="alert" hidden></p>
           <button type="submit" class="btn action large" id="envoyer">Envoyer ma commande</button>
-          <p class="mention">Ton nom et ton téléphone servent uniquement à traiter ta commande. Ils sont supprimés sur simple demande à Yoann ou Florian.</p>
+          <p class="mention">Ton nom, ton téléphone et ton e-mail servent uniquement à traiter ta commande et à te tenir au courant. Ils sont supprimés sur simple demande à Yoann ou Florian.</p>
         </form>
       </section>
     </div>
@@ -76,6 +90,6 @@
 
   <footer class="pied">Boîtes APT · stand de tir APT Obernai</footer>
 
-  <script type="module" src="js/commande.js?v=9"></script>
+  <script type="module" src="js/commande.js?v=10"></script>
 </body>
 </html>

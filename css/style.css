@@ -228,3 +228,34 @@ input:focus, select:focus, textarea:focus { border-color: var(--caisse); outline
 .vitrine::-webkit-scrollbar { display: none; }
 .vitrine img { flex: 0 0 104px; width: 104px; height: 104px; object-fit: cover; border-radius: 12px; border: 2px solid rgba(255,255,255,.18); }
 .taille-contenance { display: inline-block; width: fit-content; justify-self: start; margin-top: 3px; padding: 1px 8px; border-radius: 999px; background: var(--sable-clair); color: var(--caisse); font-size: .76rem; font-weight: 700; }
+
+/* ---------- Suivre ma commande ---------- */
+.suivi-bloc { margin: 18px 0 6px; padding: 14px 14px 12px; background: var(--blanc); border-radius: var(--rayon); border-left: 6px solid var(--sable); }
+.suivi-titre { font-size: 1.1rem; font-weight: 700; margin: 0 0 8px; }
+.suivi-form { display: flex; gap: 8px; }
+.suivi-form input { flex: 1; min-width: 0; min-height: 46px; padding: 8px 12px; border: 1.5px solid var(--trait); border-radius: var(--rayon-champ); background: var(--blanc); font: 800 1.35rem/1 var(--pochoir); letter-spacing: .1em; text-transform: uppercase; }
+.suivi-form input::placeholder { font: 400 .95rem/1 var(--texte); letter-spacing: 0; text-transform: none; color: var(--gris); }
+.suivi-form .btn { min-height: 46px; padding: 0 18px; }
+.suivi-mes { margin: 8px 0 0; font-size: .88rem; color: var(--gris); display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.puce-num { min-height: 32px; padding: 2px 12px; border-radius: 999px; border: 1.5px solid var(--caisse); background: var(--blanc); color: var(--caisse); font: 800 1rem/1 var(--pochoir); letter-spacing: .08em; cursor: pointer; }
+.suivi-erreur { margin: 10px 0 0; padding: 10px 12px; border-radius: var(--rayon-champ); background: #fde9dc; border-left: 4px solid var(--signal); font-size: .92rem; }
+.suivi-carte { margin-top: 12px; }
+.suivi-num { margin: 0 0 8px; color: var(--gris); }
+.suivi-num b { font: 800 1.5rem/1 var(--pochoir); letter-spacing: .08em; color: var(--caisse); margin-left: 4px; }
+.suivi-etapes { list-style: none; margin: 0; padding: 0; }
+.suivi-etapes li { position: relative; display: flex; gap: 12px; align-items: flex-start; padding: 0 0 14px; color: var(--gris); }
+.suivi-etapes li:not(:last-child)::after { content: ""; position: absolute; left: 11px; top: 24px; bottom: 0; width: 2px; background: var(--trait); }
+.suivi-etapes li.faite:not(:last-child)::after { background: var(--caisse); }
+.suivi-point { flex: 0 0 24px; height: 24px; border-radius: 50%; border: 2px solid var(--trait); background: var(--blanc); display: grid; place-items: center; font-size: .8rem; font-weight: 700; color: #fff; }
+.suivi-etapes li.faite { color: var(--encre); }
+.suivi-etapes li.faite .suivi-point { background: var(--caisse); border-color: var(--caisse); }
+.suivi-etapes li.actuelle { color: var(--encre); }
+.suivi-etapes li.actuelle .suivi-point { border-color: var(--signal); background: var(--signal); box-shadow: 0 0 0 4px #fde9dc; }
+.suivi-etapes li.actuelle b { color: var(--signal-fonce); }
+.suivi-texte { display: block; font-size: .92rem; color: var(--encre); }
+.suivi-lignes { list-style: none; margin: 2px 0 0; padding: 10px 0 0; border-top: 1px dashed var(--trait); display: grid; gap: 6px; font-size: .92rem; }
+.suivi-lignes li { display: flex; justify-content: space-between; gap: 10px; }
+.suivi-lignes i { font-style: normal; font-weight: 700; font-size: .8rem; white-space: nowrap; padding: 1px 8px; border-radius: 999px; background: var(--beton); color: var(--gris); align-self: start; }
+.suivi-lignes i.ok { background: #e3f0e3; color: var(--ok); }
+.suivi-lignes i.cours { background: var(--signal); color: var(--encre); }
+.ticket .btn.lien { display: block; margin: 8px auto 0; }

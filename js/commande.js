@@ -1,8 +1,9 @@
 // Page de commande publique.
-import { db, doc, setDoc, serverTimestamp } from "./firebase.js?v=9";
-import { ntfy } from "./config.js?v=9";
-import { esc, chargerCatalogue, visuelProduit, photosDe, normTel, genNumero, totalLignes, libelleTotal, LIMITES, calibresPour, contenance } from "./commun.js?v=9";
-import { creerConfigurateur, rendrePanier, lignesPourEnvoi, descLigne, pastillesLigne } from "./panier.js?v=9";
+import { db, doc, getDoc, writeBatch, serverTimestamp } from "./firebase.js?v=10";
+import { ntfy } from "./config.js?v=10";
+import { esc, chargerCatalogue, visuelProduit, photosDe, normTel, genNumero, totalLignes, libelleTotal, LIMITES, calibresPour, contenance } from "./commun.js?v=10";
+import { creerConfigurateur, rendrePanier, lignesPourEnvoi, descLigne, pastillesLigne } from "./panier.js?v=10";
+import { ETAPES } from "./suivi.js?v=10";
 
 const $ = (id) => document.getElementById(id);
 const CLE = "boites-apt-panier";
@@ -162,8 +163,10 @@ $("coordonnees").addEventListener("submit", async (e) => {
   const nom = f.nom.value.trim().replace(/\s+/g, " ");
   const tel = normTel(f.telephone.value);
   const precisions = f.precisions.value.trim();
+  const email = f.email.value.trim().toLowerCase();
   if (nom.length < 2) return alerteCoord("Indique ton nom et ton prénom.");
   if (!tel) return alerteCoord("Ce numéro de téléphone n'est pas valide. Exemple : 06 12 34 56 78.");
+  if (email && (email.length > 100 || !EMAIL.test(email))) return alerteCoord("Cette adresse e-mail n'est pas valide. Tu peux aussi laisser le champ vide : il n'est pas obligatoire.");
   if (lignes.some((l) => l._produitId === "sur-mesure") && !precisions) return alerteCoord("Pour la boîte sur mesure, décris l'objet et ses dimensions dans « Précisions ».");
 
   bouton.disabled = true;
@@ -174,6 +177,7 @@ $("coordonnees").addEventListener("submit", async (e) => {
   const donnees = (numero) => ({
     numero, creeLe: serverTimestamp(), client: { nom, telephone: tel }, lignes: envoi, precisions,
     totalConnu: connu, aConfirmer, livree: false, payee: false, archivee: false, commentaireInterne: "", source: "site",
+    ...(email ? { email } : {}),
   });
 
   // Champ piège rempli : un robot. On fait comme si tout allait bien, sans rien enregistrer.
@@ -182,7 +186,12 @@ $("coordonnees").addEventListener("submit", async (e) => {
   for (let essai = 0; essai < 4; essai++) {
     const numero = genNumero();
     try {
-      await setDoc(doc(db, "commandes", numero), donnees(numero));
+      // La commande et sa fiche de suivi publique (étape seulement) sont créées ensemble, ou pas du tout.
+      const lot = writeBatch(db);
+      lot.set(doc(db, "commandes", numero), donnees(numero));
+      lot.set(doc(db, "suivi", numero), { etape: "envoyee", creeLe: serverTimestamp() });
+      await lot.commit();
+      memoriser(numero);
       lignes = [];
       sauver();
       notifier(numero, envoi, connu, aConfirmer);
@@ -229,9 +238,74 @@ function afficherConfirmation(numero, envoi, connu, aConfirmer) {
     <ul class="lignes recap">${envoi.map((l) => `<li class="ligne">${pastillesLigne(l)}<div class="ligne-txt"><strong>${l.quantite} × ${esc(l.produit)}</strong><span>${esc(descLigne(l))}</span></div></li>`).join("")}</ul>
     <p class="total"><span>Total</span><strong>${esc(libelleTotal(connu, aConfirmer))}</strong></p>
     <p class="ticket-consigne">Retrait et paiement en main propre au stand. Yoann ou Florian te préviennent quand c'est prêt.</p>
-    <button type="button" class="btn" id="nouvelle">Passer une autre commande</button>`;
-  $("nouvelle").onclick = () => location.reload();
+    <p class="ticket-consigne">Pour voir où en est ta commande, reviens sur cette page et utilise « Suivre ma commande » avec ton numéro.</p>
+    <button type="button" class="btn" id="voir-suivi">Suivre ma commande</button>
+    <button type="button" class="btn lien" id="nouvelle">Passer une autre commande</button>`;
+  $("nouvelle").onclick = () => { location.href = location.pathname; };
+  $("voir-suivi").onclick = () => { $("suivi-numero").value = numero; montrerSuivi(numero); };
+  afficherMes();
   window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+/* ---------- Suivi de commande ---------- */
+const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
+const CLE_MES = "boites-apt-mes-commandes";
+function mesCommandes() { try { return JSON.parse(localStorage.getItem(CLE_MES) || "[]"); } catch { return []; } }
+// Les derniers numéros passés sur ce téléphone, pour les retrouver d'un appui.
+function memoriser(numero) {
+  try { localStorage.setItem(CLE_MES, JSON.stringify([numero, ...mesCommandes().filter((n) => n !== numero)].slice(0, 5))); } catch { /* stockage indisponible */ }
+}
+function afficherMes() {
+  const mes = mesCommandes();
+  $("suivi-mes").hidden = !mes.length;
+  $("suivi-mes").innerHTML = mes.length ? `Mes commandes : ${mes.map((n) => `<button type="button" class="puce-num" data-num="${esc(n)}">${esc(n)}</button>`).join("")}` : "";
+}
+$("suivi-mes").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-num]");
+  if (b) { $("suivi-numero").value = b.dataset.num; montrerSuivi(b.dataset.num); }
+});
+$("suivi-form").addEventListener("submit", (e) => { e.preventDefault(); montrerSuivi($("suivi-numero").value); });
+
+async function montrerSuivi(saisie) {
+  const zone = $("suivi-resultat");
+  const numero = String(saisie || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+  if (!/^[A-Z2-9]{4}$/.test(numero)) {
+    zone.innerHTML = `<p class="suivi-erreur">Le numéro fait 4 caractères (lettres et chiffres), par exemple K7MX. Tu le trouves sur ton ticket de commande.</p>`;
+    return;
+  }
+  zone.innerHTML = `<p class="note">Recherche…</p>`;
+  let s;
+  try { s = await getDoc(doc(db, "suivi", numero)); }
+  catch (err) { console.error(err); zone.innerHTML = `<p class="suivi-erreur">Le suivi ne s'est pas chargé. Vérifie ta connexion et réessaie.</p>`; return; }
+  if (!s.exists()) {
+    zone.innerHTML = `<p class="suivi-erreur">Aucune commande ${esc(numero)}. Vérifie le numéro (il n'y a jamais de 0, O, 1, I ni L). Si tu as commandé au stand, demande à Yoann ou Florian.</p>`;
+    return;
+  }
+  memoriser(numero);
+  afficherMes();
+  const d = s.data();
+  const ici = Math.max(0, ETAPES.findIndex((x) => x[0] === d.etape));
+  const ls = Array.isArray(d.lignes) ? d.lignes : [];
+  const faites = ls.filter((l) => l.statut === "Fait").reduce((n, l) => n + (l.quantite || 0), 0);
+  const total = ls.reduce((n, l) => n + (l.quantite || 0), 0);
+  zone.innerHTML = `<div class="suivi-carte">
+    <p class="suivi-num">Commande <b>${esc(numero)}</b></p>
+    <ol class="suivi-etapes">${ETAPES.map(([cle, lib, texte], i) => `<li class="${i < ici ? "faite" : i === ici ? "actuelle" : ""}">
+      <span class="suivi-point" aria-hidden="true">${i < ici ? "✓" : ""}</span>
+      <span><b>${esc(lib)}</b>${i === ici ? `<span class="suivi-texte">${esc(texte)}${cle === "en-cours" && total ? ` Boîtes terminées : ${faites} sur ${total}.` : ""}</span>` : ""}</span>
+      ${i === ici ? `<span class="lecteur">(étape actuelle)</span>` : ""}</li>`).join("")}</ol>
+    ${ls.length ? `<ul class="suivi-lignes">${ls.map((l) => `<li><span>${esc(l.quantite)} × ${esc(l.produit)}${l.calibre ? ` · ${esc(String(l.calibre).replace(/^Autre : /, ""))}` : ""}</span>
+      <i class="${l.statut === "Fait" ? "ok" : l.statut === "En cours" ? "cours" : ""}">${l.statut === "Fait" ? "✓ Faite" : esc(l.statut)}</i></li>`).join("")}</ul>` : ""}
+  </div>`;
+  zone.scrollIntoView({ behavior: "smooth", block: "nearest" });
+}
+
+afficherMes();
+// Lien direct depuis un message : ?suivi=K7MX
+const depuisLien = new URLSearchParams(location.search).get("suivi");
+if (depuisLien) {
+  $("suivi-numero").value = depuisLien.toUpperCase();
+  montrerSuivi(depuisLien).then(() => $("suivi").scrollIntoView({ block: "start" }));
 }
 
 demarrer();
