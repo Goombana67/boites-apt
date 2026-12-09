@@ -4,7 +4,7 @@ import {
   esc, euros, AUTRE, AUTRE_CALIBRE, COUVERCLE_STANDARD, FAMILLES, LIMITES,
   calibresPour, famillesDe, totalLignes, libelleTotal, pastille, apercuCouvercle, formeDuProduit, contenance, TAILLES,
   estSurMesure, OBJET_LIGNE, groupesCalibres, calibresEnVente, estBoite, optionsContenance, nombresContenance, calibreSeul, choixDeLigne,
-} from "./commun.js?v=24";
+} from "./commun.js?v=25";
 
 const OBJET = "__objet";
 const NB_MESURE_MAX = 500;
@@ -39,6 +39,7 @@ export function creerConfigurateur(form, catalogue, { onAjout, mode = "liste", l
       <legend>Nombre de cartouches</legend>
       <div class="choix-nb" role="radiogroup"></div>
     </fieldset>
+    <p class="note-compacte" data-bloc="note-compacte" role="note" hidden><b>Bon à savoir :</b> en version compacte, les cartouches sont rangées un peu plus serrées dans la boîte. C'est tout le principe : la même boîte, en plus compact.</p>
     <label class="champ" data-autre="calibre" hidden>Quel calibre ?
       <input name="calibreAutre" maxlength="30" autocomplete="off" placeholder="ex. 6,5×47 Lapua"></label>
     <label class="champ" data-bloc="nombre" hidden>Combien de cartouches veux-tu ranger ?
@@ -144,6 +145,9 @@ export function creerConfigurateur(form, catalogue, { onAjout, mode = "liste", l
       cleChoix = cle;
     }
     $('[data-bloc="choix-nb"]').hidden = opts.length < 2;
+    // Version compacte choisie (ou seule possible) : petit mot pour prévenir que les cartouches sont plus serrées.
+    const optIci = opts.length === 1 ? opts[0] : opts.find((o) => o.libelle === radio("nbCartouches"));
+    $('[data-bloc="note-compacte"]').hidden = !(optIci && /compact/i.test(optIci.note));
     if (fam.length && calObj) {
       const ici = contenance(calObj, p.id);
       const choisi = opts.find((o) => o.libelle === radio("nbCartouches"));

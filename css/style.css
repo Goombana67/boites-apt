@@ -203,6 +203,8 @@ input:focus, select:focus, textarea:focus { border-color: var(--caisse); outline
 .contenances button { padding: 1px 10px; border-radius: 999px; background: var(--blanc); border: 1.5px dashed var(--caisse); color: var(--caisse); font: inherit; font-weight: 600; cursor: pointer; min-height: 30px; }
 .contenances button:hover, .contenances button:focus-visible { background: var(--caisse); color: #fff; border-style: solid; }
 .contenances-aide { display: block; margin-top: 6px; font-size: .8rem; color: var(--gris); }
+.note-compacte { margin: -4px 0 0; padding: 8px 12px; border-left: 4px solid var(--caisse); background: var(--sable-clair); border-radius: 0 var(--rayon-champ) var(--rayon-champ) 0; font-size: .9rem; }
+.note-compacte b { color: var(--caisse); }
 .choix-nb { display: flex; flex-wrap: wrap; gap: 8px; }
 .nb-choix { position: relative; cursor: pointer; }
 .nb-choix input { position: absolute; opacity: 0; width: 1px; height: 1px; min-height: 0; }
