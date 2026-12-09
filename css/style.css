@@ -274,5 +274,9 @@ input:focus, select:focus, textarea:focus { border-color: var(--caisse); outline
 .pc-unite { font-size: .8rem; font-weight: 600; color: var(--gris); }
 .pc-nom { margin-top: 6px; font-weight: 700; }
 .pc-prix { font: 700 1.05rem/1.1 var(--pochoir); color: var(--signal-fonce); }
+.pc-mesure { background: transparent; border: 2px dashed var(--sable); color: #fff; }
+.pc-mesure .pc-nb, .pc-mesure .pc-nom { color: var(--sable-clair); }
+.pc-mesure .pc-unite { color: #dfe7d8; }
+.pc-mesure .pc-prix { color: var(--sable); }
 .ou-taille { text-align: center; color: var(--gris); font-size: .9rem; margin: 10px 0 8px; }
 .suivi-bloc { margin-top: 34px; }

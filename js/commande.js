@@ -1,9 +1,9 @@
 // Page de commande publique.
-import { db, doc, getDoc, writeBatch, serverTimestamp } from "./firebase.js?v=20";
-import { ntfy } from "./config.js?v=20";
-import { esc, chargerCatalogue, visuelProduit, photosDe, normTel, genNumero, totalLignes, libelleTotal, LIMITES, calibresPour, contenance, FAMILLES, chargerVitrine } from "./commun.js?v=20";
-import { creerConfigurateur, rendrePanier, lignesPourEnvoi, descLigne, pastillesLigne } from "./panier.js?v=20";
-import { ETAPES } from "./suivi.js?v=20";
+import { db, doc, getDoc, writeBatch, serverTimestamp } from "./firebase.js?v=21";
+import { ntfy } from "./config.js?v=21";
+import { esc, chargerCatalogue, visuelProduit, photosDe, normTel, genNumero, totalLignes, libelleTotal, LIMITES, calibresPour, contenance, FAMILLES, chargerVitrine, estSurMesure, OBJET_LIGNE, famillesDe } from "./commun.js?v=21";
+import { creerConfigurateur, rendrePanier, lignesPourEnvoi, descLigne, pastillesLigne } from "./panier.js?v=21";
+import { ETAPES } from "./suivi.js?v=21";
 
 const $ = (id) => document.getElementById(id);
 const CLE = "boites-apt-panier";
@@ -97,6 +97,12 @@ function preparerParCalibre(actifs) {
   const boites = actifs.filter((p) => /^(mini|petite|normale|grande)/.test(p.id) && calibresPour(p, catalogue.calibres).length);
   const proposes = catalogue.calibres.filter((c) => c.actif !== false && boites.some((p) => calibresPour(p, catalogue.calibres).some((x) => x.id === c.id)));
   if (!proposes.length) return;
+  const mesure = actifs.find((p) => estSurMesure(p.id));
+  // Tuile « Sur mesure » : pour un autre nombre de cartouches, que le client devra indiquer.
+  const tuileMesure = () => mesure ? `<button type="button" class="pc-taille pc-mesure" data-produit="${esc(mesure.id)}">
+      <span class="pc-nb">+</span><span class="pc-unite">autre nombre de cartouches</span>
+      <span class="pc-nom">Sur mesure</span><span class="pc-prix">${esc(mesure.libellePrix || "Sur devis")}</span>
+    </button>` : "";
   $("pc-calibre").innerHTML = `<option value="">Choisis ton calibre…</option>` + Object.entries(FAMILLES).map(([fam, lib]) => {
     const liste = proposes.filter((c) => c.categoriePrix === fam);
     return liste.length ? `<optgroup label="${esc(lib)}">${liste.map((c) => `<option value="${esc(c.id)}">${esc(c.nom)}</option>`).join("")}</optgroup>` : "";
@@ -109,7 +115,7 @@ function preparerParCalibre(actifs) {
     const v = $("pc-calibre").value;
     if (!v) { zone.innerHTML = ""; return; }
     if (v === "__autre") {
-      zone.innerHTML = `<p class="pc-note">Pas de souci : choisis une taille ci-dessous, puis « Autre calibre » et écris le tien. On te confirme la contenance au stand.</p>`;
+      zone.innerHTML = `<p class="pc-note">Pas de souci : choisis une taille ci-dessous, puis « Autre calibre » et écris le tien. On te confirme la contenance au stand.</p>${mesure ? `<div class="pc-choix">${tuileMesure()}</div>` : ""}`;
       return;
     }
     const cal = catalogue.calibres.find((c) => c.id === v);
@@ -121,13 +127,13 @@ function preparerParCalibre(actifs) {
           <span class="pc-nb">${n ? esc(n) : "?"}</span><span class="pc-unite">${n ? "cartouches" : "contenance à confirmer"}</span>
           <span class="pc-nom">${esc(p.nom.replace(/ –.*$/, ""))}</span><span class="pc-prix">${esc(p.libellePrix || "")}</span>
         </button>`;
-      }).join("")}</div>`;
+      }).join("")}${tuileMesure()}</div>`;
   });
   $("pc-tailles").addEventListener("click", (e) => {
     const b = e.target.closest("[data-produit]");
     if (!b) return;
     const cal = catalogue.calibres.find((c) => c.id === $("pc-calibre").value);
-    ouvrirTaille(b.dataset.produit, { calibre: cal.nom, quantite: 1 });
+    ouvrirTaille(b.dataset.produit, { calibre: cal ? cal.nom : "", quantite: 1 });
   });
 }
 
@@ -203,7 +209,21 @@ $("coordonnees").addEventListener("submit", async (e) => {
   const f = e.target.elements;
   const bouton = $("envoyer");
   alerteCoord("");
-  if (!lignes.length) return alerteCoord("Ton panier est vide : choisis au moins une boîte.");
+  if (!lignes.length) {
+    if ($("pc-calibre").value) {
+      alerteCoord("Ton panier est vide : sous ton calibre, touche la taille de boîte qui te va, puis « Ajouter au panier ».");
+      return $("par-calibre").scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+    return alerteCoord("Ton panier est vide : choisis au moins une boîte.");
+  }
+  // Garde-fou : aucune boîte sans taille, sans calibre ou (sur mesure) sans nombre de cartouches.
+  const incomplete = lignes.findIndex((l) => {
+    const p = catalogue.produits.find((x) => x.id === l._produitId) || catalogue.produits.find((x) => x.nom === l.produit);
+    if (!p || p.actif === false) return true;
+    if (estSurMesure(p.id)) return !(l.calibre === OBJET_LIGNE || / · \d+ cartouches$/.test(l.calibre || ""));
+    return famillesDe(p).length > 0 && !l.calibre;
+  });
+  if (incomplete >= 0) return alerteCoord(`La boîte n° ${incomplete + 1} de ton panier est incomplète : touche « Modifier » pour choisir la taille, le calibre et le nombre de cartouches, ou « Retirer ».`);
   const nom = f.nom.value.trim().replace(/\s+/g, " ");
   const tel = normTel(f.telephone.value);
   const precisions = f.precisions.value.trim();
@@ -211,7 +231,7 @@ $("coordonnees").addEventListener("submit", async (e) => {
   if (nom.length < 2) return alerteCoord("Indique ton nom et ton prénom.");
   if (!tel) return alerteCoord("Ce numéro de téléphone n'est pas valide. Exemple : 06 12 34 56 78.");
   if (email && (email.length > 100 || !EMAIL.test(email))) return alerteCoord("Cette adresse e-mail n'est pas valide. Tu peux aussi laisser le champ vide : il n'est pas obligatoire.");
-  if (lignes.some((l) => l._produitId === "sur-mesure") && !precisions) return alerteCoord("Pour la boîte sur mesure, décris l'objet et ses dimensions dans « Précisions ».");
+  if (lignes.some((l) => l.calibre === OBJET_LIGNE) && !precisions) return alerteCoord("Pour la boîte sur mesure, décris l'objet à ranger et ses dimensions dans « Précisions ».");
 
   bouton.disabled = true;
   bouton.textContent = "Envoi en cours…";

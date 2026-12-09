@@ -3,7 +3,11 @@
 import {
   esc, euros, AUTRE, AUTRE_CALIBRE, COUVERCLE_STANDARD, FAMILLES, LIMITES,
   calibresPour, famillesDe, totalLignes, libelleTotal, pastille, apercuCouvercle, formeDuProduit, contenance, TAILLES,
-} from "./commun.js?v=20";
+  estSurMesure, OBJET_LIGNE,
+} from "./commun.js?v=21";
+
+const OBJET = "__objet";
+const NB_MESURE_MAX = 500;
 
 // mode « fixe » : le produit est choisi ailleurs (page de commande) ; « liste » : menu des produits (admin).
 export function creerConfigurateur(form, catalogue, { onAjout, mode = "liste", libelleAjout = "Ajouter au panier", onChangerTaille = null }) {
@@ -31,6 +35,10 @@ export function creerConfigurateur(form, catalogue, { onAjout, mode = "liste", l
     <p class="contenance" data-contenance hidden></p>
     <label class="champ" data-autre="calibre" hidden>Quel calibre ?
       <input name="calibreAutre" maxlength="30" autocomplete="off" placeholder="ex. 6,5×47 Lapua"></label>
+    <label class="champ" data-bloc="nombre" hidden>Combien de cartouches veux-tu ranger ?
+      <input name="nombre" type="number" inputmode="numeric" min="1" max="${NB_MESURE_MAX}" placeholder="ex. 50">
+      <span class="aide">On te confirme le prix au stand.</span></label>
+    <p class="aide" data-bloc="objet" hidden>Décris l'objet à ranger et ses dimensions dans « Précisions », en bas de la commande.</p>
     <fieldset class="champ" data-bloc="couleurs">
       <legend>Couleur de la boîte <b class="choix-nom" data-nom="couleurBoite"></b></legend>
       ${groupes.length > 1 ? `<p class="aide">Filaments Bambu Lab : PLA Basic légèrement brillant, PLA Matte mat.</p>` : ""}
@@ -64,6 +72,10 @@ export function creerConfigurateur(form, catalogue, { onAjout, mode = "liste", l
   const radio = (n) => form.querySelector(`input[name="${n}"]:checked`)?.value || "";
   const produitCourant = () => catalogue.produits.find((p) => p.id === f.produit.value);
   const personnalisable = (p) => p && p.avecCouvercle !== false;
+  // Boîte sur mesure : tous les calibres, et un nombre de cartouches obligatoire (ou « autre chose » décrit dans Précisions).
+  const surMesure = (p) => !!p && estSurMesure(p.id);
+  const famsDe = (p) => (surMesure(p) ? Object.keys(FAMILLES) : famillesDe(p));
+  const calsDe = (p) => (surMesure(p) ? catalogue.calibres.filter((c) => c.actif !== false) : calibresPour(p, catalogue.calibres));
 
   function remplirProduits() {
     f.produit.innerHTML = produits().map((p) => `<option value="${esc(p.id)}">${esc(p.nom)} — ${esc(p.libellePrix || "")}</option>`).join("");
@@ -72,10 +84,10 @@ export function creerConfigurateur(form, catalogue, { onAjout, mode = "liste", l
   function majProduit() {
     const p = produitCourant();
     if (!p) return;
-    const fam = famillesDe(p);
+    const fam = famsDe(p);
     $('[data-bloc="calibre"]').hidden = fam.length === 0;
     if (fam.length) {
-      const liste = calibresPour(p, catalogue.calibres);
+      const liste = calsDe(p);
       const opt = (c) => { const n = contenance(c, p.id); return `<option value="${esc(c.nom)}">${esc(c.nom)}${n ? ` · ${esc(n)} cartouches` : ""}</option>`; };
       let html = `<option value="">Choisir le calibre…</option>`;
       if (fam.length === 1) html += liste.map(opt).join("");
@@ -84,6 +96,7 @@ export function creerConfigurateur(form, catalogue, { onAjout, mode = "liste", l
         if (g.length) html += `<optgroup label="${esc(FAMILLES[k] || k)}">${g.map(opt).join("")}</optgroup>`;
       }
       html += `<option value="${AUTRE_CALIBRE}">${AUTRE_CALIBRE}</option>`;
+      if (surMesure(p)) html += `<option value="${OBJET}">Autre chose que des cartouches</option>`;
       const ancien = f.calibre.value;
       f.calibre.innerHTML = html;
       if ([...f.calibre.options].some((o) => o.value === ancien)) f.calibre.value = ancien;
@@ -102,31 +115,38 @@ export function creerConfigurateur(form, catalogue, { onAjout, mode = "liste", l
     const p = produitCourant();
     if (!p) return;
     const perso = personnalisable(p);
-    const fam = famillesDe(p);
+    const fam = famsDe(p);
+    const mesure = surMesure(p);
+    $('[data-bloc="nombre"]').hidden = !(mesure && f.calibre.value && f.calibre.value !== OBJET);
+    $('[data-bloc="objet"]').hidden = !(mesure && f.calibre.value === OBJET);
     $('[data-autre="calibre"]').hidden = !(fam.length && f.calibre.value === AUTRE_CALIBRE);
     for (const n of ["couleurBoite", "couleurCouvercle"]) {
       $(`[data-autre="${n}"]`).hidden = !(perso && radio(n) === AUTRE);
       $(`[data-nom="${n}"]`).textContent = radio(n) ? (radio(n) === AUTRE ? "autre" : radio(n)) : "";
     }
-    const cal = fam.length ? valeur("calibre") : "";
+    const cal = fam.length && f.calibre.value !== OBJET ? valeur("calibre") : "";
     const calObj = catalogue.calibres.find((c) => c.nom === f.calibre.value);
     const zoneCont = $("[data-contenance]");
     zoneCont.hidden = !(fam.length && calObj);
     if (fam.length && calObj) {
       const ici = contenance(calObj, p.id);
-      // Chaque autre taille qui existe pour ce calibre devient un bouton : un appui change de boîte en gardant le reste.
-      const toutes = TAILLES.filter(([k]) => calObj.capacites?.[k]).map(([k, l]) => {
+      // Seules les tailles réellement en vente pour ce calibre sont montrées (ex. pas de « Normale » en calibre 12) ;
+      // chaque autre taille est un bouton : un appui change de boîte en gardant le reste.
+      const ceux = TAILLES.filter(([k]) => calObj.capacites?.[k] && (k === formeDuProduit(p.id) || produitPourTaille(k, calObj)));
+      const toutes = ceux.map(([k, l]) => {
         if (k === formeDuProduit(p.id)) return `<span class="on">${l} : ${esc(calObj.capacites[k])}</span>`;
         const cible = produitPourTaille(k, calObj);
-        return cible
-          ? `<button type="button" data-taille="${esc(cible.id)}" title="Passer à : ${esc(cible.nom)} (${esc(cible.libellePrix || "")})">${l} : ${esc(calObj.capacites[k])}</button>`
-          : `<span>${l} : ${esc(calObj.capacites[k])}</span>`;
+        return `<button type="button" data-taille="${esc(cible.id)}" title="Passer à : ${esc(cible.nom)} (${esc(cible.libellePrix || "")})">${l} : ${esc(calObj.capacites[k])}</button>`;
       }).join("");
-      zoneCont.innerHTML = (ici
-        ? `Cette boîte contient <strong>${esc(ici)} cartouches</strong>${/ou|à/.test(ici) ? " (selon l'insert choisi)" : ""}.`
-        : `Contenance pour ce calibre : on te la confirme au stand.`)
-        + (toutes ? `<span class="contenances">Selon la taille, en ${esc(calObj.nom.split(" / ")[0])} : ${toutes}</span>` : "")
-        + (toutes.includes("data-taille") ? `<span class="contenances-aide">Touche une autre taille pour changer de boîte.</span>` : "");
+      const nomCal = esc(calObj.nom.split(" / ")[0]);
+      zoneCont.innerHTML = mesure
+        ? (toutes ? `Ou une boîte toute prête en ${nomCal} :<span class="contenances">${toutes}</span>` : "")
+        : (ici
+          ? `Cette boîte contient <strong>${esc(ici)} cartouches</strong>${/ou|à/.test(ici) ? " (selon l'insert choisi)" : ""}.`
+          : `Contenance pour ce calibre : on te la confirme au stand.`)
+          + (ceux.length > 1 ? `<span class="contenances">Selon la taille, en ${nomCal} : ${toutes}</span>` : "");
+      if (toutes.includes("data-taille")) zoneCont.innerHTML += `<span class="contenances-aide">Touche une autre taille pour changer de boîte.</span>`;
+      zoneCont.hidden = !zoneCont.innerHTML;
     }
     const famCal = catalogue.calibres.find((c) => c.nom === f.calibre.value)?.categoriePrix || (fam.length === 1 ? fam[0] : "gros");
     $(".apercu").hidden = !perso;
@@ -149,7 +169,7 @@ export function creerConfigurateur(form, catalogue, { onAjout, mode = "liste", l
   }
   function lireLigne() {
     return {
-      calibre: valeur("calibre") || f.calibre.value, quantite: parseInt(f.quantite.value, 10) || 1,
+      calibre: f.calibre.value === OBJET ? "" : valeur("calibre") || f.calibre.value, quantite: parseInt(f.quantite.value, 10) || 1,
       couleurBoite: valeur("couleurBoite"), couleurCouvercle: valeur("couleurCouvercle"), texteCouvercle: f.texteCouvercle.value.trim(),
     };
   }
@@ -237,9 +257,13 @@ export function creerConfigurateur(form, catalogue, { onAjout, mode = "liste", l
     const p = produitCourant();
     const q = parseInt(f.quantite.value, 10);
     if (!p) return erreur("Choisis un produit.");
-    const avecCal = famillesDe(p).length > 0;
-    if (avecCal && !f.calibre.value) return erreur("Choisis ton calibre.");
-    if (avecCal && !valeur("calibre")) return erreur("Écris ton calibre.");
+    const avecCal = famsDe(p).length > 0;
+    const mesure = surMesure(p);
+    const objet = mesure && f.calibre.value === OBJET;
+    const nb = parseInt(f.nombre.value, 10);
+    if (avecCal && !f.calibre.value) return erreur(mesure ? "Choisis ton calibre (ou « Autre chose que des cartouches »)." : "Choisis ton calibre.");
+    if (avecCal && !objet && !valeur("calibre")) return erreur("Écris ton calibre.");
+    if (mesure && !objet && !(nb >= 1 && nb <= NB_MESURE_MAX)) return erreur(`Indique combien de cartouches tu veux ranger (1 à ${NB_MESURE_MAX}).`);
     const perso = personnalisable(p);
     if (perso && !radio("couleurBoite")) return erreur("Choisis la couleur de la boîte.");
     if (perso && !valeur("couleurBoite")) return erreur("Écris la couleur de la boîte.");
@@ -248,7 +272,7 @@ export function creerConfigurateur(form, catalogue, { onAjout, mode = "liste", l
     if (!(q >= 1 && q <= LIMITES.quantite)) return erreur(`La quantité va de 1 à ${LIMITES.quantite}.`);
     const ligne = {
       produit: p.nom,
-      calibre: avecCal ? valeur("calibre") : "",
+      calibre: objet ? OBJET_LIGNE : mesure ? `${valeur("calibre")} · ${nb} cartouches` : avecCal ? valeur("calibre") : "",
       quantite: q,
       couleurBoite: perso ? valeur("couleurBoite") : "",
       couleurCouvercle: perso ? valeur("couleurCouvercle") : "",
@@ -290,9 +314,14 @@ export function creerConfigurateur(form, catalogue, { onAjout, mode = "liste", l
     reinitialiser();
     edition = index;
     if (ligne) {
-      const v = ligne.calibre || "";
+      let v = ligne.calibre || "";
+      if (surMesure(produitCourant())) {
+        const m = v.match(/^(.*) · (\d+) cartouches$/);
+        if (m) { v = m[1]; f.nombre.value = m[2]; }
+        if (v === OBJET_LIGNE) v = OBJET;
+      }
       if ([...f.calibre.options].some((o) => o.value === v)) f.calibre.value = v;
-      else if (v) { f.calibre.value = AUTRE_CALIBRE; f.calibreAutre.value = v.replace(/^Autre : /, ""); }
+      else if (v && v !== OBJET) { f.calibre.value = AUTRE_CALIBRE; f.calibreAutre.value = v.replace(/^Autre : /, ""); }
       f.quantite.value = ligne.quantite;
       cocher("couleurBoite", ligne.couleurBoite);
       cocher("couleurCouvercle", ligne.couleurCouvercle);

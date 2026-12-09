@@ -1,11 +1,15 @@
 // Fonctions et vocabulaire communs aux deux pages.
-import { db, collection, doc, getDoc, getDocs } from "./firebase.js?v=20";
+import { db, collection, doc, getDoc, getDocs } from "./firebase.js?v=21";
 
 export const STATUTS = ["À faire", "En cours", "Fait"];
 // Marquage standard du couvercle (calibre + dessin de la munition) ; le client peut ajouter un texte.
 export const COUVERCLE_STANDARD = "Calibre + silhouette de munition";
 export const AUTRE = "Autre (préciser)";
 export const AUTRE_CALIBRE = "Autre calibre (préciser)";
+// Boîte sur mesure : le nombre de cartouches est écrit dans le calibre de la ligne (« Calibre 12 · 50 cartouches »),
+// ou ce texte quand il s'agit d'un autre objet (décrit dans Précisions). Aucun champ en plus : règles inchangées.
+export const estSurMesure = (id) => /mesure/.test(id || "");
+export const OBJET_LIGNE = "Autre objet (voir précisions)";
 // Familles de calibres : elles décident quelles boîtes proposent quels calibres.
 export const FAMILLES = { petit: "Armes de poing et .22", gros: "Carabine", chasse: "Fusil de chasse" };
 export const LIMITES = { nom: 60, telephone: 20, precisions: 500, couleur: 40, texteCouvercle: 30, quantite: 20, lignes: 10 };
@@ -91,8 +95,8 @@ export function photosDe(produit) {
 }
 
 // Teintes, pastilles et aperçu du couvercle : voir apercu.js (module sans dépendance).
-export { teinte, estPaillete, estBrillant, estClair, pastille, apercuCouvercle, formeDuProduit, etiquetteCalibre, definirTeintes } from "./apercu.js?v=20";
-import { definirTeintes, formeDuProduit as forme_ } from "./apercu.js?v=20";
+export { teinte, estPaillete, estBrillant, estClair, pastille, apercuCouvercle, formeDuProduit, etiquetteCalibre, definirTeintes } from "./apercu.js?v=21";
+import { definirTeintes, formeDuProduit as forme_ } from "./apercu.js?v=21";
 
 // Contenance d'une taille de boîte pour un calibre (texte, ex. « 50 » ou « 20 ou 25 »), ou "" si inconnue.
 export const TAILLES = [["mini", "Mini"], ["petite", "Petite"], ["normale", "Normale"], ["grande", "Grande"]];
