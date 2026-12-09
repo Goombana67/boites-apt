@@ -365,3 +365,69 @@ if __name__ == "__main__" and len(sys.argv) > 1 and sys.argv[1] == "diff6":
     a, b = v5(), v6()
     for cid in {**T, **FUSIL}:
         if a.get(cid) != b.get(cid): print(cid, "\n  avant :", a.get(cid), "\n  après :", b.get(cid))
+
+# --- Version 7 (09/12/2026, remarques de Florian ; remplace le classement par poids des v2 à v6) :
+# LA TAILLE SUIT LA COQUE LAYER51 (couvercle + fond), PAS LE POIDS. Florian : « la .45-70 36 cartouches est la même
+# taille que les autres boîtes normales » ; « tous les gros calibres 36, 40 cartouches, c'est boîte normale gros calibre ».
+# Coques relues sur MakerWorld le 09/12 (nom du fond) : P / P_15 = Pocket → Mini 5 € ; M = MINI → Petite 10 € ;
+# C = Compact → Petite 10 € (choix de Yoann, v7.9) ; S = standard → Normale (petit calibre 10 €, gros calibre et chasse 15 €) ;
+# DC = Double Compact (9 mm 108) → Normale petit calibre 10 € ; D = Double → Grande 20 à 30 € (prix selon le poids,
+# même coque = même prix, fusil selon la longueur : règles de la v6, inchangées).
+# Dans T, la clé de taille est déjà la coque Layer51, sauf les compactes (note « compacte ») et la double compacte.
+T["350-legend"]["petite"] = [(20, "", 147), (25, "", 150)]  # la MINI 350 Legend a aussi un insert de 20
+
+def taille_v7(t, note):
+    if note == "compacte": return "petite"
+    if note == "double compacte": return "normale"
+    return t
+
+def options_v7():
+    v6 = options_v6()
+    par = {}
+    for cid, tailles in T.items():
+        if cid in FUSIL: continue
+        for t, opts in tailles.items():
+            for n, note, g in opts:
+                f = taille_v7(t, note)
+                if f == "grande":
+                    p = [o for o in v6.get((cid, "grande"), []) if o[0] == n and o[1] == note]
+                    p = p[0][3] if p else prix(g)
+                elif f == "normale":
+                    p = 10 if cid in PETIT else 15
+                else:
+                    p = PRIX_PRODUIT[f]
+                par.setdefault((cid, f), []).append((n, note, g, p))
+    for (cid, f), opts in v6.items():  # fusil de chasse : comme la v6
+        if cid in FUSIL: par[(cid, f)] = opts
+    return par
+
+def v7():
+    par = options_v7()
+    out = {}
+    for cid in {**T, **FUSIL}:
+        cap, px = {}, {}
+        for f in ORDRE_T:
+            if (cid, f) not in par: continue
+            opts = par[(cid, f)]
+            if cid not in FUSIL: opts = sorted(opts, key=lambda o: (o[0], o[1]))
+            prixs = [o[3] for o in opts]
+            if f == "grande" or (f == "normale" and cid in PETIT):
+                defaut = max(set(prixs), key=lambda v: (prixs.count(v), -v))
+                px[f] = defaut
+            else:
+                defaut = PRIX_PRODUIT[f]
+                assert all(p == defaut for p in prixs), (cid, f, prixs)
+            parts = []
+            for n, note, g, p in opts:
+                dedans = [x for x in (note, f"{p} €" if p != defaut else "") if x]
+                parts.append(f"{n} ({', '.join(dedans)})" if dedans else str(n))
+            cap[f] = parts[0] if len(parts) == 1 else ", ".join(parts[:-1]) + " ou " + parts[-1]
+        out[cid] = {"capacites": cap, "prix": px}
+    return out
+
+if __name__ == "__main__" and len(sys.argv) > 1 and sys.argv[1] == "v7":
+    print(json.dumps(v7(), ensure_ascii=False))
+if __name__ == "__main__" and len(sys.argv) > 1 and sys.argv[1] == "diff7":
+    a, b = v6(), v7()
+    for cid in {**T, **FUSIL}:
+        if a.get(cid) != b.get(cid): print(cid, "\n  avant :", a.get(cid), "\n  après :", b.get(cid))

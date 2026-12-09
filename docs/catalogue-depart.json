@@ -21,7 +21,7 @@
   {
    "id": "petite",
    "nom": "Petite boîte",
-   "description": "Un peu plus grand que la Mini : boîtes compactes et petites boîtes de carabine.",
+   "description": "Un peu plus grand que la Mini : 25 cartouches de pistolet, 16 à 25 de carabine, et les boîtes compactes.",
    "prix": 10,
    "libellePrix": "10 €",
    "avecCalibre": true,
@@ -40,9 +40,9 @@
   {
    "id": "normale-petit",
    "nom": "Boîte normale – petit calibre",
-   "description": "Armes de poing et .22 : la boîte standard (50 cartouches de pistolet, 120 de .22) et les modèles plus volumineux.",
+   "description": "Armes de poing et .22 : la boîte standard (50 cartouches de pistolet, 105 à 120 de .22).",
    "prix": 10,
-   "libellePrix": "10 à 15 €",
+   "libellePrix": "10 €",
    "avecCalibre": true,
    "categoriesCalibre": [
     "petit"
@@ -57,7 +57,7 @@
   {
    "id": "normale-gros",
    "nom": "Boîte normale – gros calibre",
-   "description": "Carabine (.308, .223, 6,5…) et cartouches de chasse.",
+   "description": "La boîte standard de carabine (50 en .308, 36 à 40 en magnum, .45-70…) et 15 cartouches de chasse.",
    "prix": 15,
    "libellePrix": "15 €",
    "avecCalibre": true,
@@ -75,7 +75,7 @@
   {
    "id": "grande",
    "nom": "Grande boîte",
-   "description": "Les plus grosses boîtes : doubles de 100 cartouches et plus, et calibres longs.",
+   "description": "La boîte double : deux boîtes normales en une (100 en 9 mm ou .308, 72 en .45-70, 30 cartouches de chasse…).",
    "prix": null,
    "libellePrix": "20 à 30 €",
    "avecCalibre": true,
@@ -145,7 +145,7 @@
    "actif": true,
    "ordre": 20,
    "capacites": {
-    "mini": "25"
+    "petite": "25"
    },
    "prix": {}
   },
@@ -156,7 +156,7 @@
    "actif": true,
    "ordre": 30,
    "capacites": {
-    "mini": "25"
+    "petite": "25"
    },
    "prix": {}
   },
@@ -167,8 +167,8 @@
    "actif": true,
    "ordre": 40,
    "capacites": {
-    "mini": "18 ou 25",
-    "petite": "50 (compacte)",
+    "mini": "18",
+    "petite": "25 ou 50 (compacte)",
     "normale": "50",
     "grande": "150"
    },
@@ -184,9 +184,9 @@
    "actif": true,
    "ordre": 50,
    "capacites": {
-    "mini": "10, 15, 18 ou 25",
-    "petite": "50 (compacte)",
-    "normale": "50, 60, 72 ou 108 (double compacte, 15 €)",
+    "mini": "10, 15 ou 18",
+    "petite": "25 ou 50 (compacte)",
+    "normale": "50, 60, 72 ou 108 (double compacte)",
     "grande": "100 ou 150"
    },
    "prix": {
@@ -247,7 +247,7 @@
     "grande": "100"
    },
    "prix": {
-    "normale": 15,
+    "normale": 10,
     "grande": 25
    }
   },
@@ -258,8 +258,7 @@
    "actif": true,
    "ordre": 100,
    "capacites": {
-    "mini": "25",
-    "petite": "40 (compacte)",
+    "petite": "25 ou 40 (compacte)",
     "normale": "50",
     "grande": "100"
    },
@@ -275,7 +274,7 @@
    "actif": true,
    "ordre": 110,
    "capacites": {
-    "mini": "25",
+    "petite": "25",
     "normale": "50",
     "grande": "100"
    },
@@ -304,7 +303,7 @@
    "actif": true,
    "ordre": 130,
    "capacites": {
-    "mini": "25",
+    "petite": "25",
     "normale": "50",
     "grande": "100"
    },
@@ -336,7 +335,7 @@
     "normale": "50"
    },
    "prix": {
-    "normale": 15
+    "normale": 10
    }
   },
   {
@@ -346,8 +345,8 @@
    "actif": true,
    "ordre": 160,
    "capacites": {
-    "mini": "25, 32, 36 ou 49",
-    "petite": "50 (compacte), 60 (compacte) ou 78 (compacte)",
+    "mini": "32",
+    "petite": "25, 36, 49, 50 (compacte), 60 (compacte) ou 78 (compacte)",
     "normale": "105, 112 ou 120",
     "grande": "300"
    },
@@ -366,7 +365,7 @@
     "normale": "120"
    },
    "prix": {
-    "normale": 15
+    "normale": 10
    }
   },
   {
@@ -379,7 +378,7 @@
     "normale": "120"
    },
    "prix": {
-    "normale": 15
+    "normale": 10
    }
   },
   {
@@ -389,7 +388,7 @@
    "actif": true,
    "ordre": 190,
    "capacites": {
-    "petite": "105"
+    "normale": "105"
    },
    "prix": {}
   },
@@ -412,7 +411,8 @@
    "actif": true,
    "ordre": 210,
    "capacites": {
-    "petite": "10, 15, 25 ou 36",
+    "mini": "10 ou 15",
+    "petite": "25 ou 36",
     "normale": "50 ou 60",
     "grande": "100 ou 152"
    },
@@ -464,7 +464,7 @@
    "actif": true,
    "ordre": 250,
    "capacites": {
-    "petite": "10",
+    "mini": "10",
     "normale": "50",
     "grande": "100"
    },
@@ -505,11 +505,9 @@
    "actif": true,
    "ordre": 280,
    "capacites": {
-    "grande": "50"
+    "normale": "50"
    },
-   "prix": {
-    "grande": 20
-   }
+   "prix": {}
   },
   {
    "id": "6-5-grendel",
@@ -582,11 +580,9 @@
    "actif": true,
    "ordre": 340,
    "capacites": {
-    "grande": "50"
+    "normale": "50"
    },
-   "prix": {
-    "grande": 20
-   }
+   "prix": {}
   },
   {
    "id": "7-mm-prc",
@@ -595,12 +591,10 @@
    "actif": true,
    "ordre": 350,
    "capacites": {
-    "normale": "16",
-    "grande": "36"
+    "petite": "16",
+    "normale": "36"
    },
-   "prix": {
-    "grande": 20
-   }
+   "prix": {}
   },
   {
    "id": "7-mm-rem-mag",
@@ -609,11 +603,9 @@
    "actif": true,
    "ordre": 360,
    "capacites": {
-    "grande": "40"
+    "normale": "40"
    },
-   "prix": {
-    "grande": 20
-   }
+   "prix": {}
   },
   {
    "id": "7-mm-rum",
@@ -622,11 +614,9 @@
    "actif": true,
    "ordre": 370,
    "capacites": {
-    "grande": "36"
+    "normale": "36"
    },
-   "prix": {
-    "grande": 20
-   }
+   "prix": {}
   },
   {
    "id": "7-62x39",
@@ -649,7 +639,8 @@
    "actif": true,
    "ordre": 390,
    "capacites": {
-    "petite": "10, 15 ou 25",
+    "mini": "10 ou 15",
+    "petite": "25",
     "normale": "50",
     "grande": "100"
    },
@@ -664,7 +655,8 @@
    "actif": true,
    "ordre": 400,
    "capacites": {
-    "petite": "10, 20 ou 25",
+    "mini": "10",
+    "petite": "20 ou 25",
     "normale": "50"
    },
    "prix": {}
@@ -676,7 +668,8 @@
    "actif": true,
    "ordre": 410,
    "capacites": {
-    "petite": "10, 20 ou 25",
+    "mini": "10",
+    "petite": "20 ou 25",
     "normale": "50",
     "grande": "100"
    },
@@ -691,12 +684,13 @@
    "actif": true,
    "ordre": 420,
    "capacites": {
-    "petite": "10",
-    "normale": "20",
-    "grande": "50 ou 100 (30 €)"
+    "mini": "10",
+    "petite": "20",
+    "normale": "50",
+    "grande": "100"
    },
    "prix": {
-    "grande": 20
+    "grande": 30
    }
   },
   {
@@ -706,12 +700,13 @@
    "actif": true,
    "ordre": 430,
    "capacites": {
-    "petite": "8",
-    "normale": "16",
-    "grande": "40 ou 80 (30 €)"
+    "mini": "8",
+    "petite": "16",
+    "normale": "40",
+    "grande": "80"
    },
    "prix": {
-    "grande": 20
+    "grande": 30
    }
   },
   {
@@ -721,12 +716,10 @@
    "actif": true,
    "ordre": 440,
    "capacites": {
-    "normale": "16",
-    "grande": "36"
+    "petite": "16",
+    "normale": "36"
    },
-   "prix": {
-    "grande": 20
-   }
+   "prix": {}
   },
   {
    "id": "300-rum",
@@ -735,11 +728,9 @@
    "actif": true,
    "ordre": 450,
    "capacites": {
-    "grande": "36"
+    "normale": "36"
    },
-   "prix": {
-    "grande": 20
-   }
+   "prix": {}
   },
   {
    "id": "7-62x54r",
@@ -760,11 +751,9 @@
    "actif": true,
    "ordre": 470,
    "capacites": {
-    "grande": "50"
+    "normale": "50"
    },
-   "prix": {
-    "grande": 20
-   }
+   "prix": {}
   },
   {
    "id": "338-arc",
@@ -795,11 +784,9 @@
    "actif": true,
    "ordre": 500,
    "capacites": {
-    "grande": "40"
+    "normale": "40"
    },
-   "prix": {
-    "grande": 20
-   }
+   "prix": {}
   },
   {
    "id": "35-whelen",
@@ -808,11 +795,9 @@
    "actif": true,
    "ordre": 510,
    "capacites": {
-    "grande": "50"
+    "normale": "50"
    },
-   "prix": {
-    "grande": 20
-   }
+   "prix": {}
   },
   {
    "id": "350-legend",
@@ -821,7 +806,8 @@
    "actif": true,
    "ordre": 520,
    "capacites": {
-    "petite": "10, 15 ou 25",
+    "mini": "10 ou 15",
+    "petite": "20 ou 25",
     "normale": "50"
    },
    "prix": {}
@@ -833,10 +819,11 @@
    "actif": true,
    "ordre": 530,
    "capacites": {
-    "grande": "36 ou 72 (30 €)"
+    "normale": "36",
+    "grande": "72"
    },
    "prix": {
-    "grande": 20
+    "grande": 30
    }
   },
   {
@@ -858,8 +845,8 @@
    "actif": true,
    "ordre": 550,
    "capacites": {
-    "normale": "15",
-    "grande": "30"
+    "normale": "15 (70 mm), 15 (Magnum 76 mm) ou 15 (Super Magnum 89 mm)",
+    "grande": "30 (70 mm), 30 (Magnum 76 mm, 25 €) ou 30 (Super Magnum 89 mm, 30 €)"
    },
    "prix": {
     "grande": 20
@@ -872,8 +859,8 @@
    "actif": true,
    "ordre": 560,
    "capacites": {
-    "normale": "15",
-    "grande": "30"
+    "normale": "15 (70 mm), 15 (Magnum 76 mm) ou 15 (Super Magnum 89 mm)",
+    "grande": "30 (70 mm), 30 (Magnum 76 mm, 25 €) ou 30 (Super Magnum 89 mm, 30 €)"
    },
    "prix": {
     "grande": 20
@@ -886,8 +873,8 @@
    "actif": true,
    "ordre": 570,
    "capacites": {
-    "normale": "15",
-    "grande": "30"
+    "normale": "15 (70 mm), 15 (Magnum 76 mm) ou 15 (Super Magnum 89 mm)",
+    "grande": "30 (70 mm), 30 (Magnum 76 mm, 25 €) ou 30 (Super Magnum 89 mm, 30 €)"
    },
    "prix": {
     "grande": 20
@@ -900,7 +887,7 @@
    "actif": true,
    "ordre": 580,
    "capacites": {
-    "normale": "28"
+    "normale": "28 (70 mm) ou 28 (Magnum 76 mm)"
    },
    "prix": {}
   },
@@ -911,8 +898,8 @@
    "actif": true,
    "ordre": 590,
    "capacites": {
-    "normale": "36",
-    "grande": "72"
+    "normale": "36 (63 mm) ou 36 (Magnum 76 mm)",
+    "grande": "72 (63 mm) ou 72 (Magnum 76 mm, 30 €)"
    },
    "prix": {
     "grande": 25

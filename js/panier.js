@@ -4,7 +4,7 @@ import {
   esc, euros, AUTRE, AUTRE_CALIBRE, COUVERCLE_STANDARD, FAMILLES, LIMITES,
   calibresPour, famillesDe, totalLignes, libelleTotal, pastille, apercuCouvercle, formeDuProduit, contenance, TAILLES,
   estSurMesure, OBJET_LIGNE, groupesCalibres, calibresEnVente, estBoite, optionsContenance, nombresContenance, calibreSeul, choixDeLigne, prixBoite,
-} from "./commun.js?v=33";
+} from "./commun.js?v=34";
 
 const OBJET = "__objet";
 const NB_MESURE_MAX = 500;
