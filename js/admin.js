@@ -6,13 +6,13 @@ import {
 import {
   app, db, collection, doc, getDoc, setDoc, updateDoc, deleteDoc, onSnapshot, query, orderBy, serverTimestamp,
   runTransaction, writeBatch, increment,
-} from "./firebase.js?v=17";
+} from "./firebase.js?v=18";
 import {
   esc, euros, fmtTel, normTel, genNumero, totalLignes, dateFr, chargerCatalogue, visuelProduit,
   famillesDe, photosDe, pastille, reduireImage, vitrineParDefaut, VITRINE_MAX, apercuCouvercle, formeDuProduit, contenance, TAILLES, STATUTS, PARAMETRES_DEFAUT, LIMITES, FAMILLES,
-} from "./commun.js?v=17";
-import { creerConfigurateur, rendrePanier, lignesPourEnvoi, descLigne, pastillesLigne } from "./panier.js?v=17";
-import { ETAPES, etapeDe, libelleEtape, suiviPublic, lienSuivi, MODELES_DEFAUT, remplirModele } from "./suivi.js?v=17";
+} from "./commun.js?v=18";
+import { creerConfigurateur, rendrePanier, lignesPourEnvoi, descLigne, pastillesLigne } from "./panier.js?v=18";
+import { ETAPES, etapeDe, libelleEtape, suiviPublic, lienSuivi, MODELES_DEFAUT, remplirModele } from "./suivi.js?v=18";
 
 const $ = (id) => document.getElementById(id);
 const auth = getAuth(app);
@@ -945,7 +945,10 @@ function choisirPourProduit(id) {
         // Mêmes réglages qu'un ajout direct : 800 px, 150 Ko max.
         const photo = await photoDeLaBanque(pid, 800, 150);
         const q = produit();
-        await updateDoc(doc(db, "produits", id), { photos: [...photosDe(q), photo].slice(0, 5), photosSources: [...sourcesDe(q), pid].slice(0, 5), photo: "" });
+        const maj = { photos: [...photosDe(q), photo].slice(0, 5), photosSources: [...sourcesDe(q), pid].slice(0, 5), photo: "" };
+        await updateDoc(doc(db, "produits", id), maj);
+        // Le catalogue se recharge en différé : on l'avance tout de suite pour que la fenêtre affiche le bon compte.
+        Object.assign(q, maj);
       }, "Photo ajoutée au produit");
     },
   });
