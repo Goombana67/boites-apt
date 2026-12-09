@@ -1,14 +1,13 @@
-# Contrôle du barème v3 contre le site en ligne (liste « calibre|format|nombre[c]|prix » séparée par « ; »).
+# Contrôle du barème v4 contre le site en ligne (liste « calibre|format|nombre[c]|prix » séparée par « ; »).
 import sys; import os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import importlib; bareme = importlib.import_module('bareme-prix')
 live = sys.stdin.read().strip().strip('"').split(";")
 L = {}
 for x in live:
     c, f, n, p = x.split("|"); L[(c, f, n)] = int(p.replace("€", "").strip())
 E = {}
-for c, ts in bareme.T.items():
-    for t, opts in ts.items():
-        for n, note, g in opts:
-            p = bareme.prix(g); E[(c, bareme.format_v3(c, t, note, p), f"{n}{'c' if 'compacte' in note else ''}")] = p
+for (c, f), opts in bareme.options_v4().items():
+    for n, note, g, p in opts:
+        E[(c, f, f"{n}{'c' if 'compacte' in note else ''}")] = p
 print("1) en ligne :", len(L), "| attendu :", len(E), "| absents :", sorted(set(E) - set(L)), "| en trop :", sorted(set(L) - set(E)))
 print("   prix différents :", [(k, L[k], E[k]) for k in E if k in L and L[k] != E[k]])
 fmt = lambda c, f: (f + ("-petit" if c in bareme.PETIT else "-gros")) if f == "normale" else f

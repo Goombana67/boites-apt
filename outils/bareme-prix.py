@@ -189,3 +189,60 @@ def v3():
 
 if __name__ == "__main__" and len(sys.argv) > 1 and sys.argv[1] == "v3":
     print(json.dumps(v3(), ensure_ascii=False))
+
+# --- Version 4 (09/12/2026, demande de Yoann) : comme la v3, plus « le plus gros nombre de cartouches paie 5 € de plus ».
+# Dans une même taille d'un calibre, quand plusieurs nombres de cartouches sont au même prix (le prix de base de la taille),
+# le plus gros de ces nombres prend 5 € de plus, sans dépasser le haut de la fourchette de la taille (30 € au plus).
+# Fourchettes : Mini 5 ; Petite 10 ; Normale gros calibre 15 (prix fixes, donc jamais touchés) ;
+# Normale petit calibre 10 à 15 ; Grande 20 à 30. Les nombres déjà plus chers (ex. 9 mm 108 double compacte) ne bougent pas.
+PLAFOND = {"mini": 5, "petite": 10, "normale-petit": 15, "normale-gros": 15, "grande": 30}
+
+def plafond(cid, f):
+    return PLAFOND[(f + ("-petit" if cid in PETIT else "-gros")) if f == "normale" else f]
+
+def options_v4():
+    """{(calibre, format): [(nombre, note, poids, prix)]} après la règle du plus gros nombre."""
+    par = {}
+    for cid, tailles in T.items():
+        for t, opts in tailles.items():
+            for n, note, g in opts:
+                p = prix(g)
+                par.setdefault((cid, format_v3(cid, t, note, p)), []).append([n, note, g, p])
+    for (cid, f), opts in par.items():
+        base = min(o[3] for o in opts)
+        meme = [o for o in opts if o[3] == base]
+        if len({o[0] for o in meme}) >= 2:
+            gros = max(meme, key=lambda o: o[0])
+            if base + 5 <= min(plafond(cid, f), 30):
+                gros[3] = base + 5
+    return {k: [tuple(o) for o in v] for k, v in par.items()}
+
+def v4():
+    par = options_v4()
+    out = {}
+    for cid in T:
+        cap, px = {}, {}
+        for f in ORDRE_T:
+            if (cid, f) not in par: continue
+            opts = sorted(par[(cid, f)], key=lambda o: (o[0], o[1]))
+            prixs = [o[3] for o in opts]
+            if f == "grande" or (f == "normale" and cid in PETIT):
+                defaut = max(set(prixs), key=lambda v: (prixs.count(v), -v))
+                px[f] = defaut
+            else:
+                defaut = PRIX_PRODUIT[f]
+                assert all(p == defaut for p in prixs), (cid, f, prixs)
+            parts = []
+            for n, note, g, p in opts:
+                dedans = [x for x in (note, f"{p} €" if p != defaut else "") if x]
+                parts.append(f"{n} ({', '.join(dedans)})" if dedans else str(n))
+            cap[f] = parts[0] if len(parts) == 1 else ", ".join(parts[:-1]) + " ou " + parts[-1]
+        out[cid] = {"capacites": cap, "prix": px}
+    return out
+
+if __name__ == "__main__" and len(sys.argv) > 1 and sys.argv[1] == "v4":
+    print(json.dumps(v4(), ensure_ascii=False))
+if __name__ == "__main__" and len(sys.argv) > 1 and sys.argv[1] == "diff":
+    a, b = v3(), v4()
+    for cid in T:
+        if a[cid] != b[cid]: print(cid, "\n  avant :", a[cid], "\n  après :", b[cid])
