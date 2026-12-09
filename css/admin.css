@@ -164,3 +164,74 @@ body.admin { padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
 .capacites { grid-column: 2 / -1; display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 8px; }
 .capacites label { display: grid; gap: 2px; font-size: .72rem; color: var(--gris); font-weight: 600; }
 .capacites input { min-height: 34px; padding: 2px 6px; font-size: .88rem; }
+
+/* ---------- Atelier : qui imprime quoi ---------- */
+.avatar { --c: #8e9194; display: inline-grid; place-items: center; width: 34px; height: 34px; flex: none; border-radius: 50%; background: var(--c); color: #fff; font: 800 1.15rem/1 var(--pochoir); }
+.avatar.vide { background: var(--blanc); color: var(--gris); border: 2px dashed var(--gris); }
+.atelier { display: flex; gap: 8px; overflow-x: auto; padding: 4px 2px 10px; margin: 6px -12px 0; padding-left: 12px; padding-right: 12px; scrollbar-width: none; }
+.atelier::-webkit-scrollbar { display: none; }
+.carte-imprimeur { --c: #8e9194; flex: 0 0 auto; min-width: 136px; display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto auto; column-gap: 8px; align-items: center; text-align: left; padding: 10px 12px; border-radius: var(--rayon); border: 1.5px solid var(--trait); background: var(--blanc); cursor: pointer; box-shadow: inset 0 -4px 0 var(--c); }
+.carte-imprimeur .avatar { grid-row: span 2; }
+.ci-nom { font-weight: 700; }
+.ci-stats { font-size: .78rem; color: var(--gris); white-space: nowrap; }
+.ci-stats b { color: var(--encre); }
+.carte-imprimeur.libre { opacity: .75; }
+.carte-imprimeur.sans { box-shadow: none; border-style: dashed; }
+.carte-imprimeur.sans.alerte { border: 1.5px solid var(--signal); background: #fff4ec; }
+.carte-imprimeur.on { border-color: var(--c); outline: 2px solid var(--c); outline-offset: -1px; }
+.carte-imprimeur.sans.on { --c: var(--encre); }
+
+.vues-imp { display: flex; gap: 0; margin: 4px 0 12px; border: 1.5px solid var(--encre); border-radius: 999px; overflow: hidden; }
+.vues-imp button { flex: 1; min-height: 40px; border: 0; background: var(--blanc); font-weight: 700; font-size: .86rem; cursor: pointer; padding: 4px 6px; color: var(--encre); }
+.vues-imp button + button { border-left: 1.5px solid var(--encre); }
+.vues-imp button.on { background: var(--encre); color: #fff; }
+
+.groupe-imprimeur { --c: #8e9194; margin-bottom: 18px; }
+.groupe-imprimeur > h3 { display: flex; align-items: center; gap: 10px; font-size: 1.25rem; margin: 6px 0 4px; padding-bottom: 8px; border-bottom: 3px solid var(--c); }
+.groupe-imprimeur > h3 span:last-child { margin-left: auto; font-size: .85rem; color: var(--gris); font-weight: 600; }
+.sous-groupe { display: flex; align-items: center; gap: 8px; font-size: .95rem; margin: 14px 0 6px; text-transform: none; }
+.sous-groupe::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--gris); }
+.sous-groupe.en-cours::before { background: var(--signal); box-shadow: 0 0 0 4px rgba(242,107,29,.2); }
+.sous-groupe span { color: var(--gris); font-weight: 600; font-size: .82rem; }
+.bobine { display: flex; align-items: center; gap: 6px; margin: 10px 0 4px; font-size: .82rem; font-weight: 700; color: var(--gris); }
+
+.fiche-imp { display: grid; grid-template-columns: 84px 1fr; gap: 4px 12px; background: var(--blanc); border: 1px solid var(--trait); border-left: 5px solid #b9b39c; border-radius: var(--rayon); padding: 10px; margin-bottom: 8px; }
+.fiche-imp.etat-en-cours { border-left-color: var(--signal); background: linear-gradient(90deg, #fff6ef, var(--blanc) 40%); }
+.fiche-apercu { display: grid; place-items: center; align-self: start; }
+.fiche-apercu svg { width: 84px; height: auto; max-height: 120px; }
+.sans-apercu { display: grid; place-items: center; width: 84px; height: 70px; border-radius: 10px; background: var(--sable-clair); font-size: .72rem; text-align: center; color: var(--gris); padding: 4px; }
+.fiche-corps { display: grid; gap: 4px; min-width: 0; }
+.fiche-titre { display: flex; align-items: flex-start; gap: 8px; justify-content: space-between; }
+.fiche-titre strong { font-size: 1.02rem; line-height: 1.2; }
+.statut-puce { flex: none; font-size: .72rem; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: var(--beton); color: var(--gris); }
+.etat-en-cours .statut-puce { background: var(--signal); color: var(--encre); }
+.fiche-calibre { margin: 0; font: 800 1.3rem/1.1 var(--pochoir); color: var(--caisse); }
+.fiche-calibre span { font: 600 .8rem var(--texte); color: var(--gris); }
+.fiche-teintes { display: grid; gap: 3px; }
+.teinte-ligne { display: flex; align-items: center; gap: 7px; font-size: .86rem; }
+.teinte-ligne b { font-weight: 600; color: var(--gris); }
+.teinte-ligne i { display: block; font-style: normal; font-size: .74rem; color: var(--gris); }
+.fiche-texte { margin: 0; font-size: .86rem; font-weight: 600; }
+.fiche-ref { margin: 2px 0 0; font-size: .8rem; color: var(--gris); }
+.fiche-actions { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 6px; padding-top: 8px; border-top: 1px dashed var(--trait); }
+.fiche-actions .btn.action, .fiche-actions .btn.ok { flex: 1 1 160px; min-height: 46px; }
+.fiche-actions .choix-imprimeur { width: auto; min-height: 38px; padding: 4px 30px 4px 10px; font-size: .86rem; background-position: right 8px center; }
+.fiche-actions .photo-btn { margin-left: 0; }
+.btn.ok { background: var(--ok); border-color: var(--ok); color: #fff; }
+.vide-atelier { display: grid; justify-items: center; gap: 10px; text-align: center; padding: 28px 16px; background: var(--blanc); border: 1.5px dashed var(--trait); border-radius: var(--rayon); color: var(--gris); }
+.vide-atelier p { margin: 0; font-weight: 600; }
+
+/* Commandes : un jeton par ligne (initiale de l'imprimeur, état) */
+.jetons { display: flex; flex-wrap: wrap; gap: 4px; }
+.jeton { --c: #8e9194; display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; font: 800 .8rem/1 var(--pochoir); border: 2px solid var(--c); color: var(--c); background: var(--blanc); }
+.jeton.en-cours { background: var(--c); color: #fff; box-shadow: 0 0 0 2px #fde3d2; }
+.jeton.fait { background: #e3f0e3; border-color: var(--ok); color: var(--ok); font-family: var(--texte); }
+.jeton.personne { border-style: dashed; color: var(--gris); }
+
+/* Tuile « mes impressions » */
+.tuile.moi { --c: var(--caisse); display: flex; align-items: center; gap: 12px; border: 0; background: var(--c); color: #fff; padding: 12px 14px; }
+.tuile.moi .avatar { background: #fff; color: var(--c); width: 40px; height: 40px; font-size: 1.4rem; }
+.tm-texte { display: grid; gap: 2px; flex: 1; }
+.tuile.moi strong { font: 700 1.05rem/1.2 var(--texte); color: #fff; }
+.tuile.moi .tm-texte span { color: rgba(255,255,255,.85); font-size: .85rem; }
+.tuile.moi .fleche { font-size: 2rem; line-height: 1; color: rgba(255,255,255,.8); }

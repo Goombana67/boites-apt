@@ -208,3 +208,13 @@ input:focus, select:focus, textarea:focus { border-color: var(--caisse); outline
 .dialogue-taille td strong { color: var(--caisse); }
 .dialogue-taille .actions { display: grid; grid-template-columns: 1fr; gap: 8px; }
 @media (min-width: 420px) { .dialogue-taille .actions { grid-template-columns: 1fr 1fr; } }
+
+/* En-tête : déroulé et vitrine */
+.deroule { list-style: none; counter-reset: etape; margin: 14px 0 0; padding: 0; display: grid; gap: 6px; }
+.deroule li { counter-increment: etape; display: flex; align-items: baseline; gap: 10px; color: #dfe7d8; font-size: .95rem; }
+.deroule li::before { content: counter(etape); flex: none; display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--sable); color: var(--caisse); font: 800 1rem/1 var(--pochoir); transform: translateY(2px); }
+.deroule b { color: #fff; }
+.vitrine { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; max-width: 640px; margin: 16px auto 0; padding: 0 18px; }
+.vitrine::-webkit-scrollbar { display: none; }
+.vitrine img { flex: 0 0 104px; width: 104px; height: 104px; object-fit: cover; border-radius: 12px; border: 2px solid rgba(255,255,255,.18); }
+.taille-contenance { display: inline-block; justify-self: start; margin-top: 3px; padding: 1px 8px; border-radius: 999px; background: var(--sable-clair); color: var(--caisse); font-size: .76rem; font-weight: 700; }

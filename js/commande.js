@@ -1,7 +1,7 @@
 // Page de commande publique.
 import { db, doc, setDoc, serverTimestamp } from "./firebase.js";
 import { ntfy } from "./config.js";
-import { esc, chargerCatalogue, visuelProduit, photosDe, normTel, genNumero, totalLignes, libelleTotal, LIMITES } from "./commun.js";
+import { esc, chargerCatalogue, visuelProduit, photosDe, normTel, genNumero, totalLignes, libelleTotal, LIMITES, calibresPour, contenance } from "./commun.js";
 import { creerConfigurateur, rendrePanier, lignesPourEnvoi, descLigne, pastillesLigne } from "./panier.js";
 
 const $ = (id) => document.getElementById(id);
@@ -27,12 +27,23 @@ async function demarrer() {
   $("ouvert").hidden = false;
 
   const actifs = catalogue.produits.filter((x) => x.actif !== false);
+  // Vitrine : les photos de boîtes déjà imprimées, en tête de page.
+  const vitrine = actifs.flatMap((x) => photosDe(x).map((u) => [u, x.nom])).slice(0, 8);
+  $("vitrine").innerHTML = vitrine.map(([u, n]) => `<img src="${esc(u)}" alt="${esc(n)}" loading="lazy">`).join("");
+  $("vitrine").hidden = !vitrine.length;
+  // Contenance de chaque taille, tous calibres confondus (ex. « 10 à 32 cartouches selon le calibre »).
+  const fourchette = (x) => {
+    const n = calibresPour(x, catalogue.calibres).flatMap((c) => (contenance(c, x.id).match(/\d+/g) || []).map(Number));
+    if (!n.length) return "";
+    const a = Math.min(...n), b = Math.max(...n);
+    return a === b ? `${a} cartouches` : `${a} à ${b} cartouches selon le calibre`;
+  };
   $("catalogue").innerHTML = actifs.map((x) => {
     const photos = photosDe(x);
     return `<li class="taille" data-produit="${esc(x.id)}">
       <button type="button" class="taille-tete" aria-expanded="false" aria-controls="corps-${esc(x.id)}">
         <span class="taille-vignette">${visuelProduit({ ...x, photos: photos.slice(0, 1) })}</span>
-        <span class="taille-texte"><span class="taille-nom">${esc(x.nom)}</span>${x.description ? `<span class="taille-desc">${esc(x.description)}</span>` : ""}</span>
+        <span class="taille-texte"><span class="taille-nom">${esc(x.nom)}</span>${x.description ? `<span class="taille-desc">${esc(x.description)}</span>` : ""}${fourchette(x) ? `<span class="taille-contenance">${esc(fourchette(x))}</span>` : ""}</span>
         <span class="taille-prix">${esc(x.libellePrix || "")}</span>
       </button>
       <div class="taille-corps" id="corps-${esc(x.id)}" hidden>

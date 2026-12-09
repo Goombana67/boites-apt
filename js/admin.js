@@ -9,7 +9,7 @@ import {
 } from "./firebase.js";
 import {
   esc, euros, fmtTel, normTel, genNumero, totalLignes, libelleTotal, dateFr, chargerCatalogue, visuelProduit,
-  famillesDe, photosDe, pastille, reduireImage, apercuCouvercle, formeDuProduit, TAILLES, STATUTS, PARAMETRES_DEFAUT, LIMITES, FAMILLES,
+  famillesDe, photosDe, pastille, reduireImage, apercuCouvercle, formeDuProduit, contenance, TAILLES, STATUTS, PARAMETRES_DEFAUT, LIMITES, FAMILLES,
 } from "./commun.js";
 import { creerConfigurateur, rendrePanier, lignesPourEnvoi, descLigne, pastillesLigne } from "./panier.js";
 
@@ -25,7 +25,7 @@ let catalogue = { produits: [], calibres: [], parametres: { ...PARAMETRES_DEFAUT
 let desabonnements = [];
 let utilisateur = null;
 const ouvertes = new Set(); // commandes dépliées, conservées entre deux mises à jour
-const filtres = { vue: "actives", imprimeur: "", imprimerQui: "" };
+const filtres = { vue: "actives", imprimeur: "", imprimerVue: "moi", imprimerQui: "" };
 
 /* ---------- Utilitaires d'interface ---------- */
 let minuteurToast;
@@ -79,7 +79,7 @@ onAuthStateChanged(auth, async (user) => {
   $("espace").hidden = true;
   $("onglets").hidden = true;
   $("deconnexion").hidden = !user;
-  $("compte").textContent = user ? (user.displayName || user.email) : "";
+  $("compte").textContent = user ? `Salut ${(user.displayName || user.email).split(" ")[0]}` : "";
   if (!user) { $("ecran-connexion").hidden = false; return; }
   let autorise = false;
   try { autorise = user.emailVerified && (await getDoc(doc(db, "admins", user.email.toLowerCase()))).exists(); }
@@ -168,19 +168,26 @@ function rendreTableauBord() {
   const montant = aEncaisser.reduce((s, c) => s + (c.totalConnu || 0), 0);
   const aLivrer = act.filter((c) => !c.livree).length;
   const nonAttribuees = act.reduce((s, c) => s + (c.lignes || []).filter((l) => !l.imprimeur && l.statut !== "Fait").length, 0);
+  const moiMeme = moi();
+  const miennes = lignesActives().filter((x) => x.l.imprimeur === moiMeme);
+  const mesEnCours = miennes.filter((x) => x.l.statut === "En cours").length;
+  const tuileMoi = moiMeme ? `<button type="button" class="tuile large moi" data-aller="imprimer" style="--c:${couleurImprimeur(moiMeme)}">
+      ${avatar(moiMeme)}<span class="tm-texte"><strong>${miennes.length ? `${pluriel(miennes.length, "impression")} pour toi` : "Rien à imprimer pour toi"}</strong>
+      <span>${miennes.length ? `${mesEnCours} en cours · ${miennes.length - mesEnCours} à faire` : "Regarde s'il y a des impressions sans imprimeur"}</span></span><span class="fleche" aria-hidden="true">›</span></button>` : "";
   const tuiles = [
     ["nouvelles", "Nouvelles", nouvelles, nouvelles > 0],
     ["a-livrer", "À livrer", aLivrer, false],
     ["a-encaisser", "À encaisser", aEncaisser.length ? libelleTotal(montant, aEncaisser.some((c) => c.aConfirmer)) : "0 €", false],
     ["non-attribuees", "Lignes sans imprimeur", nonAttribuees, nonAttribuees > 0],
   ];
-  $("tableau-bord").innerHTML = tuiles.map(([vue, lib, val, alerte]) =>
+  $("tableau-bord").innerHTML = tuileMoi + tuiles.map(([vue, lib, val, alerte]) =>
     `<button type="button" class="tuile ${alerte ? "alerte" : ""} ${filtres.vue === vue ? "on" : ""}" data-vue="${vue}"><strong>${esc(val)}</strong><span>${lib}</span></button>`).join("");
   const n = $("compte-nouvelles");
   n.textContent = nouvelles;
   n.hidden = !nouvelles;
 }
 $("tableau-bord").addEventListener("click", (e) => {
+  if (e.target.closest("[data-aller]")) { filtres.imprimerVue = moi() ? "moi" : "tout"; rendreAImprimer(); return montrerOnglet("imprimer"); }
   const b = e.target.closest("[data-vue]");
   if (!b) return;
   filtres.vue = filtres.vue === b.dataset.vue ? "actives" : b.dataset.vue;
@@ -247,15 +254,16 @@ function htmlCommande(c) {
   const nouvelle = estNouvelle(c);
   const lignes = c.lignes || [];
   const faites = lignes.filter((l) => l.statut === "Fait").length;
-  const pieces = lignes.reduce((s, l) => s + (l.quantite || 0), 0);
+  const nbPieces = lignes.reduce((s, l) => s + (l.quantite || 0), 0);
   return `<details class="commande ${c.archivee ? "archivee" : ""} ${nouvelle ? "nouvelle" : ""}" data-id="${esc(c.id)}" ${ouvertes.has(c.id) ? "open" : ""}>
     <summary>
       <span class="num">${esc(c.numero || c.id)}</span>
       <span class="resume">
         <span class="client-nom">${esc(c.client?.nom)}</span>
+        <span class="jetons" aria-label="Lignes : imprimeur et état">${lignes.map((l) => `<span class="jeton ${l.statut === "Fait" ? "fait" : l.statut === "En cours" ? "en-cours" : "a-faire"} ${l.imprimeur ? "" : "personne"}" style="--c:${couleurImprimeur(l.imprimeur)}" title="${esc(`${l.quantite} × ${l.produit} ${l.calibre} : ${l.imprimeur || "sans imprimeur"}, ${l.statut}`)}">${l.statut === "Fait" ? "✓" : esc((l.imprimeur || "?").slice(0, 1).toUpperCase())}</span>`).join("")}</span>
         <span class="etats">
           ${nouvelle ? `<i class="etat neuf">Nouvelle</i>` : ""}
-          <i class="etat">${faites}/${lignes.length} faites · ${pieces} pièce${pieces > 1 ? "s" : ""}</i>
+          <i class="etat">${faites}/${lignes.length} faites · ${nbPieces} pièce${nbPieces > 1 ? "s" : ""}</i>
           <i class="etat ${c.livree ? "ok" : ""}">${c.livree ? "Livrée" : "Pas livrée"}</i>
           <i class="etat ${c.payee ? "ok" : ""}">${c.payee ? "Payée" : "Pas payée"}</i>
         </span>
@@ -317,6 +325,8 @@ function gererClicCommandes(e) {
   const li = e.target.closest("[data-ligne]");
   const seg = e.target.closest("[data-statut]");
   if (li && seg) return modifierLigne(li.dataset.cmd, Number(li.dataset.ligne), { statut: seg.dataset.statut });
+  const prendre = e.target.closest("[data-prendre]");
+  if (li && prendre) return modifierLigne(li.dataset.cmd, Number(li.dataset.ligne), { imprimeur: prendre.dataset.prendre });
   const art = e.target.closest("details.commande");
   if (!art) return;
   const id = art.dataset.id;
@@ -359,32 +369,143 @@ function majLienFichiers() {
   a.hidden = !prive.lienFichiers3D;
   if (prive.lienFichiers3D) a.href = prive.lienFichiers3D;
 }
+// Qui suis-je parmi les imprimeurs ? (prénom du compte Google connecté)
+function moi() {
+  const prenom = (utilisateur?.displayName || "").split(" ")[0].toLowerCase();
+  return catalogue.parametres.imprimeurs.find((i) => i.toLowerCase() === prenom) || "";
+}
+const COULEURS_IMPRIMEURS = ["#2f5a2c", "#c4520f", "#1f57b8", "#6a3fa0", "#8a7d55", "#b3261e"];
+function couleurImprimeur(nom) {
+  const i = catalogue.parametres.imprimeurs.indexOf(nom);
+  return i >= 0 ? COULEURS_IMPRIMEURS[i % COULEURS_IMPRIMEURS.length] : "#8e9194";
+}
+const avatar = (nom, classe = "avatar") => `<span class="${classe}" style="--c:${couleurImprimeur(nom)}" aria-hidden="true">${esc((nom || "?").slice(0, 1).toUpperCase())}</span>`;
+
+// Toutes les lignes pas encore faites des commandes en cours.
+function lignesActives() {
+  const out = [];
+  for (const c of actives()) (c.lignes || []).forEach((l, i) => { if (l.statut !== "Fait") out.push({ c, l, i }); });
+  return out;
+}
+const ordreFiche = (a, b) => (a.l.statut === "En cours" ? 0 : 1) - (b.l.statut === "En cours" ? 0 : 1)
+  || String(a.l.couleurBoite).localeCompare(String(b.l.couleurBoite), "fr")
+  || (a.c.creeLe?.seconds || 0) - (b.c.creeLe?.seconds || 0);
+const pieces = (liste) => liste.reduce((n, x) => n + x.l.quantite, 0);
+const pluriel = (n, mot) => `${n} ${mot}${n > 1 ? "s" : ""}`;
+
+// Fiche d'impression : aperçu du couvercle, tout ce qu'il faut pour lancer l'impression, une action principale.
+function htmlFiche({ c, l, i }) {
+  const p = catalogue.produits.find((x) => x.nom === l.produit);
+  const calObj = catalogue.calibres.find((x) => x.nom === l.calibre);
+  const forme = p ? (famillesDe(p).length ? formeDuProduit(p.id) : "libre") : "petite";
+  const apercu = l.couleurBoite ? apercuCouvercle({ forme, couleurBoite: l.couleurBoite, couleurEncre: l.couleurCouvercle, calibre: l.calibre, famille: calObj?.categoriePrix, texte: l.texteCouvercle }) : "";
+  const ph = photosLigne(c, i);
+  const stockIci = enStock(l);
+  const imps = catalogue.parametres.imprimeurs;
+  const moiMeme = moi();
+  const cont = calObj && p ? contenance(calObj, p.id) : "";
+  let principal = "";
+  if (!l.imprimeur) principal = moiMeme ? `<button type="button" class="btn action" data-prendre="${esc(moiMeme)}">Je m'en occupe</button>` : "";
+  else if (l.statut === "À faire") principal = `<button type="button" class="btn action" data-statut="En cours">Démarrer l'impression</button>`;
+  else principal = `<button type="button" class="btn ok" data-statut="Fait">✓ Terminé</button>`;
+  const refs = catalogue.parametres.refsBambu || {};
+  const teinteLigne = (nom, role) => nom ? `<span class="teinte-ligne">${pastille(nom, "pastille mini")}<span><b>${role}</b> ${esc(nom)}${refs[nom] ? `<i>Bambu ${esc(refs[nom])}</i>` : ""}</span></span>` : "";
+  return `<article class="fiche-imp etat-${l.statut === "En cours" ? "en-cours" : "a-faire"}" data-cmd="${esc(c.id)}" data-ligne="${i}">
+    <div class="fiche-apercu">${apercu || `<span class="sans-apercu">${esc(l.produit)}</span>`}</div>
+    <div class="fiche-corps">
+      <div class="fiche-titre"><strong>${l.quantite} × ${esc(l.produit)}</strong><span class="statut-puce">${esc(l.statut)}</span></div>
+      ${l.calibre ? `<p class="fiche-calibre">${esc(l.calibre)}${cont ? ` <span>· ${esc(cont)} cartouches</span>` : ""}</p>` : ""}
+      <div class="fiche-teintes">${teinteLigne(l.couleurBoite, "Boîte")}${teinteLigne(l.couleurCouvercle, "Écriture")}</div>
+      ${l.texteCouvercle ? `<p class="fiche-texte">Texte « ${esc(l.texteCouvercle)} »</p>` : ""}
+      <p class="fiche-ref">Commande <b>${esc(c.numero)}</b> · ${esc(c.client?.nom)}${stockIci ? ` · <span class="en-stock">En stock : ${esc(stockIci)}</span>` : ""}</p>
+    </div>
+    <div class="fiche-actions">
+      ${principal}
+      <label class="btn petit photo-btn" title="Photo de l'impression"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="4"/></svg>${ph.length ? ph.length : "Photo"}<input type="file" accept="image/*" data-photo-ligne hidden></label>
+      <select data-imprimeur aria-label="Imprimeur" class="choix-imprimeur">
+        <option value="">Sans imprimeur</option>
+        ${imps.concat(l.imprimeur && !imps.includes(l.imprimeur) ? [l.imprimeur] : []).map((n) => `<option ${n === l.imprimeur ? "selected" : ""}>${esc(n)}</option>`).join("")}
+      </select>
+      ${l.statut === "En cours" ? `<button type="button" class="btn lien" data-statut="À faire">Remettre à faire</button>` : ""}
+    </div>
+  </article>`;
+}
+
+// Fiches groupées : « En cours » puis « À faire », et par couleur de boîte (pour enchaîner une même bobine).
+function htmlFiches(liste) {
+  const enCours = liste.filter((x) => x.l.statut === "En cours").sort(ordreFiche);
+  const aFaire = liste.filter((x) => x.l.statut !== "En cours").sort(ordreFiche);
+  const bloc = (titre, items, classe) => items.length ? `<h4 class="sous-groupe ${classe}">${titre} <span>${pluriel(pieces(items), "pièce")}</span></h4>
+    ${items.map((x, k) => ((k === 0 || items[k - 1].l.couleurBoite !== x.l.couleurBoite) && x.l.couleurBoite
+      ? `<p class="bobine">${pastille(x.l.couleurBoite, "pastille mini")} Bobine ${esc(x.l.couleurBoite)}</p>` : "") + htmlFiche(x)).join("")}` : "";
+  return bloc("En cours", enCours, "en-cours") + bloc("À faire", aFaire, "a-faire");
+}
+
 function rendreAImprimer() {
   const zone = $("a-imprimer");
-  const groupes = {};
-  for (const c of actives()) (c.lignes || []).forEach((l, i) => {
-    if (l.statut === "Fait") return;
-    const imp = l.imprimeur || "Sans imprimeur";
-    ((groupes[imp] ??= {})[l.couleurBoite || "Sans couleur"] ??= []).push({ c, l, i });
-  });
-  const ordre = [...catalogue.parametres.imprimeurs, "Sans imprimeur"];
-  const noms = Object.keys(groupes).sort((a, b) => (ordre.indexOf(a) + 1 || 99) - (ordre.indexOf(b) + 1 || 99));
-  const compte = (imp) => Object.values(groupes[imp]).flat().reduce((s, x) => s + x.l.quantite, 0);
-  if (filtres.imprimerQui && !noms.includes(filtres.imprimerQui)) filtres.imprimerQui = "";
-  $("imp-filtre").innerHTML = noms.length > 1
-    ? [["", "Tout"], ...noms.map((n) => [n, `${n} · ${compte(n)}`])].map(([v, l]) => `<button type="button" class="puce ${filtres.imprimerQui === v ? "on" : ""}" data-q="${esc(v)}">${esc(l)}</button>`).join("") : "";
+  const toutes = lignesActives();
+  const imps = catalogue.parametres.imprimeurs;
+  const moiMeme = moi();
+  const de = (nom) => toutes.filter((x) => (x.l.imprimeur || "") === nom);
+  const nbSans = de("").length;
+  if (!moiMeme && filtres.imprimerVue === "moi") filtres.imprimerVue = "tout";
+  const v = filtres.imprimerVue;
+
+  // Bandeau atelier : une carte par imprimeur ; la toucher affiche ses impressions.
+  $("atelier").innerHTML = imps.map((n) => {
+    const l = de(n), enCours = l.filter((x) => x.l.statut === "En cours").length;
+    const actif = (v === "personne" && filtres.imprimerQui === n) || (v === "moi" && n === moiMeme);
+    return `<button type="button" class="carte-imprimeur ${actif ? "on" : ""} ${l.length ? "" : "libre"}" data-qui="${esc(n)}" style="--c:${couleurImprimeur(n)}" aria-pressed="${actif}">
+      ${avatar(n)}<span class="ci-nom">${esc(n)}${n === moiMeme ? " · moi" : ""}</span>
+      <span class="ci-stats">${l.length ? `<b>${enCours}</b> en cours · <b>${l.length - enCours}</b> à faire` : "Rien en attente"}</span>
+    </button>`;
+  }).join("") + `<button type="button" class="carte-imprimeur sans ${v === "sans" ? "on" : ""} ${nbSans ? "alerte" : "libre"}" data-qui="__sans" aria-pressed="${v === "sans"}">
+      ${avatar("?", "avatar vide")}<span class="ci-nom">Sans imprimeur</span>
+      <span class="ci-stats">${nbSans ? `<b>${nbSans}</b> à attribuer` : "Tout est attribué"}</span>
+    </button>`;
+
+  const vues = [...(moiMeme ? [["moi", "Mes impressions"]] : []), ["tout", "Tout l'atelier"], ["sans", `Sans imprimeur${nbSans ? ` · ${nbSans}` : ""}`]];
+  $("imp-vue").innerHTML = vues.map(([k, l]) => `<button type="button" class="${v === k ? "on" : ""}" data-vue-imp="${k}" aria-pressed="${v === k}">${l}</button>`).join("")
+    + (v === "personne" ? `<button type="button" class="on" aria-pressed="true">${esc(filtres.imprimerQui)}</button>` : "");
+  const mien = moiMeme ? de(moiMeme).length : 0;
+  $("compte-miennes").textContent = mien;
+  $("compte-miennes").hidden = !mien;
+
   if (saisieEnCours(zone)) { zone.dataset.attente = "1"; return; }
   zone.dataset.attente = "";
-  if (!noms.length) { zone.innerHTML = `<p class="vide bloc">Rien à imprimer pour le moment.</p>`; return; }
-  zone.innerHTML = noms.filter((n) => !filtres.imprimerQui || n === filtres.imprimerQui).map((imp) => {
-    const couleurs = Object.keys(groupes[imp]).sort((a, b) => a.localeCompare(b, "fr"));
-    return `<div class="groupe-imp"><h3>${esc(imp)} <span class="facultatif">${compte(imp)} pièce${compte(imp) > 1 ? "s" : ""}</span></h3>
-      ${couleurs.map((coul) => `<p class="couleur-titre">${pastille(coul, "pastille mini")} ${esc(coul)}${refBobine(coul)}</p>
-        <ul class="lignes">${groupes[imp][coul].map(({ c, l, i }) => htmlLigne(c, l, i, `<span class="ref">Commande ${esc(c.numero)} · ${esc(c.client?.nom)}</span>`)).join("")}</ul>`).join("")}
-    </div>`;
-  }).join("");
+  const vide = (msg) => `<div class="vide-atelier">${msg}</div>`;
+  if (v === "moi" || v === "personne") {
+    const qui = v === "moi" ? moiMeme : filtres.imprimerQui;
+    const liste = de(qui);
+    zone.innerHTML = liste.length ? htmlFiches(liste)
+      : vide(v === "moi"
+        ? `<p>Rien à imprimer pour toi.</p>${nbSans ? `<button type="button" class="btn action" data-vue-imp="sans">Voir les ${pluriel(nbSans, "impression")} sans imprimeur</button>` : ""}`
+        : `<p>Rien en attente pour ${esc(qui)}.</p>`);
+  } else if (v === "sans") {
+    const liste = de("");
+    zone.innerHTML = liste.length ? `<p class="aide">Touche « Je m'en occupe » pour prendre une impression, ou choisis l'imprimeur dans la liste.</p>${htmlFiches(liste)}` : vide("<p>Tout est attribué.</p>");
+  } else {
+    const groupes = [...imps, ""].map((n) => [n, de(n)]).filter(([, l]) => l.length);
+    zone.innerHTML = groupes.length ? groupes.map(([n, l]) => `<section class="groupe-imprimeur" style="--c:${couleurImprimeur(n)}">
+        <h3>${n ? avatar(n) : avatar("?", "avatar vide")} ${n ? esc(n) : "Sans imprimeur"} <span>${pluriel(pieces(l), "pièce")}</span></h3>
+        ${htmlFiches(l)}</section>`).join("") : vide("<p>Rien à imprimer pour le moment.</p>");
+  }
 }
-$("imp-filtre").addEventListener("click", (e) => { const b = e.target.closest("[data-q]"); if (b) { filtres.imprimerQui = b.dataset.q; rendreAImprimer(); } });
+function choisirVueImp(e) {
+  const b = e.target.closest("[data-vue-imp]");
+  if (b) { filtres.imprimerVue = b.dataset.vueImp; rendreAImprimer(); }
+}
+$("imp-vue").addEventListener("click", choisirVueImp);
+$("a-imprimer").addEventListener("click", choisirVueImp);
+$("atelier").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-qui]");
+  if (!b) return;
+  const q = b.dataset.qui;
+  if (q === "__sans") filtres.imprimerVue = "sans";
+  else if (q === moi()) filtres.imprimerVue = "moi";
+  else { filtres.imprimerVue = "personne"; filtres.imprimerQui = q; }
+  rendreAImprimer();
+});
 
 /* ---------- Stock ---------- */
 const cleArticle = (a) => [a.produit, a.calibre, a.couleurBoite, a.couleurCouvercle, (a.texteCouvercle || "").toUpperCase()].join("|");
