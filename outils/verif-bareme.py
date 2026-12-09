@@ -1,11 +1,11 @@
-# Contrôle du barème v4 contre le site en ligne (liste « calibre|format|nombre[c]|prix » séparée par « ; »).
+# Contrôle du barème v5 contre le site en ligne (liste « calibre|format|nombre[c]|prix » séparée par « ; »).
 import sys; import os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import importlib; bareme = importlib.import_module('bareme-prix')
 live = sys.stdin.read().strip().strip('"').split(";")
 L = {}
 for x in live:
     c, f, n, p = x.split("|"); L[(c, f, n)] = int(p.replace("€", "").strip())
 E = {}
-for (c, f), opts in bareme.options_v4().items():
+for (c, f), opts in bareme.options_v5().items():
     for n, note, g, p in opts:
         E[(c, f, f"{n}{'c' if 'compacte' in note else ''}")] = p
 print("1) en ligne :", len(L), "| attendu :", len(E), "| absents :", sorted(set(E) - set(L)), "| en trop :", sorted(set(L) - set(E)))

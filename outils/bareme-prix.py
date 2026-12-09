@@ -246,3 +246,45 @@ if __name__ == "__main__" and len(sys.argv) > 1 and sys.argv[1] == "diff":
     a, b = v3(), v4()
     for cid in T:
         if a[cid] != b[cid]: print(cid, "\n  avant :", a[cid], "\n  après :", b[cid])
+
+# --- Version 5 (09/12/2026, demande de Florian via Yoann) : toutes les Boîtes normales petit calibre à 10 €,
+# quel que soit le nombre de cartouches (9 mm 50/60/72/108, .22 LR 105/112/120, .357/.38, .454, .22 WMR, .17 HMR…).
+# La règle du plus gros nombre (+5 €) ne reste vraie que pour la Grande.
+def options_v5():
+    par = options_v4()
+    for (cid, f), opts in par.items():
+        if f == "normale" and cid in PETIT:
+            par[(cid, f)] = [(n, note, g, 10) for n, note, g, _ in opts]
+    return par
+
+def textes(par):
+    out = {}
+    for cid in T:
+        cap, px = {}, {}
+        for f in ORDRE_T:
+            if (cid, f) not in par: continue
+            opts = sorted(par[(cid, f)], key=lambda o: (o[0], o[1]))
+            prixs = [o[3] for o in opts]
+            if f == "grande" or (f == "normale" and cid in PETIT):
+                defaut = max(set(prixs), key=lambda v: (prixs.count(v), -v))
+                px[f] = defaut
+            else:
+                defaut = PRIX_PRODUIT[f]
+                assert all(p == defaut for p in prixs), (cid, f, prixs)
+            parts = []
+            for n, note, g, p in opts:
+                dedans = [x for x in (note, f"{p} €" if p != defaut else "") if x]
+                parts.append(f"{n} ({', '.join(dedans)})" if dedans else str(n))
+            cap[f] = parts[0] if len(parts) == 1 else ", ".join(parts[:-1]) + " ou " + parts[-1]
+        out[cid] = {"capacites": cap, "prix": px}
+    return out
+
+def v5():
+    return textes(options_v5())
+
+if __name__ == "__main__" and len(sys.argv) > 1 and sys.argv[1] == "v5":
+    print(json.dumps(v5(), ensure_ascii=False))
+if __name__ == "__main__" and len(sys.argv) > 1 and sys.argv[1] == "diff5":
+    a, b = v4(), v5()
+    for cid in T:
+        if a[cid] != b[cid]: print(cid, "\n  avant :", a[cid], "\n  après :", b[cid])
