@@ -1,5 +1,5 @@
 // Fonctions et vocabulaire communs aux deux pages.
-import { db, collection, doc, getDoc, getDocs } from "./firebase.js?v=22";
+import { db, collection, doc, getDoc, getDocs } from "./firebase.js?v=23";
 
 export const STATUTS = ["À faire", "En cours", "Fait"];
 // Marquage standard du couvercle (calibre + dessin de la munition) ; le client peut ajouter un texte.
@@ -95,8 +95,8 @@ export function photosDe(produit) {
 }
 
 // Teintes, pastilles et aperçu du couvercle : voir apercu.js (module sans dépendance).
-export { teinte, estPaillete, estBrillant, estClair, pastille, apercuCouvercle, formeDuProduit, etiquetteCalibre, definirTeintes } from "./apercu.js?v=22";
-import { definirTeintes, formeDuProduit as forme_ } from "./apercu.js?v=22";
+export { teinte, estPaillete, estBrillant, estClair, pastille, apercuCouvercle, formeDuProduit, etiquetteCalibre, definirTeintes } from "./apercu.js?v=23";
+import { definirTeintes, formeDuProduit as forme_ } from "./apercu.js?v=23";
 
 // Contenance d'une taille de boîte pour un calibre (texte, ex. « 50 » ou « 20 ou 25 »), ou "" si inconnue.
 export const TAILLES = [["mini", "Mini"], ["petite", "Petite"], ["normale", "Normale"], ["grande", "Grande"]];
@@ -108,6 +108,30 @@ export function calibresEnVente(produit, calibres) {
   const liste = calibresPour(produit, calibres);
   return estBoite(produit.id) ? liste.filter((c) => contenance(c, produit.id)) : liste;
 }
+// Contenance découpée en modèles : « 25 ou 50 (compacte) » → 25, puis 50 en version compacte.
+// Séparateurs : virgule ou « ou ». Une note entre parenthèses après un nombre = variante du modèle
+// (« compacte », « double compacte »). Texte qui ne se découpe pas (« 25 à 49 ») = un seul choix, tel quel.
+export function optionsContenance(texte) {
+  const t = String(texte || "").trim();
+  if (!t) return [];
+  const morceaux = t.split(/\s*,\s*|\s+ou\s+/);
+  const opts = morceaux.map((m) => {
+    const x = m.match(/^(\d+)\s*(?:\(([^)]+)\))?$/);
+    if (!x) return null;
+    const note = (x[2] || "").trim();
+    return { n: x[1], note, libelle: `${x[1]} cartouches${note ? `, version ${note}` : ""}`, court: note ? `${x[1]} · ${note}` : x[1] };
+  });
+  if (opts.some((o) => !o)) return [{ n: t, note: "", libelle: `${t} cartouches`, court: t }];
+  return opts;
+}
+// Nombres seuls, pour un affichage court : « 25 ou 50 ».
+export function nombresContenance(texte) {
+  const o = optionsContenance(texte).map((x) => x.n);
+  return o.length > 1 ? `${o.slice(0, -1).join(", ")} ou ${o.at(-1)}` : o[0] || "";
+}
+// Calibre d'une ligne sans le nombre de cartouches choisi (« 9 mm (9×19) · 50 cartouches » → « 9 mm (9×19) »).
+export const calibreSeul = (s) => String(s || "").split(" · ")[0];
+export const choixDeLigne = (s) => String(s || "").split(" · ").slice(1).join(" · ");
 export function contenance(calibre, produitId) {
   // Seules les vraies boîtes ont une contenance (pas le drapeau ni le sur-mesure).
   if (!/^(mini|petite|normale|grande)/.test(produitId || "")) return "";

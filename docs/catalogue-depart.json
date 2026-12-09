@@ -129,9 +129,9 @@
    "actif": true,
    "ordre": 10,
    "capacites": {
-    "mini": "10 ou 18",
-    "petite": "25",
-    "normale": "50, 60 ou 72",
+    "mini": "10, 15 ou 18",
+    "petite": "25 ou 50 (compacte)",
+    "normale": "50, 60, 72 ou 108 (double compacte)",
     "grande": "100 ou 150"
    }
   },
@@ -143,9 +143,60 @@
    "ordre": 20,
    "capacites": {
     "mini": "18",
-    "petite": "25",
+    "petite": "25 ou 50 (compacte)",
     "normale": "50",
     "grande": "150"
+   }
+  },
+  {
+   "id": "25-acp",
+   "nom": ".25 ACP",
+   "categoriePrix": "petit",
+   "actif": true,
+   "ordre": 22,
+   "capacites": {
+    "petite": "25"
+   }
+  },
+  {
+   "id": "32-acp",
+   "nom": ".32 ACP",
+   "categoriePrix": "petit",
+   "actif": true,
+   "ordre": 24,
+   "capacites": {
+    "petite": "25"
+   }
+  },
+  {
+   "id": "38-super",
+   "nom": ".38 Super",
+   "categoriePrix": "petit",
+   "actif": true,
+   "ordre": 26,
+   "capacites": {
+    "normale": "50",
+    "grande": "100"
+   }
+  },
+  {
+   "id": "38-tpc",
+   "nom": ".38 TPC",
+   "categoriePrix": "petit",
+   "actif": true,
+   "ordre": 27,
+   "capacites": {
+    "normale": "50"
+   }
+  },
+  {
+   "id": "357-sig",
+   "nom": ".357 SIG",
+   "categoriePrix": "petit",
+   "actif": true,
+   "ordre": 28,
+   "capacites": {
+    "normale": "50"
    }
   },
   {
@@ -155,7 +206,7 @@
    "actif": true,
    "ordre": 30,
    "capacites": {
-    "petite": "25",
+    "petite": "25 ou 40 (compacte)",
     "normale": "50",
     "grande": "100"
    }
@@ -185,6 +236,16 @@
    }
   },
   {
+   "id": "45-colt",
+   "nom": ".45 Colt",
+   "categoriePrix": "petit",
+   "actif": true,
+   "ordre": 55,
+   "capacites": {
+    "normale": "50"
+   }
+  },
+  {
    "id": "357-magnum-38-special",
    "nom": ".357 Magnum / .38 Special",
    "categoriePrix": "petit",
@@ -202,6 +263,16 @@
    "categoriePrix": "petit",
    "actif": true,
    "ordre": 70,
+   "capacites": {
+    "normale": "50"
+   }
+  },
+  {
+   "id": "454-casull",
+   "nom": ".454 Casull",
+   "categoriePrix": "petit",
+   "actif": true,
+   "ordre": 75,
    "capacites": {
     "normale": "50"
    }
@@ -226,8 +297,18 @@
    "capacites": {
     "mini": "32",
     "petite": "25, 36 ou 49",
-    "normale": "105, 112 ou 120",
+    "normale": "50 (compacte), 60 (compacte), 78 (compacte), 105, 112 ou 120",
     "grande": "300"
+   }
+  },
+  {
+   "id": "22-wmr-22-mag",
+   "nom": ".22 WMR (.22 Mag)",
+   "categoriePrix": "petit",
+   "actif": true,
+   "ordre": 95,
+   "capacites": {
+    "normale": "120"
    }
   },
   {
@@ -238,6 +319,27 @@
    "ordre": 100,
    "capacites": {
     "normale": "120"
+   }
+  },
+  {
+   "id": "17-hornet",
+   "nom": ".17 Hornet",
+   "categoriePrix": "gros",
+   "actif": true,
+   "ordre": 105,
+   "capacites": {
+    "normale": "105"
+   }
+  },
+  {
+   "id": "204-ruger",
+   "nom": ".204 Ruger",
+   "categoriePrix": "gros",
+   "actif": true,
+   "ordre": 108,
+   "capacites": {
+    "petite": "25",
+    "normale": "50"
    }
   },
   {
@@ -254,11 +356,77 @@
    }
   },
   {
+   "id": "22-arc",
+   "nom": ".22 ARC",
+   "categoriePrix": "gros",
+   "actif": true,
+   "ordre": 112,
+   "capacites": {
+    "normale": "50"
+   }
+  },
+  {
    "id": "22-250",
    "nom": ".22-250",
    "categoriePrix": "gros",
    "actif": true,
    "ordre": 120,
+   "capacites": {
+    "normale": "50"
+   }
+  },
+  {
+   "id": "22-creedmoor",
+   "nom": ".22 Creedmoor",
+   "categoriePrix": "gros",
+   "actif": true,
+   "ordre": 122,
+   "capacites": {
+    "petite": "20 ou 25",
+    "normale": "50",
+    "grande": "100"
+   }
+  },
+  {
+   "id": "243-win",
+   "nom": ".243 Win",
+   "categoriePrix": "gros",
+   "actif": true,
+   "ordre": 125,
+   "capacites": {
+    "mini": "10",
+    "normale": "50",
+    "grande": "100"
+   }
+  },
+  {
+   "id": "6-mm-arc",
+   "nom": "6 mm ARC",
+   "categoriePrix": "gros",
+   "actif": true,
+   "ordre": 127,
+   "capacites": {
+    "normale": "50"
+   }
+  },
+  {
+   "id": "6-mm-creedmoor",
+   "nom": "6 mm Creedmoor",
+   "categoriePrix": "gros",
+   "actif": true,
+   "ordre": 128,
+   "capacites": {
+    "petite": "20 ou 25",
+    "normale": "50",
+    "grande": "100"
+   }
+  },
+  {
+   "id": "25-06",
+   "nom": ".25-06",
+   "categoriePrix": "gros",
+   "actif": true,
+   "ordre": 129,
    "capacites": {
     "normale": "50"
    }
@@ -277,6 +445,16 @@
    }
   },
   {
+   "id": "8-6-blackout",
+   "nom": "8,6 Blackout",
+   "categoriePrix": "gros",
+   "actif": true,
+   "ordre": 135,
+   "capacites": {
+    "normale": "50"
+   }
+  },
+  {
    "id": "7-62x39",
    "nom": "7,62×39",
    "categoriePrix": "gros",
@@ -285,6 +463,30 @@
    "capacites": {
     "normale": "50",
     "grande": "100"
+   }
+  },
+  {
+   "id": "6-5-grendel",
+   "nom": "6,5 Grendel",
+   "categoriePrix": "gros",
+   "actif": true,
+   "ordre": 145,
+   "capacites": {
+    "mini": "10",
+    "normale": "50",
+    "grande": "100"
+   }
+  },
+  {
+   "id": "350-legend",
+   "nom": ".350 Legend",
+   "categoriePrix": "gros",
+   "actif": true,
+   "ordre": 147,
+   "capacites": {
+    "mini": "10 ou 15",
+    "petite": "25",
+    "normale": "50"
    }
   },
   {
@@ -313,6 +515,17 @@
    }
   },
   {
+   "id": "6-5-prc",
+   "nom": "6,5 PRC",
+   "categoriePrix": "gros",
+   "actif": true,
+   "ordre": 165,
+   "capacites": {
+    "petite": "16",
+    "normale": "36"
+   }
+  },
+  {
    "id": "6-5x55-se",
    "nom": "6,5×55 SE",
    "categoriePrix": "gros",
@@ -333,6 +546,16 @@
     "petite": "20",
     "normale": "50",
     "grande": "100"
+   }
+  },
+  {
+   "id": "280-ackley-improved",
+   "nom": ".280 Ackley Improved",
+   "categoriePrix": "gros",
+   "actif": true,
+   "ordre": 185,
+   "capacites": {
+    "normale": "50"
    }
   },
   {
@@ -357,6 +580,26 @@
    }
   },
   {
+   "id": "7-mm-rem-mag",
+   "nom": "7 mm Rem Mag",
+   "categoriePrix": "gros",
+   "actif": true,
+   "ordre": 205,
+   "capacites": {
+    "normale": "40"
+   }
+  },
+  {
+   "id": "7-mm-rum",
+   "nom": "7 mm RUM",
+   "categoriePrix": "gros",
+   "actif": true,
+   "ordre": 207,
+   "capacites": {
+    "normale": "36"
+   }
+  },
+  {
    "id": "300-win-mag",
    "nom": ".300 Win Mag",
    "categoriePrix": "gros",
@@ -367,6 +610,37 @@
     "petite": "16",
     "normale": "40",
     "grande": "80"
+   }
+  },
+  {
+   "id": "300-prc",
+   "nom": ".300 PRC",
+   "categoriePrix": "gros",
+   "actif": true,
+   "ordre": 212,
+   "capacites": {
+    "petite": "16",
+    "normale": "36"
+   }
+  },
+  {
+   "id": "300-rum",
+   "nom": ".300 RUM",
+   "categoriePrix": "gros",
+   "actif": true,
+   "ordre": 215,
+   "capacites": {
+    "normale": "36"
+   }
+  },
+  {
+   "id": "338-arc",
+   "nom": ".338 ARC",
+   "categoriePrix": "gros",
+   "actif": true,
+   "ordre": 217,
+   "capacites": {
+    "normale": "50"
    }
   },
   {
@@ -391,6 +665,16 @@
    }
   },
   {
+   "id": "303-british",
+   "nom": ".303 British",
+   "categoriePrix": "gros",
+   "actif": true,
+   "ordre": 235,
+   "capacites": {
+    "normale": "50"
+   }
+  },
+  {
    "id": "30-30",
    "nom": ".30-30",
    "categoriePrix": "gros",
@@ -399,6 +683,16 @@
    "capacites": {
     "mini": "10",
     "petite": "20 ou 25",
+    "normale": "50"
+   }
+  },
+  {
+   "id": "35-whelen",
+   "nom": ".35 Whelen",
+   "categoriePrix": "gros",
+   "actif": true,
+   "ordre": 245,
+   "capacites": {
     "normale": "50"
    }
   },
@@ -414,14 +708,24 @@
    }
   },
   {
+   "id": "450-bushmaster",
+   "nom": ".450 Bushmaster",
+   "categoriePrix": "gros",
+   "actif": true,
+   "ordre": 255,
+   "capacites": {
+    "mini": "8",
+    "normale": "40"
+   }
+  },
+  {
    "id": "calibre-12",
    "nom": "Calibre 12",
    "categoriePrix": "chasse",
    "actif": true,
    "ordre": 260,
    "capacites": {
-    "normale": "15",
-    "grande": "30"
+    "grande": "15 ou 30"
    }
   },
   {
@@ -431,8 +735,7 @@
    "actif": true,
    "ordre": 270,
    "capacites": {
-    "normale": "15",
-    "grande": "30"
+    "grande": "15 ou 30"
    }
   },
   {
@@ -442,8 +745,27 @@
    "actif": true,
    "ordre": 280,
    "capacites": {
-    "normale": "15",
-    "grande": "30"
+    "grande": "15 ou 30"
+   }
+  },
+  {
+   "id": "calibre-28",
+   "nom": "Calibre 28",
+   "categoriePrix": "chasse",
+   "actif": true,
+   "ordre": 285,
+   "capacites": {
+    "grande": "28"
+   }
+  },
+  {
+   "id": "410",
+   "nom": ".410",
+   "categoriePrix": "chasse",
+   "actif": true,
+   "ordre": 290,
+   "capacites": {
+    "grande": "36 ou 72"
    }
   }
  ],

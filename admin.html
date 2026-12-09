@@ -7,8 +7,8 @@
   <meta name="robots" content="noindex">
   <meta name="theme-color" content="#1f3d1d">
   <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="css/style.css?v=22">
-  <link rel="stylesheet" href="css/admin.css?v=22">
+  <link rel="stylesheet" href="css/style.css?v=23">
+  <link rel="stylesheet" href="css/admin.css?v=23">
 </head>
 <body class="admin">
   <header class="barre">
@@ -161,7 +161,7 @@
 
         <details class="bloc repli">
           <summary>Calibres</summary>
-          <p class="aide">La famille décide dans quelles boîtes le calibre est proposé. Décocher retire le calibre des listes sans l'effacer. Contenances par taille (Mini, Petite, Normale, Grande) affichées aux clients ; vide = à confirmer. Exemples : « 50 », « 20 ou 25 ».</p>
+          <p class="aide">La famille décide dans quelles boîtes le calibre est proposé. Décocher retire le calibre des listes sans l'effacer. Contenances par taille (Mini, Petite, Normale, Grande) : une taille n'est proposée aux clients pour ce calibre que si sa case est remplie (vide = sur mesure). Plusieurs modèles ou inserts : séparés par « ou » ou une virgule, le client choisit. Version d'un modèle entre parenthèses après le nombre. Exemples : « 50 », « 20 ou 25 », « 25 ou 50 (compacte) ».</p>
           <div id="admin-calibres"></div>
           <details class="ajout-repli"><summary>Ajouter un calibre</summary>
             <form id="nouveau-calibre" class="formulaire">
@@ -186,6 +186,6 @@
   <div id="visionneuse" class="visionneuse" hidden role="dialog" aria-modal="true" aria-label="Photo"></div>
   <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 
-  <script type="module" src="js/admin.js?v=22"></script>
+  <script type="module" src="js/admin.js?v=23"></script>
 </body>
 </html>

@@ -38,7 +38,7 @@ export function pastille(nom, classe = "pastille") {
 
 // Libellé court du calibre, comme sur les couvercles : « 308 », « 22LR », « 357 MAG », « 12GA »…
 export function etiquetteCalibre(nom) {
-  let t = String(nom || "").replace(/^Autre : /, "").split(" / ")[0].replace(/\s*\(.*\)\s*$/, "").trim();
+  let t = String(nom || "").split(" · ")[0].replace(/^Autre : /, "").split(" / ")[0].replace(/\s*\(.*\)\s*$/, "").trim();
   const chasse = t.match(/^Calibre (\d+)$/i);
   if (chasse) return chasse[1] + "GA";
   t = t.replace(/^\./, "").replace(/\s+(Win|Rem)$/i, "").replace(/\s*Magnum$/i, " MAG").replace(/\s+LR$/i, "LR").replace(/\s+mm$/i, "MM");
@@ -79,7 +79,8 @@ const MUNITIONS = {
   },
 };
 export function typeMunition(nomCalibre, famille) {
-  const n = String(nomCalibre || "").toLowerCase();
+  const n = String(nomCalibre || "").split(" · ")[0].toLowerCase();
+  if (/hornet/.test(n)) return "carabine";
   if (famille === "chasse" || /^calibre \d+|\bga\b|\.410/.test(n)) return "chasse";
   if (/22 ?lr|hmr|wmr|\.17\b|17 hmr/.test(n)) return "annulaire";
   if (famille === "petit") return /357|\.38|\b38 sp|\.44|45 colt|454/.test(n) ? "revolver" : "poing";

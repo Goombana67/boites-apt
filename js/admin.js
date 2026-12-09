@@ -6,13 +6,13 @@ import {
 import {
   app, db, collection, doc, getDoc, setDoc, updateDoc, deleteDoc, onSnapshot, query, orderBy, serverTimestamp,
   runTransaction, writeBatch, increment,
-} from "./firebase.js?v=22";
+} from "./firebase.js?v=23";
 import {
   esc, euros, fmtTel, normTel, genNumero, totalLignes, dateFr, chargerCatalogue, visuelProduit,
-  famillesDe, photosDe, pastille, reduireImage, vitrineParDefaut, VITRINE_MAX, apercuCouvercle, formeDuProduit, contenance, TAILLES, STATUTS, PARAMETRES_DEFAUT, LIMITES, FAMILLES,
-} from "./commun.js?v=22";
-import { creerConfigurateur, rendrePanier, lignesPourEnvoi, descLigne, pastillesLigne } from "./panier.js?v=22";
-import { ETAPES, etapeDe, libelleEtape, suiviPublic, lienSuivi, MODELES_DEFAUT, remplirModele } from "./suivi.js?v=22";
+  famillesDe, photosDe, pastille, reduireImage, vitrineParDefaut, VITRINE_MAX, apercuCouvercle, formeDuProduit, contenance, TAILLES, calibreSeul, choixDeLigne, nombresContenance, STATUTS, PARAMETRES_DEFAUT, LIMITES, FAMILLES,
+} from "./commun.js?v=23";
+import { creerConfigurateur, rendrePanier, lignesPourEnvoi, descLigne, pastillesLigne } from "./panier.js?v=23";
+import { ETAPES, etapeDe, libelleEtape, suiviPublic, lienSuivi, MODELES_DEFAUT, remplirModele } from "./suivi.js?v=23";
 
 const $ = (id) => document.getElementById(id);
 const auth = getAuth(app);
@@ -469,14 +469,15 @@ const pluriel = (n, mot) => `${n} ${mot}${n > 1 ? "s" : ""}`;
 // Fiche d'impression : aperçu du couvercle, tout ce qu'il faut pour lancer l'impression, une action principale.
 function htmlFiche({ c, l, i }) {
   const p = catalogue.produits.find((x) => x.nom === l.produit);
-  const calObj = catalogue.calibres.find((x) => x.nom === l.calibre);
+  const calObj = catalogue.calibres.find((x) => x.nom === calibreSeul(l.calibre));
   const forme = p ? (famillesDe(p).length ? formeDuProduit(p.id) : "libre") : "petite";
   const apercu = l.couleurBoite ? apercuCouvercle({ forme, couleurBoite: l.couleurBoite, couleurEncre: l.couleurCouvercle, calibre: l.calibre, famille: calObj?.categoriePrix, texte: l.texteCouvercle }) : "";
   const ph = photosLigne(c, i);
   const stockIci = enStock(l);
   const imps = catalogue.parametres.imprimeurs;
   const moiMeme = moi();
-  const cont = calObj && p ? contenance(calObj, p.id) : "";
+  // Nombre choisi par le client (dans la ligne) ; sinon la contenance de la taille.
+  const cont = choixDeLigne(l.calibre) ? "" : calObj && p ? nombresContenance(contenance(calObj, p.id)) : "";
   let principal = "";
   if (!l.imprimeur) principal = moiMeme ? `<button type="button" class="btn action" data-prendre="${esc(moiMeme)}">Je m'en occupe</button>` : "";
   else if (l.statut === "À faire") principal = `<button type="button" class="btn action" data-statut="En cours">Démarrer l'impression</button>`;
@@ -604,7 +605,7 @@ function preparerStock() {
   stockConf = creerConfigurateur($("stock-config"), catalogue, {
     libelleAjout: "Ajouter au stock",
     async onAjout(l) {
-      const famille = catalogue.calibres.find((c) => c.nom === l.calibre)?.categoriePrix || "";
+      const famille = catalogue.calibres.find((c) => c.nom === calibreSeul(l.calibre))?.categoriePrix || "";
       const detenteur = $("stock-detenteur").value;
       const existant = stock.find((a) => cleArticle(a) === cleArticle(l) && (a.detenteur || "") === detenteur);
       const ok = await action(async () => {
@@ -876,7 +877,7 @@ function rendreCatalogue() {
         <input data-champ="actif" type="checkbox" ${c.actif !== false ? "checked" : ""} aria-label="Proposé">
         <input data-champ="nom" value="${esc(c.nom)}" maxlength="40" aria-label="Nom">
         <select data-champ="categoriePrix" aria-label="Famille">${Object.entries({ petit: "Poing/.22", gros: "Carabine", chasse: "Chasse" }).map(([k, l]) => `<option value="${k}" ${c.categoriePrix === k ? "selected" : ""}>${l}</option>`).join("")}</select>
-        <div class="capacites">${TAILLES.map(([k, l]) => `<label>${l}<input data-capacite="${k}" value="${esc(c.capacites?.[k] || "")}" maxlength="12" placeholder="—"></label>`).join("")}</div>
+        <div class="capacites">${TAILLES.map(([k, l]) => `<label>${l}<input data-capacite="${k}" value="${esc(c.capacites?.[k] || "")}" maxlength="80" placeholder="—"></label>`).join("")}</div>
       </div>`).join("")}`).join("");
   }
 }

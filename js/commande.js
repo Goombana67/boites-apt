@@ -1,9 +1,9 @@
 // Page de commande publique.
-import { db, doc, getDoc, writeBatch, serverTimestamp } from "./firebase.js?v=22";
-import { ntfy } from "./config.js?v=22";
-import { esc, chargerCatalogue, visuelProduit, photosDe, normTel, genNumero, totalLignes, libelleTotal, LIMITES, contenance, FAMILLES, chargerVitrine, estSurMesure, OBJET_LIGNE, famillesDe, calibresEnVente, estBoite, TAILLES, formeDuProduit } from "./commun.js?v=22";
-import { creerConfigurateur, rendrePanier, lignesPourEnvoi, descLigne, pastillesLigne } from "./panier.js?v=22";
-import { ETAPES } from "./suivi.js?v=22";
+import { db, doc, getDoc, writeBatch, serverTimestamp } from "./firebase.js?v=23";
+import { ntfy } from "./config.js?v=23";
+import { esc, chargerCatalogue, visuelProduit, photosDe, normTel, genNumero, totalLignes, libelleTotal, LIMITES, contenance, FAMILLES, chargerVitrine, estSurMesure, OBJET_LIGNE, famillesDe, calibresEnVente, estBoite, TAILLES, formeDuProduit, optionsContenance, calibreSeul } from "./commun.js?v=23";
+import { creerConfigurateur, rendrePanier, lignesPourEnvoi, descLigne, pastillesLigne } from "./panier.js?v=23";
+import { ETAPES } from "./suivi.js?v=23";
 
 const $ = (id) => document.getElementById(id);
 const CLE = "boites-apt-panier";
@@ -101,9 +101,10 @@ function preparerParCalibre(actifs) {
   if (!proposes.length) return;
   const mesure = actifs.find((p) => estSurMesure(p.id));
   // Tuile « Sur mesure » : pour un autre nombre de cartouches, que le client devra indiquer.
-  const tuileMesure = () => mesure ? `<button type="button" class="pc-taille pc-mesure" data-produit="${esc(mesure.id)}">
-      <span class="pc-nb">+</span><span class="pc-unite">autre nombre de cartouches</span>
-      <span class="pc-nom">Sur mesure</span><span class="pc-prix">${esc(mesure.libellePrix || "Sur devis")}</span>
+  const tuileMesure = () => mesure ? `<button type="button" class="pc-mesure" data-produit="${esc(mesure.id)}">
+      <span class="pc-plus" aria-hidden="true">+</span>
+      <span class="pc-mesure-txt"><b>Sur mesure</b><span>autre nombre de cartouches</span></span>
+      <span class="pc-prix">${esc(mesure.libellePrix || "Sur devis")}</span>
     </button>` : "";
   $("pc-calibre").innerHTML = `<option value="">Choisis ton calibre…</option>` + Object.entries(FAMILLES).map(([fam, lib]) => {
     const liste = proposes.filter((c) => c.categoriePrix === fam);
@@ -117,7 +118,7 @@ function preparerParCalibre(actifs) {
     const v = $("pc-calibre").value;
     if (!v) { zone.innerHTML = ""; return; }
     if (v === "__autre") {
-      zone.innerHTML = `<p class="pc-note">Pas de souci : choisis une taille ci-dessous, puis « Autre calibre » et écris le tien. On te confirme la contenance au stand.</p>${mesure ? `<div class="pc-choix">${tuileMesure()}</div>` : ""}`;
+      zone.innerHTML = `<p class="pc-note">Pas de souci : choisis une taille ci-dessous, puis « Autre calibre » et écris le tien. On te confirme la contenance au stand.</p>${tuileMesure()}`;
       return;
     }
     const cal = catalogue.calibres.find((c) => c.id === v);
@@ -128,20 +129,23 @@ function preparerParCalibre(actifs) {
     const nomCal = esc(cal.nom.split(" / ")[0]);
     const noteMesure = manquent.length && mesure
       ? `<p class="pc-note pc-manque">${manquent.length > 1 ? `${manquent.slice(0, -1).join(", ")} et ${manquent.at(-1)}` : manquent[0]} : pas de modèle tout prêt en ${nomCal}, mais c'est faisable <strong>sur mesure</strong>. Touche « Sur mesure » et indique ton nombre de cartouches.</p>` : "";
-    zone.innerHTML = `<p class="pc-note">Combien de cartouches veux-tu ranger ? Touche la boîte qui te va.</p>
-      <div class="pc-choix">${options.map((p) => {
-        const n = contenance(cal, p.id);
-        return `<button type="button" class="pc-taille" data-produit="${esc(p.id)}">
-          <span class="pc-nb${n.length > 10 ? " long" : ""}">${n ? esc(n) : "?"}</span><span class="pc-unite">${n ? "cartouches" : "contenance à confirmer"}</span>
-          <span class="pc-nom">${esc(p.nom.replace(/ –.*$/, ""))}</span><span class="pc-prix">${esc(p.libellePrix || "")}</span>
-        </button>`;
-      }).join("")}${tuileMesure()}</div>${noteMesure}`;
+    // Une ligne par taille, un bouton par modèle ou insert (nombre de cartouches) : le choix est gardé dans la boîte.
+    zone.innerHTML = `<p class="pc-note">Combien de cartouches veux-tu ranger ? Touche ton nombre.</p>
+      <div class="pc-lignes">${options.map((p) => {
+        const opts = optionsContenance(contenance(cal, p.id));
+        return `<div class="pc-ligne">
+          <p class="pc-tete"><span class="pc-nom">${esc(p.nom.replace(/\s[–-]\s.*$/, ""))}</span><span class="pc-prix">${esc(p.libellePrix || "")}</span></p>
+          <div class="pc-nbs">${opts.map((o) => `<button type="button" class="pc-nbb" data-produit="${esc(p.id)}" data-choix="${opts.length > 1 ? esc(o.libelle) : ""}" aria-label="${esc(p.nom)}, ${esc(o.libelle)}">
+            <b>${esc(o.n)}</b><i>${o.note ? `version ${esc(o.note)}` : "cartouches"}</i></button>`).join("")}</div>
+        </div>`;
+      }).join("")}</div>${tuileMesure()}${noteMesure}`;
   });
   $("pc-tailles").addEventListener("click", (e) => {
     const b = e.target.closest("[data-produit]");
     if (!b) return;
     const cal = catalogue.calibres.find((c) => c.id === $("pc-calibre").value);
-    ouvrirTaille(b.dataset.produit, { calibre: cal ? cal.nom : "", quantite: 1 });
+    const choix = b.dataset.choix || "";
+    ouvrirTaille(b.dataset.produit, { calibre: cal ? (choix ? `${cal.nom} · ${choix}` : cal.nom) : "", quantite: 1 });
   });
 }
 
@@ -229,7 +233,9 @@ $("coordonnees").addEventListener("submit", async (e) => {
     const p = catalogue.produits.find((x) => x.id === l._produitId) || catalogue.produits.find((x) => x.nom === l.produit);
     if (!p || p.actif === false) return true;
     if (estSurMesure(p.id)) return !(l.calibre === OBJET_LIGNE || / · \d+ cartouches$/.test(l.calibre || ""));
-    return famillesDe(p).length > 0 && !l.calibre;
+    if (famillesDe(p).length > 0 && !l.calibre) return true;
+    const calObj = catalogue.calibres.find((c) => c.nom === calibreSeul(l.calibre));
+    return estBoite(p.id) && calObj && optionsContenance(contenance(calObj, p.id)).length > 1 && !l.calibre.includes(" · ");
   });
   if (incomplete >= 0) return alerteCoord(`La boîte n° ${incomplete + 1} de ton panier est incomplète : touche « Modifier » pour choisir la taille, le calibre et le nombre de cartouches, ou « Retirer ».`);
   const nom = f.nom.value.trim().replace(/\s+/g, " ");
