@@ -21,7 +21,7 @@
   {
    "id": "petite",
    "nom": "Petite boîte",
-   "description": "Petit format, dont la boîte de 50 cartouches de pistolet ou de .22.",
+   "description": "Un peu plus grand que la Mini : boîtes compactes et petites boîtes de carabine.",
    "prix": 10,
    "libellePrix": "10 €",
    "avecCalibre": true,
@@ -40,9 +40,9 @@
   {
    "id": "normale-petit",
    "nom": "Boîte normale – petit calibre",
-   "description": "Armes de poing et .22 : les modèles plus volumineux (.357, .454, .22 WMR…).",
-   "prix": 15,
-   "libellePrix": "15 €",
+   "description": "Armes de poing et .22 : la boîte standard (50 cartouches de pistolet, 120 de .22) et les modèles plus volumineux.",
+   "prix": 10,
+   "libellePrix": "10 à 15 €",
    "avecCalibre": true,
    "categoriesCalibre": [
     "petit"
@@ -130,10 +130,11 @@
    "actif": true,
    "ordre": 10,
    "capacites": {
-    "petite": "50",
+    "normale": "50",
     "grande": "100"
    },
    "prix": {
+    "normale": 10,
     "grande": 20
    }
   },
@@ -167,10 +168,12 @@
    "ordre": 40,
    "capacites": {
     "mini": "18 ou 25",
-    "petite": "50 ou 50 (compacte)",
+    "petite": "50 (compacte)",
+    "normale": "50",
     "grande": "150"
    },
    "prix": {
+    "normale": 10,
     "grande": 20
    }
   },
@@ -182,11 +185,12 @@
    "ordre": 50,
    "capacites": {
     "mini": "10, 15, 18 ou 25",
-    "petite": "50, 50 (compacte), 60 ou 72",
-    "normale": "108 (double compacte)",
+    "petite": "50 (compacte)",
+    "normale": "50, 60, 72 ou 108 (double compacte, 15 €)",
     "grande": "100 ou 150"
    },
    "prix": {
+    "normale": 10,
     "grande": 20
    }
   },
@@ -197,10 +201,11 @@
    "actif": true,
    "ordre": 60,
    "capacites": {
-    "petite": "50",
+    "normale": "50",
     "grande": "100"
    },
    "prix": {
+    "normale": 10,
     "grande": 20
    }
   },
@@ -211,9 +216,11 @@
    "actif": true,
    "ordre": 70,
    "capacites": {
-    "petite": "50"
+    "normale": "50"
    },
-   "prix": {}
+   "prix": {
+    "normale": 10
+   }
   },
   {
    "id": "357-sig",
@@ -222,9 +229,11 @@
    "actif": true,
    "ordre": 80,
    "capacites": {
-    "petite": "50"
+    "normale": "50"
    },
-   "prix": {}
+   "prix": {
+    "normale": 10
+   }
   },
   {
    "id": "357-magnum-38-special",
@@ -238,6 +247,7 @@
     "grande": "100"
    },
    "prix": {
+    "normale": 15,
     "grande": 25
    }
   },
@@ -249,10 +259,12 @@
    "ordre": 100,
    "capacites": {
     "mini": "25",
-    "petite": "40 (compacte) ou 50",
+    "petite": "40 (compacte)",
+    "normale": "50",
     "grande": "100"
    },
    "prix": {
+    "normale": 10,
     "grande": 20
    }
   },
@@ -264,10 +276,11 @@
    "ordre": 110,
    "capacites": {
     "mini": "25",
-    "petite": "50",
+    "normale": "50",
     "grande": "100"
    },
    "prix": {
+    "normale": 10,
     "grande": 20
    }
   },
@@ -278,9 +291,11 @@
    "actif": true,
    "ordre": 120,
    "capacites": {
-    "petite": "50"
+    "normale": "50"
    },
-   "prix": {}
+   "prix": {
+    "normale": 10
+   }
   },
   {
    "id": "45-acp",
@@ -290,10 +305,11 @@
    "ordre": 130,
    "capacites": {
     "mini": "25",
-    "petite": "50",
+    "normale": "50",
     "grande": "100"
    },
    "prix": {
+    "normale": 10,
     "grande": 20
    }
   },
@@ -304,9 +320,11 @@
    "actif": true,
    "ordre": 140,
    "capacites": {
-    "petite": "50"
+    "normale": "50"
    },
-   "prix": {}
+   "prix": {
+    "normale": 10
+   }
   },
   {
    "id": "454-casull",
@@ -317,7 +335,9 @@
    "capacites": {
     "normale": "50"
    },
-   "prix": {}
+   "prix": {
+    "normale": 15
+   }
   },
   {
    "id": "22-lr",
@@ -327,10 +347,12 @@
    "ordre": 160,
    "capacites": {
     "mini": "25, 32, 36 ou 49",
-    "petite": "50 (compacte), 60 (compacte), 78 (compacte), 105, 112 ou 120",
+    "petite": "50 (compacte), 60 (compacte) ou 78 (compacte)",
+    "normale": "105, 112 ou 120",
     "grande": "300"
    },
    "prix": {
+    "normale": 10,
     "grande": 20
    }
   },
@@ -343,7 +365,9 @@
    "capacites": {
     "normale": "120"
    },
-   "prix": {}
+   "prix": {
+    "normale": 15
+   }
   },
   {
    "id": "17-hmr",
@@ -354,7 +378,9 @@
    "capacites": {
     "normale": "120"
    },
-   "prix": {}
+   "prix": {
+    "normale": 15
+   }
   },
   {
    "id": "17-hornet",

@@ -4,11 +4,11 @@ Mémoire entre les sessions de travail : à lire avant toute modification. Prime
 
 ## Reprendre dans un nouveau chat (lire en premier)
 
-État au 09/12/2026 : **v7.15 en ligne (`?v=29`)**. Rien en attente.
+État au 09/12/2026 : **v7.16 en ligne (`?v=30`)**. Rien en attente.
 
 1. Cloner `Goombana67/boites-apt` (dépôt public, branche `main`, publié tel quel par GitHub Pages, pas de compilation). Pousser avec `git -c push.negotiate=true push`.
 2. Pour situer le code : section « Fichiers » ci-dessous. Admin = `admin.html` + `js/admin.js` (onglets Commandes, Impressions, Stock, Photos, Saisie, Réglages). Client = `index.html` + `js/commande.js`. Suivi de commande (étapes, modèles de message) = `js/suivi.js`. Composition d'une boîte = `js/panier.js`. Aperçu du couvercle = `js/apercu.js`. Styles = `css/style.css` (commun + client) et `css/admin.css`.
-3. **Après chaque modification de CSS/JS : augmenter le numéro de version partout** (`sed -i 's/?v=29/?v=30/g' index.html admin.html js/*.js`), sinon les téléphones gardent l'ancienne version.
+3. **Après chaque modification de CSS/JS : augmenter le numéro de version partout** (`sed -i 's/?v=30/?v=31/g' index.html admin.html js/*.js`), sinon les téléphones gardent l'ancienne version.
 4. **Aperçu local sans toucher aux vraies données** : `python3 outils/maquette/rendu.py '[["imp","admin.html",390,844,"document.querySelector(\"[data-onglet=imprimer]\").click()"],["client","index.html",390,844,""]]'` → captures dans `outils/maquette/captures/`, liste des erreurs JS affichée. Données inventées dans `rendu.py` (3 commandes, imprimeurs Yoann/Florian/Bernard), Firebase remplacé par des faux modules. Pratique et économe pour vérifier une mise en page avant de publier.
 5. **Vérification en ligne** : page de commande vérifiable sans connexion. L'admin exige une connexion Google d'un admin : par le Chrome de Yoann (extension Claude, déjà connecté) ou par le navigateur intégré de l'appli si Yoann s'y est connecté. Les mots de passe restent à Yoann. Commandes de test : données inventées, à supprimer ensuite ; ne jamais toucher aux vraies commandes ni à l'article de stock réel.
 6. **Règles Firestore** : modifier `firestore.rules`, puis les publier dans la console Firebase (Firestore → Règles), en remplaçant le texte de l'éditeur, par exemple en JS : `document.querySelector('.cm-content').cmView.view.dispatch({changes:{from:0,to:view.state.doc.length,insert:TEXTE}})`, puis « Publier ». Yoann autorise à cliquer soi-même sur « Publier » (09/12/2026). Garder la console identique au fichier. **Publier les règles avant de pousser du code qui en dépend.** Attention à la limite de 1 000 expressions par requête (voir « 10 lignes maximum »).
@@ -137,6 +137,12 @@ Mémoire entre les sessions de travail : à lire avant toute modification. Prime
   - Pour l'imprimeur : le nombre de cartouches (et « compacte ») désigne le modèle Layer51 ; par exemple, Petite .308 10 cartouches = la Pocket .308.
   - Note « pas de modèle tout prêt » : seulement pour les formats plus petits ou plus grands que ceux proposés, pas pour un trou au milieu.
   - Vérification (`outils/verif-bareme.py`) : les 146 choix lus en ligne correspondent au calcul ; Mini 5 € seulement, Petite 10 €, Normale 15 €, Grande 20 à 30 € ; ordre respecté ; poids sans chevauchement ; 30 € = 3 boîtes. Commandes en cours strictement identiques avant et après l'écriture.
+- **Normale petit calibre en fourchette (v7.16, 09/12/2026, demande de Yoann ; complète la v7.14)** : la boîte standard Layer51 des armes de poing et de la .22 (famille « petit », hors versions compactes), à 10 €, reste une **Normale petit calibre** (avant v7.14 c'était déjà le cas). Formats et prix : **Mini 5 € · Petite 10 € · Normale petit calibre 10 à 15 € · Normale gros calibre 15 € · Grande 20 à 30 €**. Aucun format plus grand n'est moins cher qu'un plus petit (égalité possible à 10 € entre Petite et Normale petit calibre).
+  - Normale petit calibre à 10 € : 9 mm 50/60/72, .380, .40, 10 mm, .45 ACP, .38 Super, .38 TPC, .357 SIG, .44 Mag, .45 Colt, 5,7×28 (50 cartouches), .22 LR 105/112/120. À 15 € : .357/.38 50, .454, .22 WMR, .17 HMR, 9 mm 108 double compacte. Prix stocké dans `prix.normale` des calibres ; produit « normale-petit » : `prix` 10 (secours « Autre calibre »), `libellePrix` « 10 à 15 € ».
+  - Petite (10 €) : versions compactes (9 mm 50, .380 50, .40 40, .22 LR 50/60/78), MINI .357/.38, petites boîtes de carabine (Pocket et MINI), .17 Hornet, 6,5×55 SE.
+  - Calcul : `outils/bareme-prix.py` (`v3`). Contrôle : `outils/verif-bareme.py` (liste lue sur le site en entrée).
+  - Correction : la fourchette de cartouches des cartes comptait aussi les prix entre parenthèses (ex. « 15 à 120 » pour la Normale petit calibre) ; elle ne compte plus que les nombres de cartouches.
+  - Vérifié : base Firestore = calcul pour les 59 calibres et les 7 produits ; 146 choix en ligne = calcul ; commandes en cours strictement identiques avant et après l'écriture.
 - **Lien des fichiers 3D** : stocké dans `prive/reglages` (admins seulement), pas dans le dépôt public ; modifiable dans Réglages ; bouton « Fichiers 3D (Drive) » dans À imprimer.
 
 ## Tests réalisés le 08/12/2026 (en ligne, affichage 390 px de large)
@@ -196,6 +202,8 @@ Mémoire entre les sessions de travail : à lire avant toute modification. Prime
 - 09/12/2026 (v7.13, `?v=27`) : prix selon le poids de plastique (voir Décisions). Code publié avant les données. Contrôle des 146 choix en ligne. Commandes en cours inchangées.
 
 - 09/12/2026 (v7.14–7.15, `?v=28`, `?v=29`) : un format = un prix ; nombres en double fusionnés dans les listes (« 50 ou 50 » → « 50 »). Vérifié en ligne (3 contrôles automatiques).
+
+- 09/12/2026 (v7.16, `?v=30`) : Normale petit calibre 10 à 15 € (boîte standard pistolet et .22 à 10 €), correction de la fourchette de cartouches. Triple contrôle en ligne.
 
 ## Reste à faire
 

@@ -1,9 +1,9 @@
 // Page de commande publique.
-import { db, doc, getDoc, writeBatch, serverTimestamp } from "./firebase.js?v=29";
-import { ntfy } from "./config.js?v=29";
-import { esc, chargerCatalogue, visuelProduit, photosDe, normTel, genNumero, totalLignes, libelleTotal, LIMITES, contenance, FAMILLES, chargerVitrine, estSurMesure, OBJET_LIGNE, famillesDe, calibresEnVente, estBoite, TAILLES, formeDuProduit, optionsContenance, calibreSeul, groupesCalibres, prixBoite, fourchettePrix, euros } from "./commun.js?v=29";
-import { creerConfigurateur, rendrePanier, lignesPourEnvoi, descLigne, pastillesLigne } from "./panier.js?v=29";
-import { ETAPES } from "./suivi.js?v=29";
+import { db, doc, getDoc, writeBatch, serverTimestamp } from "./firebase.js?v=30";
+import { ntfy } from "./config.js?v=30";
+import { esc, chargerCatalogue, visuelProduit, photosDe, normTel, genNumero, totalLignes, libelleTotal, LIMITES, contenance, FAMILLES, chargerVitrine, estSurMesure, OBJET_LIGNE, famillesDe, calibresEnVente, estBoite, TAILLES, formeDuProduit, optionsContenance, calibreSeul, groupesCalibres, prixBoite, fourchettePrix, euros } from "./commun.js?v=30";
+import { creerConfigurateur, rendrePanier, lignesPourEnvoi, descLigne, pastillesLigne } from "./panier.js?v=30";
+import { ETAPES } from "./suivi.js?v=30";
 
 const $ = (id) => document.getElementById(id);
 const CLE = "boites-apt-panier";
@@ -35,7 +35,8 @@ async function demarrer() {
   });
   // Contenance de chaque taille, tous calibres confondus (ex. « 10 à 32 cartouches selon le calibre »).
   const fourchette = (x) => {
-    const n = calibresEnVente(x, catalogue.calibres).flatMap((c) => (contenance(c, x.id).match(/\d+/g) || []).map(Number));
+    // Nombres de cartouches seulement (pas les prix ni les notes entre parenthèses).
+    const n = calibresEnVente(x, catalogue.calibres).flatMap((c) => optionsContenance(contenance(c, x.id)).map((o) => Number(o.n)).filter((v) => v > 0));
     if (!n.length) return "";
     const a = Math.min(...n), b = Math.max(...n);
     return a === b ? `${a} cartouches` : `${a} à ${b} cartouches selon le calibre`;

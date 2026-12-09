@@ -145,3 +145,47 @@ def v2():
 
 if __name__ == "__main__" and len(sys.argv) > 1 and sys.argv[1] == "v2":
     print(json.dumps(v2(), ensure_ascii=False))
+
+# --- Version 3 (09/12/2026, demande de Yoann) : comme la v2, mais la boîte standard Layer51 des armes de poing
+# et de la .22 (famille « petit », hors versions compactes) reste une Normale petit calibre, à son prix de 10 €.
+# Formats : Mini 5 € ; Petite 10 € ; Normale petit calibre 10 à 15 € ; Normale gros calibre 15 € ; Grande 20 à 30 €.
+PETIT = {"5-7x28", "25-acp", "32-acp", "380-acp", "9-mm-9x19", "38-super", "38-tpc", "357-sig", "357-magnum-38-special",
+         "40-s-w", "10-mm", "44-magnum", "45-acp", "45-colt", "454-casull", "22-lr", "22-wmr-22-mag", "17-hmr"}
+PRIX_PRODUIT = {"mini": 5, "petite": 10, "normale": 15}
+
+def format_v3(cid, t_layer51, note, p):
+    if cid in PETIT and t_layer51 == "normale" and "compacte" not in note and p == 10:
+        return "normale"
+    return FORMAT[p]
+
+def v3():
+    out = {}
+    for cid, tailles in T.items():
+        par = {}
+        for t, opts in tailles.items():
+            for n, note, g in opts:
+                p = prix(g)
+                par.setdefault(format_v3(cid, t, note, p), []).append((n, note, g, p))
+        cap, px = {}, {}
+        for f in ORDRE_T:
+            if f not in par: continue
+            opts = sorted(par[f], key=lambda o: (o[0], o[1]))
+            vus = [(n, note) for n, note, _, _ in opts]
+            assert len(vus) == len(set(vus)), (cid, f, vus)
+            prixs = [o[3] for o in opts]
+            if f == "grande" or (f == "normale" and cid in PETIT):
+                defaut = max(set(prixs), key=lambda v: (prixs.count(v), -v))
+                px[f] = defaut
+            else:
+                defaut = PRIX_PRODUIT[f]
+                assert all(p == defaut for p in prixs), (cid, f, prixs)
+            parts = []
+            for n, note, g, p in opts:
+                dedans = [x for x in (note, f"{p} €" if p != defaut else "") if x]
+                parts.append(f"{n} ({', '.join(dedans)})" if dedans else str(n))
+            cap[f] = parts[0] if len(parts) == 1 else ", ".join(parts[:-1]) + " ou " + parts[-1]
+        out[cid] = {"capacites": cap, "prix": px}
+    return out
+
+if __name__ == "__main__" and len(sys.argv) > 1 and sys.argv[1] == "v3":
+    print(json.dumps(v3(), ensure_ascii=False))
