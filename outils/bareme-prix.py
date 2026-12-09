@@ -73,7 +73,7 @@ T = {
  "calibre-16": {"grande": [(15, "", 201), (30, "", 329)]},
  "calibre-20": {"grande": [(15, "", 201), (30, "", 329)]},
  "calibre-28": {"grande": [(28, "", 204)]},
- "410": {"grande": [(36, "", 210), (72, "", 370)]},
+ "410": {"grande": [(36, "", 210), (72, "", 378)]},  # 72 : couvercle 82 + loquets 8 + fond 162 + insert 126
 }
 
 def texte(opts, defaut):

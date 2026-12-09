@@ -4,7 +4,7 @@ import {
   esc, euros, AUTRE, AUTRE_CALIBRE, COUVERCLE_STANDARD, FAMILLES, LIMITES,
   calibresPour, famillesDe, totalLignes, libelleTotal, pastille, apercuCouvercle, formeDuProduit, contenance, TAILLES,
   estSurMesure, OBJET_LIGNE, groupesCalibres, calibresEnVente, estBoite, optionsContenance, nombresContenance, calibreSeul, choixDeLigne, prixBoite,
-} from "./commun.js?v=30";
+} from "./commun.js?v=31";
 
 const OBJET = "__objet";
 const NB_MESURE_MAX = 500;
@@ -188,7 +188,9 @@ export function creerConfigurateur(form, catalogue, { onAjout, mode = "liste", l
     }
     const q = parseInt(f.quantite.value, 10) || 1;
     const pu = prixCourant();
-    const prix = typeof pu === "number" ? ` · ${euros(pu * q)}` : !estBoite(p.id) && p.libellePrix ? ` · ${p.libellePrix}` : "";
+    const prix = typeof pu === "number" ? ` · ${euros(pu * q)}`
+      : !estBoite(p.id) && p.libellePrix ? ` · ${p.libellePrix}`
+      : estBoite(p.id) && f.calibre.value && optionsCourantes().length < 2 ? " · prix à confirmer" : "";
     $('[data-role="ajouter"]').textContent = (edition === null ? libelleAjout : "Mettre à jour") + (libelleAjout === "Ajouter au panier" ? prix : "");
   }
 
@@ -247,7 +249,9 @@ export function creerConfigurateur(form, catalogue, { onAjout, mode = "liste", l
     const actuel = () => (p) => (p === avant ? prixCourant() : null);
     const prixU = (p) => { const u = actuel()(p); return typeof u === "number" ? euros(u) : prixTaille(p); };
     const total = (p) => { const u = actuel()(p); if (typeof u === "number") return euros(u * q); const b = bornesTaille(p); return b ? fourchette(b, q) : "à confirmer"; };
-    const cont = (p) => { const n = nombresContenance(contenance(calObj, p.id)); return n ? `${n} cartouches` : "à confirmer"; };
+    // Boîte actuelle : le nombre déjà choisi s'il y en a un ; nouvelle boîte : les nombres possibles.
+    const choixActuel = optionsCourantes().find((o) => o.libelle === radio("nbCartouches"));
+    const cont = (p) => { const n = p === avant && choixActuel ? choixActuel.n : nombresContenance(contenance(calObj, p.id)); return n ? `${n} cartouches` : "à confirmer"; };
     const nomCal = calObj ? calObj.nom.split(" / ")[0] : "";
     const d = document.createElement("dialog");
     d.className = "dialogue-taille";
