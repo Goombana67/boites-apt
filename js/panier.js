@@ -4,13 +4,13 @@ import {
   esc, euros, AUTRE, AUTRE_CALIBRE, COUVERCLE_STANDARD, FAMILLES, LIMITES,
   calibresPour, famillesDe, totalLignes, libelleTotal, pastille, apercuCouvercle, formeDuProduit, contenance, TAILLES,
   estSurMesure, OBJET_LIGNE, groupesCalibres, calibresEnVente, estBoite, optionsContenance, nombresContenance, calibreSeul, choixDeLigne, prixBoite,
-} from "./commun.js?v=31";
+} from "./commun.js?v=32";
 
 const OBJET = "__objet";
 const NB_MESURE_MAX = 500;
 
 // mode « fixe » : le produit est choisi ailleurs (page de commande) ; « liste » : menu des produits (admin).
-export function creerConfigurateur(form, catalogue, { onAjout, mode = "liste", libelleAjout = "Ajouter au panier", onChangerTaille = null }) {
+export function creerConfigurateur(form, catalogue, { onAjout, mode = "liste", libelleAjout = "Ajouter au panier", onChangerTaille = null, prixAuBouton = libelleAjout === "Ajouter au panier" }) {
   const produits = () => catalogue.produits.filter((p) => p.actif !== false);
   let edition = null;
   let cleChoix = null;
@@ -26,10 +26,12 @@ export function creerConfigurateur(form, catalogue, { onAjout, mode = "liste", l
     : `<div class="gammes" role="group" aria-label="Gamme de filament">${groupes.map((g, i) => `<button type="button" class="puce-gamme ${i ? "" : "on"}" data-gamme="${esc(g)}" data-pour="${nom}" aria-pressed="${!i}">${esc(g || "Autres")}</button>`).join("")}</div>
       ${groupes.map((g, i) => `<div class="teintes" role="radiogroup" data-teintes-gamme="${esc(g)}" data-pour="${nom}" ${i ? "hidden" : ""}>${ronds(couleurs.filter((c) => (gammes[c] || "") === g), nom)}</div>`).join("")}`;
 
+  // Côté admin (mode « liste »), on s'adresse à Yoann et Florian, pas au client.
+  const client = mode === "fixe";
   form.innerHTML = `
-    <div class="apercu" aria-live="polite"></div>
-    <label class="champ" data-bloc="produit" ${mode === "fixe" ? "hidden" : ""}>Produit
+    <label class="champ" data-bloc="produit" ${client ? "hidden" : ""}>Boîte
       <select name="produit"></select></label>
+    <div class="apercu" aria-live="polite"></div>
     <label class="champ" data-bloc="calibre">Calibre
       <select name="calibre"></select></label>
     <p class="aide" data-bloc="aide-calibre" hidden>Ton calibre n'y est pas ? Cette taille n'existe pas encore pour lui : choisis une autre taille, ou la boîte sur mesure.</p>
@@ -42,9 +44,9 @@ export function creerConfigurateur(form, catalogue, { onAjout, mode = "liste", l
     <p class="contenance" data-contenance hidden></p>
     <label class="champ" data-autre="calibre" hidden>Quel calibre ?
       <input name="calibreAutre" maxlength="30" autocomplete="off" placeholder="ex. 6,5×47 Lapua"></label>
-    <label class="champ" data-bloc="nombre" hidden>Combien de cartouches veux-tu ranger ?
+    <label class="champ" data-bloc="nombre" hidden>${client ? "Combien de cartouches veux-tu ranger ?" : "Nombre de cartouches"}
       <input name="nombre" type="number" inputmode="numeric" min="1" max="${NB_MESURE_MAX}" placeholder="ex. 50">
-      <span class="aide">On te confirme le prix au stand.</span></label>
+      <span class="aide">${client ? "On te confirme le prix au stand." : "Prix à fixer ensuite dans la commande."}</span></label>
     <p class="aide" data-bloc="objet" hidden>Décris l'objet à ranger et ses dimensions dans « Précisions », en bas de la commande.</p>
     <fieldset class="champ" data-bloc="couleurs">
       <legend>Couleur de la boîte <b class="choix-nom" data-nom="couleurBoite"></b></legend>
@@ -60,7 +62,7 @@ export function creerConfigurateur(form, catalogue, { onAjout, mode = "liste", l
     </fieldset>
     <label class="champ" data-autre="couleurCouvercle" hidden>Quelle couleur pour l'écriture et l'insert ?
       <input name="couleurCouvercleAutre" maxlength="${LIMITES.couleur - 8}" autocomplete="off"></label>
-    <label class="champ" data-bloc="couleurs"><span>Ton nom ou pseudo sur le couvercle <span class="facultatif">facultatif</span></span>
+    <label class="champ" data-bloc="couleurs"><span>${client ? "Ton nom ou pseudo" : "Nom ou pseudo"} sur le couvercle <span class="facultatif">facultatif</span></span>
       <input name="texteCouvercle" maxlength="${LIMITES.texteCouvercle}" autocomplete="off" placeholder="ex. XENO">
       <span class="aide">Le calibre et le dessin de la munition sont toujours imprimés.</span></label>
     <p class="erreur" role="alert" hidden></p>
@@ -184,14 +186,15 @@ export function creerConfigurateur(form, catalogue, { onAjout, mode = "liste", l
       $(".apercu").innerHTML = apercuCouvercle({
         forme, couleurBoite: valeur("couleurBoite"), couleurEncre: valeur("couleurCouvercle"),
         calibre: cal, texte: f.texteCouvercle.value.trim(), famille: famCal,
-      }) + `<p class="apercu-note">Aperçu indicatif de ta ${esc(p.nom.toLowerCase())}</p>`;
+      }) + `<p class="apercu-note">Aperçu indicatif de ${client ? "ta" : "la"} ${esc(p.nom.toLowerCase())}</p>`;
     }
     const q = parseInt(f.quantite.value, 10) || 1;
     const pu = prixCourant();
-    const prix = typeof pu === "number" ? ` · ${euros(pu * q)}`
-      : !estBoite(p.id) && p.libellePrix ? ` · ${p.libellePrix}`
-      : estBoite(p.id) && f.calibre.value && optionsCourantes().length < 2 ? " · prix à confirmer" : "";
-    $('[data-role="ajouter"]').textContent = (edition === null ? libelleAjout : "Mettre à jour") + (libelleAjout === "Ajouter au panier" ? prix : "");
+    const prix = typeof pu === "number" ? euros(pu * q)
+      : !estBoite(p.id) && p.libellePrix ? p.libellePrix
+      : estBoite(p.id) && f.calibre.value && optionsCourantes().length < 2 ? "prix à confirmer" : "";
+    // Libellé et prix sur deux lignes, pour que le montant ne soit jamais coupé en deux sur téléphone.
+    $('[data-role="ajouter"]').innerHTML = `<span>${esc(edition === null ? libelleAjout : "Mettre à jour")}</span>${prixAuBouton && prix ? `<small class="prix-bouton">${esc(prix)}</small>` : ""}`;
   }
 
   // Produit en vente d'une taille donnée qui propose ce calibre (ex. normale petit / gros calibre).
@@ -430,9 +433,19 @@ export function pastillesLigne(l) {
   return `<span class="duo-teintes">${pastille(l.couleurBoite, "pastille mini")}${l.couleurCouvercle ? pastille(l.couleurCouvercle, "pastille mini") : ""}</span>`;
 }
 
-export function rendrePanier(el, lignes, { onModifier, onSupprimer } = {}) {
+// Détail d'une ligne sur plusieurs lignes courtes (calibre, couleurs, texte), plus facile à relire que descLigne.
+export function detailLigne(l) {
+  const parts = [];
+  if (l.calibre) parts.push(`<span class="dl-calibre">${esc(l.calibre)}</span>`);
+  if (l.couleurBoite) parts.push(`<span>Boîte ${esc(l.couleurBoite)}${l.couleurCouvercle ? ` · écriture & insert ${esc(l.couleurCouvercle)}` : ""}</span>`);
+  if (l.texteCouvercle) parts.push(`<span>Sur le couvercle : « ${esc(l.texteCouvercle)} »</span>`);
+  if (l.couvercle && l.couvercle !== COUVERCLE_STANDARD) parts.push(`<span>${esc(l.couvercle.toLowerCase())}</span>`);
+  return parts.join("");
+}
+
+export function rendrePanier(el, lignes, { onModifier, onSupprimer, texteVide = "Ton panier est vide. Choisis une boîte ci-dessus pour commencer." } = {}) {
   if (!lignes.length) {
-    el.innerHTML = `<p class="vide">Ton panier est vide. Choisis une boîte ci-dessus pour commencer.</p>`;
+    el.innerHTML = `<p class="vide">${esc(texteVide)}</p>`;
     return;
   }
   const { connu, aConfirmer } = totalLignes(lignes);
@@ -440,7 +453,7 @@ export function rendrePanier(el, lignes, { onModifier, onSupprimer } = {}) {
     <li class="ligne">
       ${pastillesLigne(l)}
       <div class="ligne-txt"><strong>${l.quantite} × ${esc(l.produit)}</strong>
-        <span>${esc(descLigne(l))}</span></div>
+        ${detailLigne(l)}</div>
       <div class="ligne-prix">${typeof l.prixUnitaire === "number" ? euros(l.prixUnitaire * l.quantite) : "à confirmer"}</div>
       <div class="ligne-actions">
         ${onModifier ? `<button type="button" class="btn petit" data-modifier="${i}">Modifier</button>` : ""}

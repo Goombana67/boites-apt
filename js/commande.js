@@ -1,9 +1,9 @@
 // Page de commande publique.
-import { db, doc, getDoc, writeBatch, serverTimestamp } from "./firebase.js?v=31";
-import { ntfy } from "./config.js?v=31";
-import { esc, chargerCatalogue, visuelProduit, photosDe, normTel, genNumero, totalLignes, libelleTotal, LIMITES, contenance, FAMILLES, chargerVitrine, estSurMesure, OBJET_LIGNE, famillesDe, calibresEnVente, estBoite, TAILLES, formeDuProduit, optionsContenance, calibreSeul, groupesCalibres, prixBoite, fourchettePrix, euros } from "./commun.js?v=31";
-import { creerConfigurateur, rendrePanier, lignesPourEnvoi, descLigne, pastillesLigne } from "./panier.js?v=31";
-import { ETAPES } from "./suivi.js?v=31";
+import { db, doc, getDoc, writeBatch, serverTimestamp } from "./firebase.js?v=32";
+import { ntfy } from "./config.js?v=32";
+import { esc, chargerCatalogue, visuelProduit, photosDe, normTel, genNumero, totalLignes, libelleTotal, LIMITES, contenance, FAMILLES, chargerVitrine, estSurMesure, OBJET_LIGNE, famillesDe, calibresEnVente, estBoite, TAILLES, formeDuProduit, optionsContenance, calibreSeul, groupesCalibres, prixBoite, fourchettePrix, euros } from "./commun.js?v=32";
+import { creerConfigurateur, rendrePanier, lignesPourEnvoi, detailLigne, pastillesLigne } from "./panier.js?v=32";
+import { ETAPES } from "./suivi.js?v=32";
 
 const $ = (id) => document.getElementById(id);
 const CLE = "boites-apt-panier";
@@ -39,15 +39,15 @@ async function demarrer() {
     const n = calibresEnVente(x, catalogue.calibres).flatMap((c) => optionsContenance(contenance(c, x.id)).map((o) => Number(o.n)).filter((v) => v > 0));
     if (!n.length) return "";
     const a = Math.min(...n), b = Math.max(...n);
-    return a === b ? `${a} cartouches` : `${a} à ${b} cartouches selon le calibre`;
+    return a === b ? `${a} cartouches` : `${a} à ${b} cartouches`;
   };
   $("catalogue").innerHTML = actifs.map((x) => {
     const photos = photosDe(x);
     return `<li class="taille" data-produit="${esc(x.id)}">
       <button type="button" class="taille-tete" aria-expanded="false" aria-controls="corps-${esc(x.id)}">
         <span class="taille-vignette">${visuelProduit({ ...x, photos: photos.slice(0, 1) })}</span>
-        <span class="taille-texte"><span class="taille-nom">${esc(x.nom)}</span>${x.description ? `<span class="taille-desc">${esc(x.description)}</span>` : ""}${fourchette(x) ? `<span class="taille-contenance">${esc(fourchette(x))}</span>` : ""}</span>
-        <span class="taille-prix">${esc(fourchettePrix(x, catalogue.calibres))}</span>
+        <span class="taille-texte">${nomTaille(x.nom)}${x.description ? `<span class="taille-desc">${esc(x.description)}</span>` : ""}${fourchette(x) ? `<span class="taille-contenance">${esc(fourchette(x))}</span>` : ""}</span>
+        <span class="taille-prix">${esc(fourchettePrix(x, catalogue.calibres))}<span class="taille-ouvrir" aria-hidden="true"></span></span>
       </button>
       <div class="taille-corps" id="corps-${esc(x.id)}" hidden>
         ${photos.length ? `<div class="exemples">${photos.map((u, i) => `<button type="button" class="exemple" data-i="${i}" aria-label="Agrandir l'exemple ${i + 1}"><img src="${esc(u)}" alt="${esc(x.nom)}, exemple ${i + 1}" loading="lazy"></button>`).join("")}</div>
@@ -87,8 +87,15 @@ async function demarrer() {
     ouvrirTaille(li.dataset.produit);
   });
   $("barre-aller").onclick = () => $("bloc-panier").scrollIntoView({ behavior: "smooth", block: "start" });
+  $("ajouter-autre").onclick = () => $("t-boites").scrollIntoView({ behavior: "smooth", block: "start" });
   new IntersectionObserver((ent) => { visibles = ent[0].isIntersecting; majBarre(); }, { threshold: 0.05 }).observe($("bloc-panier"));
   majPanier();
+}
+
+// Nom d'une taille sur sa carte : « Boîte normale – petit calibre » → nom + précision en dessous, plus lisible sur téléphone.
+function nomTaille(nom) {
+  const m = String(nom).match(/^(.*?)\s[–-]\s(.+)$/);
+  return m ? `<span class="taille-nom">${esc(m[1])} <span class="taille-qualif">${esc(m[2])}</span></span>` : `<span class="taille-nom">${esc(nom)}</span>`;
 }
 
 // « Compose ta boîte » : le client choisit son calibre, voit les tailles qui le prennent avec leur contenance,
@@ -214,6 +221,10 @@ function majPanier() {
     },
     onSupprimer(i) { lignes.splice(i, 1); sauver(); majPanier(); },
   });
+  // Coordonnées demandées seulement une fois le panier commencé : la page reste courte au début.
+  $("ajouter-autre").hidden = !lignes.length || lignes.length >= LIMITES.lignes;
+  $("coord-attente").hidden = !!lignes.length;
+  $("coordonnees").hidden = !lignes.length;
   majBarre();
 }
 
@@ -321,16 +332,16 @@ function afficherConfirmation(numero, envoi, connu, aConfirmer) {
     <p class="ticket-label">Ton numéro</p>
     <p class="numero">${esc(numero)}</p>
     <p class="ticket-consigne">Montre ce numéro au stand. Fais une capture d'écran pour le garder.</p>
-    <ul class="lignes recap">${envoi.map((l) => `<li class="ligne">${pastillesLigne(l)}<div class="ligne-txt"><strong>${l.quantite} × ${esc(l.produit)}</strong><span>${esc(descLigne(l))}</span></div></li>`).join("")}</ul>
+    <ul class="lignes recap">${envoi.map((l) => `<li class="ligne">${pastillesLigne(l)}<div class="ligne-txt"><strong>${l.quantite} × ${esc(l.produit)}</strong>${detailLigne(l)}</div></li>`).join("")}</ul>
     <p class="total"><span>Total</span><strong>${esc(libelleTotal(connu, aConfirmer))}</strong></p>
     <p class="ticket-consigne">Retrait et paiement en main propre au stand. Yoann ou Florian te préviennent quand c'est prêt.</p>
-    <p class="ticket-consigne">Pour voir où en est ta commande, reviens sur cette page et utilise « Suivre ma commande » avec ton numéro.</p>
+    <p class="ticket-consigne">Tu peux suivre ta commande à tout moment sur cette page, avec ton numéro.</p>
     <button type="button" class="btn" id="voir-suivi">Suivre ma commande</button>
     <button type="button" class="btn lien" id="nouvelle">Passer une autre commande</button>`;
   $("nouvelle").onclick = () => { location.href = location.pathname; };
   $("voir-suivi").onclick = () => { $("suivi-numero").value = numero; montrerSuivi(numero); };
   afficherMes();
-  window.scrollTo({ top: 0, behavior: "smooth" });
+  c.scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
 /* ---------- Suivi de commande ---------- */

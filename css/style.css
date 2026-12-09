@@ -51,6 +51,9 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .marque { font: 800 2.6rem/1 var(--pochoir); letter-spacing: .02em; color: var(--sable); margin: 0 0 10px; }
 .bandeau h1 { font-size: 1.3rem; font-weight: 700; color: #fff; max-width: 28ch; margin: 0 0 8px; }
 .bandeau-info { margin: 0; color: #cdd8c6; font-size: .95rem; max-width: 46ch; }
+.bandeau-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0 0; }
+.bandeau-actions .btn { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; flex: 1 1 auto; white-space: nowrap; padding: 8px 14px; }
+.bandeau .btn.clair { background: transparent; color: #fff; border-color: rgba(255,255,255,.55); }
 
 .page { max-width: 640px; margin: 0 auto; padding: 4px 14px 120px; }
 .pied { text-align: center; color: var(--gris); font-size: .85rem; padding: 0 14px 100px; }
@@ -66,15 +69,21 @@ button, input, select, textarea { font: inherit; color: inherit; }
 
 /* ---------- Catalogue : échelle des tailles ---------- */
 .tailles { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
-.taille { background: var(--blanc); border: 1px solid var(--trait); border-radius: var(--rayon); overflow: hidden; box-shadow: 0 2px 0 var(--trait); }
+/* overflow: clip (et non hidden) pour que l'aperçu du couvercle puisse rester collé en haut de l'écran. */
+.taille { background: var(--blanc); border: 1px solid var(--trait); border-radius: var(--rayon); overflow: hidden; overflow: clip; box-shadow: 0 2px 0 var(--trait); }
 .taille.ouverte { border-color: var(--caisse); box-shadow: 0 2px 0 var(--caisse); }
 .taille-tete { width: 100%; display: grid; grid-template-columns: 76px 1fr auto; gap: 12px; align-items: center; padding: 8px 14px 8px 8px; background: none; border: 0; text-align: left; cursor: pointer; }
 .taille-vignette { width: 76px; height: 76px; border-radius: 10px; overflow: hidden; background: var(--sable-clair); display: block; }
 .taille-vignette img, .taille-vignette svg { width: 100%; height: 100%; object-fit: cover; display: block; }
 .taille-texte { display: grid; gap: 2px; min-width: 0; }
 .taille-nom { font-weight: 700; font-size: 1.05rem; line-height: 1.2; }
+.taille-qualif { display: block; font-size: .85rem; font-weight: 600; color: var(--caisse); }
+.taille-prix { display: grid; justify-items: end; gap: 6px; }
+.taille-ouvrir { font: 700 .72rem/1 var(--texte); color: var(--gris); letter-spacing: .02em; }
+.taille-ouvrir::before { content: "Choisir ›"; }
+.taille.ouverte .taille-ouvrir::before { content: "Fermer ✕"; }
 .taille-desc { color: var(--gris); font-size: .88rem; line-height: 1.3; }
-.taille-prix { font: 800 1.55rem/1 var(--pochoir); color: var(--caisse); white-space: nowrap; text-align: right; }
+.taille-prix { font: 800 1.45rem/1 var(--pochoir); color: var(--caisse); white-space: nowrap; text-align: right; }
 .taille-corps { border-top: 1px dashed var(--trait); padding: 12px 14px 16px; }
 .exemples { display: flex; gap: 8px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; margin: 0 -14px; padding: 0 14px; }
 .exemples::-webkit-scrollbar { display: none; }
@@ -113,6 +122,16 @@ input:focus, select:focus, textarea:focus { border-color: var(--caisse); outline
 .apercu[data-forme="normale"] svg { height: 250px; }
 .apercu[data-forme="mini"] svg { height: 160px; }
 .apercu-note { text-align: center; color: var(--gris); font-size: .78rem; margin: 2px 0 0; }
+/* Page de commande : l'aperçu reste visible en haut de l'écran pendant qu'on choisit couleurs et pseudo. */
+.taille-corps .apercu { position: sticky; top: 0; z-index: 3; margin: 0 -14px; padding: 8px 14px 6px; background: var(--blanc); border-bottom: 1px solid var(--beton); box-shadow: 0 6px 8px -8px rgba(0,0,0,.25); }
+.taille-corps .apercu svg { height: 150px; }
+.taille-corps .apercu[data-forme="normale"] svg { height: 180px; }
+.taille-corps .apercu[data-forme="mini"] svg { height: 120px; }
+@media (min-height: 760px) {
+  .taille-corps .apercu svg { height: 170px; }
+  .taille-corps .apercu[data-forme="normale"] svg { height: 200px; }
+  .taille-corps .apercu[data-forme="mini"] svg { height: 140px; }
+}
 
 /* Pastilles de couleur */
 .teintes { display: grid; grid-template-columns: repeat(auto-fill, minmax(38px, 1fr)); gap: 8px; }
@@ -137,6 +156,8 @@ input:focus, select:focus, textarea:focus { border-color: var(--caisse); outline
 .stepper button { border: 0; background: var(--sable-clair); font-size: 1.4rem; font-weight: 700; cursor: pointer; color: var(--caisse); }
 .stepper input { border: 0; border-radius: 0; text-align: center; font-weight: 700; padding: 0; min-height: 50px; -moz-appearance: textfield; }
 .stepper input::-webkit-inner-spin-button { -webkit-appearance: none; }
+.ajout .btn.action { display: grid; place-content: center; justify-items: center; gap: 1px; line-height: 1.15; }
+.prix-bouton { font: 800 1.15rem/1 var(--pochoir); letter-spacing: .02em; white-space: nowrap; }
 
 /* ---------- Boutons ---------- */
 .btn { min-height: 46px; padding: 8px 16px; border-radius: var(--rayon-champ); border: 1.5px solid var(--caisse); background: var(--blanc); color: var(--caisse); font-weight: 700; cursor: pointer; }
@@ -159,14 +180,17 @@ input:focus, select:focus, textarea:focus { border-color: var(--caisse); outline
 .ligne:not(:has(.duo-teintes)) { grid-template-columns: 1fr auto; }
 .ligne-txt { display: grid; min-width: 0; }
 .ligne-txt span { color: var(--gris); font-size: .9rem; }
+.ligne-txt .dl-calibre { color: var(--encre); font-weight: 600; }
 .ligne-prix { font-weight: 700; white-space: nowrap; }
 .ligne-actions { grid-column: 1 / -1; display: flex; gap: 8px; }
 .ligne-actions:empty { display: none; }
 .ligne.vient-ajouter { animation: ajoute 1.2s ease-out; }
 @keyframes ajoute { from { background: #fde3d2; } to { background: transparent; } }
-.total { display: flex; justify-content: space-between; align-items: baseline; margin: 12px 0 0; padding-top: 12px; border-top: 2px solid var(--encre); }
+.total { display: flex; justify-content: space-between; align-items: center; margin: 12px 0 0; padding-top: 12px; border-top: 2px solid var(--encre); }
 .total strong { font: 800 1.7rem/1 var(--pochoir); color: var(--caisse); }
 .vide { color: var(--gris); margin: 0; }
+.ajouter-autre { width: 100%; margin-top: 10px; border-style: dashed; background: transparent; }
+.attente-coord { color: var(--gris); margin: 0; border-style: dashed; background: transparent; }
 
 /* Barre panier fixée en bas */
 .barre-panier {

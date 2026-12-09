@@ -6,13 +6,13 @@ import {
 import {
   app, db, collection, doc, getDoc, setDoc, updateDoc, deleteDoc, onSnapshot, query, orderBy, serverTimestamp,
   runTransaction, writeBatch, increment,
-} from "./firebase.js?v=31";
+} from "./firebase.js?v=32";
 import {
   esc, euros, fmtTel, normTel, genNumero, totalLignes, dateFr, chargerCatalogue, visuelProduit,
   famillesDe, photosDe, pastille, reduireImage, vitrineParDefaut, VITRINE_MAX, apercuCouvercle, formeDuProduit, contenance, TAILLES, calibreSeul, choixDeLigne, nombresContenance, STATUTS, PARAMETRES_DEFAUT, LIMITES, FAMILLES,
-} from "./commun.js?v=31";
-import { creerConfigurateur, rendrePanier, lignesPourEnvoi, descLigne, pastillesLigne } from "./panier.js?v=31";
-import { ETAPES, etapeDe, libelleEtape, suiviPublic, lienSuivi, MODELES_DEFAUT, remplirModele } from "./suivi.js?v=31";
+} from "./commun.js?v=32";
+import { creerConfigurateur, rendrePanier, lignesPourEnvoi, detailLigne, pastillesLigne } from "./panier.js?v=32";
+import { ETAPES, etapeDe, libelleEtape, suiviPublic, lienSuivi, MODELES_DEFAUT, remplirModele } from "./suivi.js?v=32";
 
 const $ = (id) => document.getElementById(id);
 const auth = getAuth(app);
@@ -219,8 +219,9 @@ function rendreTableauBord() {
     ["a-encaisser", "À encaisser", euros(montant), false, (encaisser.some((c) => c.aConfirmer) ? "+ montants à confirmer · " : "") + (aVenir ? `${euros(aVenir)} à venir` : "prêtes ou remises")],
     ["non-attribuees", "Lignes sans imprimeur", nonAttribuees, nonAttribuees > 0, "à attribuer"],
   ];
+  // Une tuile à zéro (rien à faire) est atténuée, pour que l'œil aille d'abord sur ce qui attend.
   $("tableau-bord").innerHTML = tuileMoi + tuiles.map(([vue, lib, val, alerte, aide]) =>
-    `<button type="button" class="tuile ${alerte ? "alerte" : ""} ${filtres.vue === vue ? "on" : ""}" data-vue="${vue}"><strong>${esc(val)}</strong><span>${lib}</span><small>${esc(aide)}</small></button>`).join("");
+    `<button type="button" class="tuile ${alerte ? "alerte" : ""} ${filtres.vue === vue ? "on" : ""} ${val === 0 || (vue === "a-encaisser" && !montant) ? "zero" : ""}" data-vue="${vue}"><strong>${esc(val)}</strong><span>${lib}</span><small>${esc(aide)}</small></button>`).join("");
   const n = $("compte-nouvelles");
   n.textContent = nouvelles;
   n.hidden = !nouvelles;
@@ -276,7 +277,7 @@ function htmlLigne(c, l, i, contexte = "") {
   return `<li class="ligne-admin statut-${esc(l.statut).replace(/\s/g, "-")}" data-cmd="${esc(c.id)}" data-ligne="${i}">
     <div class="ligne-haut">
       ${pastillesLigne(l)}
-      <div class="ligne-txt"><strong>${l.quantite} × ${esc(l.produit)}</strong><span>${esc(descLigne(l))}</span>${contexte}
+      <div class="ligne-txt"><strong>${l.quantite} × ${esc(l.produit)}</strong>${detailLigne(l)}${contexte}
         ${l.statut !== "Fait" && enStock(l) ? `<span class="en-stock">En stock : ${enStock(l)}</span>` : ""}</div>
     </div>
     <div class="segments" role="group" aria-label="Statut">${STATUTS.map((s) => `<button type="button" data-statut="${esc(s)}" class="${l.statut === s ? "on" : ""}" aria-pressed="${l.statut === s}">${esc(s)}</button>`).join("")}</div>
@@ -307,11 +308,12 @@ function htmlCommande(c) {
         <span class="jetons" aria-label="Lignes : imprimeur et état">${lignes.map((l) => `<span class="jeton ${l.statut === "Fait" ? "fait" : l.statut === "En cours" ? "en-cours" : "a-faire"} ${l.imprimeur ? "" : "personne"}" style="--c:${couleurImprimeur(l.imprimeur)}" title="${esc(`${l.quantite} × ${l.produit} ${l.calibre} : ${l.imprimeur || "sans imprimeur"}, ${l.statut}`)}">${l.statut === "Fait" ? "✓" : esc((l.imprimeur || "?").slice(0, 1).toUpperCase())}</span>`).join("")}</span>
         <span class="etats">
           ${nouvelle ? `<i class="etat neuf">Nouvelle</i>` : `<i class="etat etape-${etapeDe(c)}">${esc(libelleEtape(etapeDe(c)))}</i>`}
-          ${aPrevenir(c) ? `<i class="etat prevenir">À prévenir</i>` : ""}
+          ${aPrevenir(c) && !aFaire(c).startsWith("Prévenir") ? `<i class="etat prevenir">À prévenir</i>` : ""}
           <i class="etat">${estPrete(c) ? "" : `${faites}/${lignes.length} faites · `}${nbPieces} pièce${nbPieces > 1 ? "s" : ""}</i>
           ${c.livree ? `<i class="etat ok">Livrée</i>` : aLivrer(c) ? `<i class="etat alivrer">À livrer</i>` : ""}
           ${c.payee ? `<i class="etat ok">Payée</i>` : aEncaisser(c) ? `<i class="etat alivrer">À encaisser</i>` : ""}
         </span>
+        ${aFaire(c) ? `<span class="a-faire">→ ${esc(aFaire(c))}</span>` : ""}
         ${derniereAction(c) ? `<span class="derniere">Dernière action : ${esc(derniereAction(c))}</span>` : ""}
       </span>
       <span class="montant">${esc(euros(c.totalConnu || 0))}${c.aConfirmer ? "<small>+ à confirmer</small>" : ""}</span>
@@ -538,7 +540,7 @@ function rendreAImprimer() {
       <span class="ci-stats">${nbSans ? `<b>${nbSans}</b> à attribuer` : "Tout est attribué"}</span>
     </button>`;
 
-  const vues = [...(moiMeme ? [["moi", "Mes impressions"]] : []), ["tout", "Tout l'atelier"], ["sans", `Sans imprimeur${nbSans ? ` · ${nbSans}` : ""}`]];
+  const vues = [...(moiMeme ? [["moi", "Mes impressions"]] : []), ["tout", "Tout l'atelier"], ["sans", `Sans imprimeur${nbSans ? ` <b class="vue-compte">${nbSans}</b>` : ""}`]];
   $("imp-vue").innerHTML = vues.map(([k, l]) => `<button type="button" class="${v === k ? "on" : ""}" data-vue-imp="${k}" aria-pressed="${v === k}">${l}</button>`).join("")
     + (v === "personne" ? `<button type="button" class="on" aria-pressed="true">${esc(filtres.imprimerQui)}</button>` : "");
   const mien = moiMeme ? de(moiMeme).length : 0;
@@ -798,6 +800,8 @@ let saisieConf = null;
 function preparerSaisie() {
   if (saisieConf) return;
   saisieConf = creerConfigurateur($("saisie-config"), catalogue, {
+    libelleAjout: "Ajouter à la commande",
+    prixAuBouton: true,
     onAjout(l, index) {
       if (index === null || index === undefined) saisieLignes.push(l); else saisieLignes[index] = l;
       rendreSaisie();
@@ -809,6 +813,7 @@ function rendreSaisie() {
   rendrePanier($("saisie-panier"), saisieLignes, {
     onModifier: (i) => saisieConf.ouvrir(saisieLignes[i]._produitId, saisieLignes[i], i),
     onSupprimer: (i) => { saisieLignes.splice(i, 1); rendreSaisie(); },
+    texteVide: "Aucune boîte pour l'instant : compose-la ci-dessus, puis « Ajouter à la commande ».",
   });
 }
 $("saisie-client").addEventListener("submit", async (e) => {
@@ -1100,6 +1105,20 @@ function prochaineAction(c) {
   if (c.livree && !c.payee) return "payee";
   if (estFinie(c)) return "archiver";
   return "";
+}
+// Ce qu'il reste à faire sur la commande, en clair, pour le résumé replié (« → Prévenir le client »).
+function aFaire(c) {
+  const lignes = c.lignes || [];
+  const faites = lignes.filter((l) => l.statut === "Fait").length;
+  switch (prochaineAction(c)) {
+    case "receptionnee": return "Réceptionner et prévenir le client";
+    case "prevenir-reception": return "Prévenir le client : commande reçue";
+    case "prevenir-prete": return "Prévenir le client : c'est prêt";
+    case "livree": return "Remettre au client";
+    case "payee": return `Encaisser${c.totalConnu ? ` ${euros(c.totalConnu)}` : ""}${c.aConfirmer ? " + à confirmer" : ""}`;
+    case "archiver": return "Finie : à archiver";
+    default: return !c.archivee && !estPrete(c) && lignes.length ? `Imprimer les boîtes (${faites} sur ${lignes.length} faite${faites > 1 ? "s" : ""})` : "";
+  }
 }
 // Dernière action notée, pour le résumé replié (« Livrée · 09/12 14:02 · Florian »).
 function derniereAction(c) {

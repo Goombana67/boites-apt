@@ -8,7 +8,7 @@
   <meta name="theme-color" content="#2f5a2c">
   <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
   <link rel="preload" href="fonts/big-shoulders-stencil-display-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="css/style.css?v=31">
+  <link rel="stylesheet" href="css/style.css?v=32">
 </head>
 <body class="client">
   <header class="bandeau">
@@ -21,6 +21,10 @@
         <li><b>On l'imprime</b> et on te prévient.</li>
         <li><b>Retrait et paiement</b> au stand, en main propre.</li>
       </ol>
+      <p class="bandeau-actions">
+        <a class="btn action" href="#t-boites">Composer ma boîte</a>
+        <a class="btn clair" href="#suivi" id="lien-suivi">Suivre ma commande</a>
+      </p>
     </div>
     <div class="vitrine" id="vitrine" aria-label="Boîtes déjà imprimées"></div>
   </header>
@@ -52,10 +56,12 @@
       <section id="bloc-panier" class="etape-bloc" aria-labelledby="t-panier">
         <h2 id="t-panier" class="titre-etape"><span class="etape">2</span> Ton panier</h2>
         <div id="panier" class="bloc"></div>
+        <button type="button" class="btn ajouter-autre" id="ajouter-autre" hidden>+ Ajouter une autre boîte</button>
       </section>
 
       <section id="bloc-coord" class="etape-bloc" aria-labelledby="t-coord">
         <h2 id="t-coord" class="titre-etape"><span class="etape">3</span> Tes coordonnées</h2>
+        <p id="coord-attente" class="bloc attente-coord">Ajoute d'abord une boîte à ton panier : tu indiqueras ensuite ici ton nom et ton téléphone.</p>
         <form id="coordonnees" class="formulaire bloc" novalidate>
           <label class="champ">Nom et prénom
             <input name="nom" autocomplete="name" maxlength="60" required></label>
@@ -97,6 +103,6 @@
 
   <footer class="pied">Boîtes APT · stand de tir APT Obernai</footer>
 
-  <script type="module" src="js/commande.js?v=31"></script>
+  <script type="module" src="js/commande.js?v=32"></script>
 </body>
 </html>

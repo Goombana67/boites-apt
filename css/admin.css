@@ -22,16 +22,22 @@ body.admin { padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
 .pastille-compte { position: absolute; top: 4px; left: calc(50% + 6px); min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--signal); color: var(--encre); font-size: .7rem; line-height: 18px; }
 
 /* Tableau de bord : tuiles qui filtrent */
+/* Tuiles compactes : le chiffre à gauche, le libellé à droite ; tout le tableau tient sur un demi-écran. */
 .tableau-bord { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
-.tuile { display: grid; gap: 2px; text-align: left; padding: 10px 12px; border-radius: var(--rayon-champ); border: 1px solid var(--trait); background: var(--blanc); cursor: pointer; }
-.tuile strong { font: 800 1.7rem/1 var(--pochoir); color: var(--encre); }
-.tuile span { font-size: .82rem; color: var(--gris); font-weight: 600; }
+.tuile { display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto auto; column-gap: 10px; row-gap: 1px; align-items: center; text-align: left; padding: 9px 10px; border-radius: var(--rayon-champ); border: 1px solid var(--trait); background: var(--blanc); cursor: pointer; color: var(--encre); }
+.tuile strong { grid-row: span 2; font: 800 1.75rem/1 var(--pochoir); color: var(--encre); min-width: 1.1ch; }
+.tuile span { font-size: .86rem; color: var(--encre); font-weight: 700; line-height: 1.15; align-self: end; }
+.tuile small { align-self: start; }
+.tuile.zero:not(.on) { background: transparent; border-style: dashed; }
+.tuile.zero:not(.on) strong, .tuile.zero:not(.on) span { color: var(--gris); }
 .tuile.alerte { border-color: var(--signal); box-shadow: inset 4px 0 0 var(--signal); }
 .tuile.on { background: var(--caisse); border-color: var(--caisse); }
 .tuile.on strong, .tuile.on span { color: #fff; }
 
 .recherche input, #photo-recherche { margin-bottom: 10px; }
-.puces { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 4px; scrollbar-width: none; }
+/* Puces défilables : un fondu à droite montre qu'il y en a d'autres. */
+.puces { display: flex; gap: 6px; overflow-x: auto; padding: 0 28px 6px 0; margin-bottom: 4px; scrollbar-width: none;
+  -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 34px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 34px), transparent); }
 .puces::-webkit-scrollbar { display: none; }
 .puce { flex: none; min-height: 36px; padding: 4px 13px; border-radius: 999px; border: 1px solid var(--trait); background: var(--blanc); font-weight: 600; font-size: .88rem; cursor: pointer; color: var(--encre); }
 .puce.petite { min-height: 32px; font-size: .82rem; color: var(--gris); }
@@ -50,7 +56,7 @@ body.admin { padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
 .commande.archivee { opacity: .7; }
 .commande > summary { list-style: none; display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: center; padding: 10px 12px; cursor: pointer; }
 .commande > summary::-webkit-details-marker { display: none; }
-.num { font: 800 1.5rem/1 var(--pochoir); letter-spacing: .05em; color: var(--caisse); }
+.num { font: 800 1.5rem/1 var(--pochoir); letter-spacing: .05em; color: var(--caisse); min-width: 74px; }
 .resume { display: grid; gap: 4px; min-width: 0; }
 .client-nom { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .etats { display: flex; flex-wrap: wrap; gap: 4px; }
@@ -185,7 +191,7 @@ body.admin { padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
 .carte-imprimeur.sans.on { --c: var(--encre); }
 
 .vues-imp { display: flex; gap: 0; margin: 4px 0 12px; border: 1.5px solid var(--encre); border-radius: 999px; overflow: hidden; }
-.vues-imp button { flex: 1; min-height: 40px; border: 0; background: var(--blanc); font-weight: 700; font-size: .86rem; cursor: pointer; padding: 4px 6px; color: var(--encre); }
+.vues-imp button { flex: 1 1 auto; white-space: nowrap; min-height: 40px; border: 0; background: var(--blanc); font-weight: 700; font-size: .86rem; cursor: pointer; padding: 4px 6px; color: var(--encre); }
 .vues-imp button + button { border-left: 1.5px solid var(--encre); }
 .vues-imp button.on { background: var(--encre); color: #fff; }
 
@@ -233,11 +239,11 @@ body.admin { padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
 .jeton.personne { border-style: dashed; color: var(--gris); }
 
 /* Tuile « mes impressions » */
-.tuile.moi { --c: var(--caisse); display: flex; align-items: center; gap: 12px; border: 0; background: var(--c); color: #fff; padding: 12px 14px; }
+.tuile.moi { --c: var(--caisse); grid-column: 1 / -1; display: flex; align-items: center; gap: 12px; border: 0; background: var(--c); color: #fff; padding: 10px 14px; }
 .tuile.moi .avatar { background: #fff; color: var(--c); width: 40px; height: 40px; font-size: 1.4rem; }
 .tm-texte { display: grid; gap: 2px; flex: 1; }
 .tuile.moi strong { font: 700 1.05rem/1.2 var(--texte); color: #fff; }
-.tuile.moi .tm-texte span { color: rgba(255,255,255,.85); font-size: .85rem; }
+.tuile.moi .tm-texte span { color: rgba(255,255,255,.85); font-size: .85rem; font-weight: 600; }
 .tuile.moi .fleche { font-size: 2rem; line-height: 1; color: rgba(255,255,255,.8); }
 
 /* ---------- Suivi client (dans chaque commande) ---------- */
@@ -311,4 +317,14 @@ body.admin { padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
 .pv.attente { color: var(--signal-fonce); font-weight: 600; }
 .pv .btn.lien, .btn.lien.annuler { min-height: 28px; font-size: .82rem; }
 .btn.lien.annuler.arme { color: var(--erreur); font-weight: 700; }
+.a-faire { font-size: .82rem; font-weight: 700; color: var(--signal-fonce); line-height: 1.2; }
+.commande.archivee .a-faire { display: none; }
+.vue-compte { display: inline-grid; place-items: center; min-width: 20px; height: 20px; margin-left: 4px; padding: 0 5px; border-radius: 10px; background: var(--signal); color: var(--encre); font-size: .74rem; }
+.titre-reglages { font-size: 1.05rem; margin: 0 0 -4px; color: var(--caisse); }
+.sous-repli { border-top: 1px dashed var(--trait); padding-top: 10px; }
+.sous-repli > summary { font-weight: 700; cursor: pointer; min-height: 32px; color: var(--encre); }
+.sous-repli > summary span { font-weight: 400; font-size: .85rem; color: var(--gris); margin-left: 4px; }
+.sous-repli[open] { display: grid; gap: 12px; }
+.ligne-admin .ligne-txt .dl-calibre { color: var(--encre); }
 .derniere { font-size: .74rem; color: var(--gris); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tuile.moi > * { align-self: center; }
