@@ -208,6 +208,7 @@ body.admin { padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
 .etat-en-cours .statut-puce { background: var(--signal); color: var(--encre); }
 .fiche-calibre { margin: 0; font: 800 1.3rem/1.1 var(--pochoir); color: var(--caisse); }
 .fiche-calibre span { font: 600 .8rem var(--texte); color: var(--gris); }
+.fiche-calibre span.fiche-compacte { font-weight: 700; color: var(--signal-fonce); }
 .fiche-teintes { display: grid; gap: 3px; }
 .teinte-ligne { display: flex; align-items: center; gap: 7px; font-size: .86rem; }
 .teinte-ligne b { font-weight: 600; color: var(--gris); }

@@ -4,7 +4,7 @@ import {
   esc, euros, AUTRE, AUTRE_CALIBRE, COUVERCLE_STANDARD, FAMILLES, LIMITES,
   calibresPour, famillesDe, totalLignes, libelleTotal, pastille, apercuCouvercle, formeDuProduit, contenance, TAILLES,
   estSurMesure, OBJET_LIGNE, groupesCalibres, calibresEnVente, estBoite, optionsContenance, nombresContenance, calibreSeul, choixDeLigne,
-} from "./commun.js?v=25";
+} from "./commun.js?v=26";
 
 const OBJET = "__objet";
 const NB_MESURE_MAX = 500;
@@ -34,12 +34,12 @@ export function creerConfigurateur(form, catalogue, { onAjout, mode = "liste", l
       <select name="calibre"></select></label>
     <p class="aide" data-bloc="aide-calibre" hidden>Ton calibre n'y est pas ? Cette taille n'existe pas encore pour lui : choisis une autre taille, ou la boîte sur mesure.</p>
     <p class="avis-taille" role="status" hidden></p>
-    <p class="contenance" data-contenance hidden></p>
     <fieldset class="champ" data-bloc="choix-nb" hidden>
       <legend>Nombre de cartouches</legend>
       <div class="choix-nb" role="radiogroup"></div>
     </fieldset>
     <p class="note-compacte" data-bloc="note-compacte" role="note" hidden><b>Bon à savoir :</b> en version compacte, les cartouches sont rangées un peu plus serrées dans la boîte. C'est tout le principe : la même boîte, en plus compact.</p>
+    <p class="contenance" data-contenance hidden></p>
     <label class="champ" data-autre="calibre" hidden>Quel calibre ?
       <input name="calibreAutre" maxlength="30" autocomplete="off" placeholder="ex. 6,5×47 Lapua"></label>
     <label class="champ" data-bloc="nombre" hidden>Combien de cartouches veux-tu ranger ?
@@ -166,7 +166,7 @@ export function creerConfigurateur(form, catalogue, { onAjout, mode = "liste", l
         : (choisi
           ? `Cette boîte contient <strong>${esc(choisi.n)} cartouches</strong>${choisi.note ? ` (version ${esc(choisi.note)})` : ""}.`
           : opts.length > 1
-          ? `Cette boîte existe en <strong>${esc(nombresContenance(ici))} cartouches</strong> : choisis ci-dessous.`
+          ? `Cette boîte existe en <strong>${esc(nombresContenance(ici))} cartouches</strong> pour ce calibre : choisis ton nombre ci-dessus.`
           : ici
           ? `Cette boîte contient <strong>${esc(opts[0]?.n || ici)} cartouches</strong>${opts[0]?.note ? ` (version ${esc(opts[0].note)})` : ""}.`
           : `Contenance pour ce calibre : on te la confirme au stand.`)
@@ -214,7 +214,7 @@ export function creerConfigurateur(form, catalogue, { onAjout, mode = "liste", l
     const q = parseInt(f.quantite.value, 10) || 1;
     const prixU = (p) => (typeof p.prix === "number" ? euros(p.prix) : p.libellePrix || "prix à confirmer");
     const total = (p) => (typeof p.prix === "number" ? euros(p.prix * q) : p.libellePrix || "à confirmer");
-    const cont = (p) => { const n = contenance(calObj, p.id); return n ? `${n} cartouches` : "à confirmer"; };
+    const cont = (p) => { const n = nombresContenance(contenance(calObj, p.id)); return n ? `${n} cartouches` : "à confirmer"; };
     const nomCal = calObj ? calObj.nom.split(" / ")[0] : "";
     const d = document.createElement("dialog");
     d.className = "dialogue-taille";
@@ -249,9 +249,9 @@ export function creerConfigurateur(form, catalogue, { onAjout, mode = "liste", l
     const idx = edition;
     if (onChangerTaille) onChangerTaille(apres.id, ligne, idx); else ouvrir(apres.id, ligne, idx);
     const calObj = catalogue.calibres.find((c) => c.nom === f.calibre.value);
-    const n = contenance(calObj, apres.id);
+    const n = nombresContenance(contenance(calObj, apres.id));
     const avis = $(".avis-taille");
-    avis.innerHTML = `Boîte changée : <strong>${esc(apres.nom)}</strong>${n ? `, ${esc(n)} cartouches` : ""}, ${esc(apres.libellePrix || "")}.`;
+    avis.innerHTML = `Boîte changée : <strong>${esc(apres.nom)}</strong>${n ? `, ${esc(n)} cartouches` : ""}, ${esc(apres.libellePrix || "")}.${optionsContenance(contenance(calObj, apres.id)).length > 1 ? " Choisis maintenant ton nombre de cartouches." : ""}`;
     avis.hidden = false;
   }
 

@@ -4,11 +4,11 @@ Mémoire entre les sessions de travail : à lire avant toute modification. Prime
 
 ## Reprendre dans un nouveau chat (lire en premier)
 
-État au 09/12/2026 : **v7.11 en ligne (`?v=25`)**. Rien en attente.
+État au 09/12/2026 : **v7.12 en ligne (`?v=26`)**. Rien en attente.
 
 1. Cloner `Goombana67/boites-apt` (dépôt public, branche `main`, publié tel quel par GitHub Pages, pas de compilation). Pousser avec `git -c push.negotiate=true push`.
 2. Pour situer le code : section « Fichiers » ci-dessous. Admin = `admin.html` + `js/admin.js` (onglets Commandes, Impressions, Stock, Photos, Saisie, Réglages). Client = `index.html` + `js/commande.js`. Suivi de commande (étapes, modèles de message) = `js/suivi.js`. Composition d'une boîte = `js/panier.js`. Aperçu du couvercle = `js/apercu.js`. Styles = `css/style.css` (commun + client) et `css/admin.css`.
-3. **Après chaque modification de CSS/JS : augmenter le numéro de version partout** (`sed -i 's/?v=25/?v=26/g' index.html admin.html js/*.js`), sinon les téléphones gardent l'ancienne version.
+3. **Après chaque modification de CSS/JS : augmenter le numéro de version partout** (`sed -i 's/?v=26/?v=27/g' index.html admin.html js/*.js`), sinon les téléphones gardent l'ancienne version.
 4. **Aperçu local sans toucher aux vraies données** : `python3 outils/maquette/rendu.py '[["imp","admin.html",390,844,"document.querySelector(\"[data-onglet=imprimer]\").click()"],["client","index.html",390,844,""]]'` → captures dans `outils/maquette/captures/`, liste des erreurs JS affichée. Données inventées dans `rendu.py` (3 commandes, imprimeurs Yoann/Florian/Bernard), Firebase remplacé par des faux modules. Pratique et économe pour vérifier une mise en page avant de publier.
 5. **Vérification en ligne** : page de commande vérifiable sans connexion. L'admin exige une connexion Google d'un admin : par le Chrome de Yoann (extension Claude, déjà connecté) ou par le navigateur intégré de l'appli si Yoann s'y est connecté. Les mots de passe restent à Yoann. Commandes de test : données inventées, à supprimer ensuite ; ne jamais toucher aux vraies commandes ni à l'article de stock réel.
 6. **Règles Firestore** : modifier `firestore.rules`, puis les publier dans la console Firebase (Firestore → Règles), en remplaçant le texte de l'éditeur, par exemple en JS : `document.querySelector('.cm-content').cmView.view.dispatch({changes:{from:0,to:view.state.doc.length,insert:TEXTE}})`, puis « Publier ». Yoann autorise à cliquer soi-même sur « Publier » (09/12/2026). Garder la console identique au fichier. **Publier les règles avant de pousser du code qui en dépend.** Attention à la limite de 1 000 expressions par requête (voir « 10 lignes maximum »).
@@ -117,6 +117,11 @@ Mémoire entre les sessions de travail : à lire avant toute modification. Prime
   - Attention stock : une boîte de stock et une ligne de commande ne se reconnaissent que si leur calibre est identique, nombre compris (l'article de stock 9 mm ajouté avant le 09/12 n'a pas de nombre).
 - **Rangement des calibres (v7.10, 09/12/2026, demande de Yoann)** : dans les listes du client (« Compose ta boîte » et liste d'une boîte), 4 groupes : Armes de poing, Percussion annulaire (.22 LR, .22 WMR, .17 HMR), Carabine, Fusil de chasse (`groupesCalibres` dans `js/commun.js` ; l'annulaire est repéré par son nom, sa famille de prix reste « petit »). Dans chaque groupe, du plus petit au plus gros diamètre (puis douille courte avant longue), d'après le champ `ordre` (renuméroté de 10 en 10 dans Firestore et dans `docs/catalogue-depart.json`) ; fusil de chasse dans l'ordre 12, 16, 20, 28, .410. Un calibre ajouté dans Réglages arrive en fin de son groupe : régler sa « position » si besoin.
 - **Petit mot sur les versions compactes (v7.11, 09/12/2026, demande de Yoann)** : dès qu'une version compacte (ou double compacte) est choisie, depuis « Compose ta boîte » ou dans la boîte, un encadré « Bon à savoir » prévient que les cartouches sont rangées un peu plus serrées, sans rien de négatif (c'est le principe des compactes). Repéré par « compact » dans la note de la contenance.
+- **Revue générale (v7.12, 09/12/2026, demande de Yoann)** :
+  - Layer51 revérifié : la collection compte toujours 116 modèles, et les autres publications de Layer51 (boîtes à piles, à cartes, pilulier, statue) ne sont pas des boîtes à munitions. Les 59 calibres correspondent tous.
+  - Descriptions des produits mises à jour (Firestore et `docs/catalogue-depart.json`), car certaines devenaient fausses (« 10 cartouches », « Format compact » qui se confondait avec la version compacte) : Mini « Format de poche, pour quelques cartouches. » ; Petite « Petit format, pour armes de poing comme pour carabine. » ; Normale petit « Armes de poing et .22 (9 mm, .45, .22 LR…). » ; Normale gros « Calibres de carabine (.308, .223, 6,5…). » ; Grande « Grand format : boîte double (100 cartouches et plus) et cartouches de chasse. » ; Sur mesure « Un autre nombre de cartouches, ou un objet à ranger (culasse, clous de blason…). ». Les noms des produits ne sont pas modifiés, car les lignes de commande s'y réfèrent.
+  - Boîte ouverte : le choix « Nombre de cartouches » et le « Bon à savoir » passent juste sous le calibre, avant l'encadré des contenances. La fenêtre « Changer de taille » et l'avis qui suit affichent les nombres seuls, et l'avis demande de choisir le nombre quand il y en a plusieurs.
+  - Fiche d'impression (admin) : calibre en gros, nombre choisi en petit à côté ; une version compacte s'affiche en orange, parce qu'il s'agit d'un autre modèle à imprimer.
 - **Lien des fichiers 3D** : stocké dans `prive/reglages` (admins seulement), pas dans le dépôt public ; modifiable dans Réglages ; bouton « Fichiers 3D (Drive) » dans À imprimer.
 
 ## Tests réalisés le 08/12/2026 (en ligne, affichage 390 px de large)
@@ -170,6 +175,8 @@ Mémoire entre les sessions de travail : à lire avant toute modification. Prime
 - 09/12/2026 (v7.10, `?v=24`) : calibres rangés par groupe et par taille (voir Décisions). Ordre enregistré dans Firestore. Vérifié en local et en ligne.
 
 - 09/12/2026 (v7.11, `?v=25`) : petit mot « Bon à savoir » sur les versions compactes. Vérifié en local (apparaît sur 50 compacte, disparaît sur 25, réapparaît sur 108 double compacte) et en ligne.
+
+- 09/12/2026 (v7.12, `?v=26`) : revue générale (voir Décisions). Vérifié en local à 390 px et 1280 px : parcours complet du client (deux boîtes, envoi, ticket) et admin (Commandes, Impressions, Saisie) avec une commande inventée qui contient une version compacte, un nombre choisi et une boîte sur mesure, sans erreur. Également vérifié en ligne.
 
 ## Reste à faire
 

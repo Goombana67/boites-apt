@@ -3,7 +3,7 @@
   {
    "id": "mini",
    "nom": "Mini boîte",
-   "description": "10 cartouches, format de poche.",
+   "description": "Format de poche, pour quelques cartouches.",
    "prix": 5,
    "libellePrix": "5 €",
    "avecCalibre": true,
@@ -21,7 +21,7 @@
   {
    "id": "petite",
    "nom": "Petite boîte",
-   "description": "Format compact.",
+   "description": "Petit format, pour armes de poing comme pour carabine.",
    "prix": 10,
    "libellePrix": "10 €",
    "avecCalibre": true,
@@ -40,7 +40,7 @@
   {
    "id": "normale-petit",
    "nom": "Boîte normale – petit calibre",
-   "description": "Armes de poing et .22 LR.",
+   "description": "Armes de poing et .22 (9 mm, .45, .22 LR…).",
    "prix": 10,
    "libellePrix": "10 €",
    "avecCalibre": true,
@@ -57,7 +57,7 @@
   {
    "id": "normale-gros",
    "nom": "Boîte normale – gros calibre",
-   "description": "Calibres carabine.",
+   "description": "Calibres de carabine (.308, .223, 6,5…).",
    "prix": 15,
    "libellePrix": "15 €",
    "avecCalibre": true,
@@ -74,7 +74,7 @@
   {
    "id": "grande",
    "nom": "Grande boîte",
-   "description": "Grand format, idéal pour les cartouches de chasse (calibre 12, 16, 20).",
+   "description": "Grand format : boîte double (100 cartouches et plus) et cartouches de chasse.",
    "prix": null,
    "libellePrix": "20 à 30 €",
    "avecCalibre": true,
@@ -110,7 +110,7 @@
   {
    "id": "sur-mesure",
    "nom": "Boîte sur mesure",
-   "description": "Culasse, clous de blason… Décris l'objet et ses dimensions dans « Précisions ».",
+   "description": "Un autre nombre de cartouches, ou un objet à ranger (culasse, clous de blason…).",
    "prix": null,
    "libellePrix": "Sur devis",
    "avecCalibre": false,

@@ -6,13 +6,13 @@ import {
 import {
   app, db, collection, doc, getDoc, setDoc, updateDoc, deleteDoc, onSnapshot, query, orderBy, serverTimestamp,
   runTransaction, writeBatch, increment,
-} from "./firebase.js?v=25";
+} from "./firebase.js?v=26";
 import {
   esc, euros, fmtTel, normTel, genNumero, totalLignes, dateFr, chargerCatalogue, visuelProduit,
   famillesDe, photosDe, pastille, reduireImage, vitrineParDefaut, VITRINE_MAX, apercuCouvercle, formeDuProduit, contenance, TAILLES, calibreSeul, choixDeLigne, nombresContenance, STATUTS, PARAMETRES_DEFAUT, LIMITES, FAMILLES,
-} from "./commun.js?v=25";
-import { creerConfigurateur, rendrePanier, lignesPourEnvoi, descLigne, pastillesLigne } from "./panier.js?v=25";
-import { ETAPES, etapeDe, libelleEtape, suiviPublic, lienSuivi, MODELES_DEFAUT, remplirModele } from "./suivi.js?v=25";
+} from "./commun.js?v=26";
+import { creerConfigurateur, rendrePanier, lignesPourEnvoi, descLigne, pastillesLigne } from "./panier.js?v=26";
+import { ETAPES, etapeDe, libelleEtape, suiviPublic, lienSuivi, MODELES_DEFAUT, remplirModele } from "./suivi.js?v=26";
 
 const $ = (id) => document.getElementById(id);
 const auth = getAuth(app);
@@ -488,7 +488,7 @@ function htmlFiche({ c, l, i }) {
     <div class="fiche-apercu">${apercu || `<span class="sans-apercu">${esc(l.produit)}</span>`}</div>
     <div class="fiche-corps">
       <div class="fiche-titre"><strong>${l.quantite} × ${esc(l.produit)}</strong><span class="statut-puce">${esc(l.statut)}</span></div>
-      ${l.calibre ? `<p class="fiche-calibre">${esc(l.calibre)}${cont ? ` <span>· ${esc(cont)} cartouches</span>` : ""}</p>` : ""}
+      ${l.calibre ? `<p class="fiche-calibre">${esc(calibreSeul(l.calibre))}${choixDeLigne(l.calibre) ? ` <span class="${/compact/i.test(l.calibre) ? "fiche-compacte" : ""}">· ${esc(choixDeLigne(l.calibre))}</span>` : cont ? ` <span>· ${esc(cont)} cartouches</span>` : ""}</p>` : ""}
       <div class="fiche-teintes">${teinteLigne(l.couleurBoite, "Boîte")}${teinteLigne(l.couleurCouvercle, "Écriture")}</div>
       ${l.texteCouvercle ? `<p class="fiche-texte">Texte « ${esc(l.texteCouvercle)} »</p>` : ""}
       <p class="fiche-ref">Commande <b>${esc(c.numero)}</b> · ${esc(c.client?.nom)}${stockIci ? ` · <span class="en-stock">En stock : ${esc(stockIci)}</span>` : ""}</p>
