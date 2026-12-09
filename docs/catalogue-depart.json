@@ -540,13 +540,25 @@
    }
   },
   {
+   "id": "6-5x47-lapua",
+   "nom": "6,5×47 Lapua",
+   "categoriePrix": "gros",
+   "actif": true,
+   "ordre": 305,
+   "capacites": {
+    "normale": "50"
+   },
+   "prix": {}
+  },
+  {
    "id": "6-5x55-se",
    "nom": "6,5×55 SE",
    "categoriePrix": "gros",
    "actif": true,
    "ordre": 310,
    "capacites": {
-    "petite": "20"
+    "petite": "20",
+    "normale": "50"
    },
    "prix": {}
   },

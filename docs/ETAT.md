@@ -4,7 +4,7 @@ Mémoire entre les sessions de travail : à lire avant toute modification. Prime
 
 ## Reprendre dans un nouveau chat (lire en premier)
 
-État au 09/12/2026 : **v7.19 (`?v=34`), barème v7 : la taille suit la coque Layer51, pas le poids**. Voir « Décisions » (barème v7) et « Mises à jour ».
+État au 09/12/2026 : **v7.19 (`?v=34`), 60 calibres, barème v7 : la taille suit la coque Layer51, pas le poids**. Voir « Décisions » (barème v7) et « Mises à jour ».
 
 1. Cloner `Goombana67/boites-apt` (dépôt public, branche `main`, publié tel quel par GitHub Pages, pas de compilation). Pousser avec `git -c push.negotiate=true push`.
 2. Pour situer le code : section « Fichiers » ci-dessous. Admin = `admin.html` + `js/admin.js` (onglets Commandes, Impressions, Stock, Photos, Saisie, Réglages). Client = `index.html` + `js/commande.js`. Suivi de commande (étapes, modèles de message) = `js/suivi.js`. Composition d'une boîte = `js/panier.js`. Aperçu du couvercle = `js/apercu.js`. Styles = `css/style.css` (commun + client) et `css/admin.css`.
@@ -162,7 +162,8 @@ Mémoire entre les sessions de travail : à lire avant toute modification. Prime
   - Descriptions des produits Petite, Normale petit, Normale gros et Grande réécrites (la Grande disait « calibres longs »).
   - Code : « Compose ta boîte » signale de nouveau toute taille absente pour un calibre (ex. « Petite : pas de modèle tout prêt en .243 Win… sur mesure ») et plus seulement les tailles aux extrémités.
   - **Inserts oubliés ajoutés (09/12, demande de Yoann)** : contrôle insert par insert de la collection Layer51. 8 boîtes manquaient, toutes des inserts de coques déjà vendues (même taille, même prix) : .22 LR Grande 210 (2×105), 224 (4×56), 240 (2×120) et 316 ; .380 Grande 100 (2×50) ; .45 ACP Grande 88 (2×44) et Normale 44 ; .223 Grande 120 (2×60). Volontairement non repris : éditions Mk2, édition USA (autre couvercle), inserts « short » des .300/7 mm RUM et .223 152 (même nombre), couvercles vides, AmmoKooz.
-  - Calcul : `outils/bareme-prix.py v7b` (avec les inserts ajoutés ; `v7` = sans) (`diff7` : écart avec la v6). Contrôle : `outils/verif-bareme.py` (v7).
+  - **Modèles maison (10/12, Yoann)** : 6,5×55 SE Normale 50 (en plus de la Petite 20) et **6,5×47 Lapua** Normale 50, à 15 €. Absents de Layer51, modèles 3D de Yoann et Florian, déjà vendus (C5HJ, GX7H). Le 6,5×47 Lapua avait disparu de la liste lors du passage au catalogue du Google Form (08/12, v2) : recréé (`6-5x47-lapua`, famille gros, ordre 305, entre 6,5 Creedmoor et 6,5×55 SE). Comparaison avec la première version : aucun autre calibre perdu.
+  - Calcul : `outils/bareme-prix.py` (fonction `v7()`, à appeler en important le module : les compléments sont ajoutés en fin de fichier) (avec les inserts ajoutés ; `v7` = sans) (`diff7` : écart avec la v6). Contrôle : `outils/verif-bareme.py` (v7).
 - **Lien des fichiers 3D** : stocké dans `prive/reglages` (admins seulement), pas dans le dépôt public ; modifiable dans Réglages ; bouton « Fichiers 3D (Drive) » dans À imprimer.
 
 ## Tests réalisés le 08/12/2026 (en ligne, affichage 390 px de large)
@@ -245,6 +246,7 @@ Mémoire entre les sessions de travail : à lire avant toute modification. Prime
 
 - 09/12/2026 (v7.19, `?v=34`, barème v7) : la taille suit la coque Layer51 (voir Décisions). 59 calibres et 4 descriptions écrits dans Firestore (admin, Chrome de Yoann), relus identiques au calcul. Vérifié en ligne : 162 choix (calibre × taille × nombre) = calcul v7 ; fourchettes des cartes Mini 5 €, Petite 10 €, Normale petit 10 €, Normale gros 15 €, Grande 20 à 30 € ; « Compose ta boîte » en largeur téléphone : .45-70 → Normale 15 € (36) et Grande 30 € (72), .243 Win → note Petite sur mesure, .300 Win Mag 5/10/15/30 € ; boîte .45-70 36 ouverte → « Boîte normale – gros calibre », « Ajouter au panier 15 € » (rien envoyé). Commandes BU4F (dont la .45-70 de Manu à 15 €), C5HJ, GX7H identiques avant et après.
   - Puis 8 inserts oubliés ajoutés (4 calibres écrits) : 170 choix en ligne = calcul ; « Compose ta boîte » : .22 LR Grande 20 € (210/224/240/300/316), .45 ACP Normale 44/50 et Grande 88/100, .223 Grande 25 € (100/120/152), .380 Grande 100/150 ; .223 Grande 120 → « Ajouter au panier 25 € » (rien envoyé). Commandes réelles identiques.
+  - 10/12 : 6,5×55 SE Normale 50 et 6,5×47 Lapua Normale 50 écrits ; 172 choix en ligne, 60 calibres ; « Compose ta boîte » : 6,5×47 Lapua → Normale 15 € (50), bouton « Ajouter au panier 15 € » ; 6,5×55 SE → Petite 10 € (20) et Normale 15 € (50).
 
 ## Reste à faire
 
