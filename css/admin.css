@@ -267,3 +267,11 @@ body.admin { padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
 .tuile small { font-size: .72rem; color: var(--gris); line-height: 1.2; }
 .tuile.on small { color: rgba(255,255,255,.8); }
 .etat.alivrer { background: #fff2c7; color: #7a5a00; }
+.vitrine-admin { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; margin: 8px 0 12px; }
+.vignette-vitrine { margin: 0; background: var(--beton); border-radius: var(--rayon-champ); overflow: hidden; }
+.vignette-vitrine img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; }
+.vignette-vitrine figcaption { display: flex; justify-content: space-between; gap: 2px; padding: 4px; }
+.vignette-vitrine .btn.petit { min-height: 34px; padding: 0 8px; flex: 1; }
+.vignette-vitrine .btn:disabled { opacity: .35; }
+.vignette-vitrine .btn.danger.arme { flex: 3; font-size: .75rem; }
+#vitrine-ajout { display: inline-flex; align-items: center; justify-content: center; }

@@ -6,13 +6,13 @@ import {
 import {
   app, db, collection, doc, getDoc, setDoc, updateDoc, deleteDoc, onSnapshot, query, orderBy, serverTimestamp,
   runTransaction, writeBatch, increment,
-} from "./firebase.js?v=12";
+} from "./firebase.js?v=13";
 import {
   esc, euros, fmtTel, normTel, genNumero, totalLignes, dateFr, chargerCatalogue, visuelProduit,
-  famillesDe, photosDe, pastille, reduireImage, apercuCouvercle, formeDuProduit, contenance, TAILLES, STATUTS, PARAMETRES_DEFAUT, LIMITES, FAMILLES,
-} from "./commun.js?v=12";
-import { creerConfigurateur, rendrePanier, lignesPourEnvoi, descLigne, pastillesLigne } from "./panier.js?v=12";
-import { ETAPES, etapeDe, libelleEtape, suiviPublic, lienSuivi, MODELES_DEFAUT, remplirModele } from "./suivi.js?v=12";
+  famillesDe, photosDe, pastille, reduireImage, vitrineParDefaut, VITRINE_MAX, apercuCouvercle, formeDuProduit, contenance, TAILLES, STATUTS, PARAMETRES_DEFAUT, LIMITES, FAMILLES,
+} from "./commun.js?v=13";
+import { creerConfigurateur, rendrePanier, lignesPourEnvoi, descLigne, pastillesLigne } from "./panier.js?v=13";
+import { ETAPES, etapeDe, libelleEtape, suiviPublic, lienSuivi, MODELES_DEFAUT, remplirModele } from "./suivi.js?v=13";
 
 const $ = (id) => document.getElementById(id);
 const auth = getAuth(app);
@@ -24,6 +24,8 @@ let stock = [];
 let prive = {};
 let suivis = null; // fiches de suivi publiques (suivi/{numero}), null tant qu'elles ne sont pas chargées
 let commandesChargees = false;
+let vitrine = [];
+let vitrineChargee = false;
 let catalogue = { produits: [], calibres: [], parametres: { ...PARAMETRES_DEFAUT } };
 let desabonnements = [];
 let utilisateur = null;
@@ -139,6 +141,11 @@ function demarrerEspace() {
     majLienFichiers();
     rendreReglages();
   }, erreur("des réglages privés")));
+  desabonnements.push(onSnapshot(collection(db, "vitrine"), (s) => {
+    vitrine = s.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => (a.ordre ?? 0) - (b.ordre ?? 0));
+    vitrineChargee = true;
+    rendreVitrine();
+  }, erreur("du bandeau")));
   desabonnements.push(onSnapshot(collection(db, "produits"), () => rechargerCatalogue()));
   desabonnements.push(onSnapshot(collection(db, "calibres"), () => rechargerCatalogue()));
   desabonnements.push(onSnapshot(doc(db, "parametres", "general"), () => rechargerCatalogue()));
@@ -152,6 +159,7 @@ function rechargerCatalogue() {
     rendreTout();
     rendreCatalogue();
     rendreReglages();
+    rendreVitrine();
     preparerSaisie();
     preparerStock();
     preparerFormPhoto();
@@ -1085,3 +1093,58 @@ function synchroniserSuivi() {
     try { await lot.commit(); } catch (e) { console.error("suivi", e); }
   }, 600);
 }
+
+/* ---------- Photos du bandeau (page de commande) ---------- */
+// Liste affichée : la collection « vitrine », ou à défaut les photos des boîtes du catalogue.
+const vitrineAffichee = () => (vitrine.length ? vitrine : vitrineParDefaut(catalogue.produits));
+function rendreVitrine() {
+  if (!vitrineChargee) return;
+  const liste = vitrineAffichee();
+  $("vitrine-defaut").hidden = !!vitrine.length;
+  $("vitrine-ajout").hidden = liste.length >= VITRINE_MAX;
+  $("vitrine-admin").innerHTML = liste.length ? liste.map((v, i) => `<figure class="vignette-vitrine" data-i="${i}">
+      <img src="${esc(v.photo)}" alt="Photo ${i + 1} du bandeau">
+      <figcaption>
+        <button type="button" class="btn petit" data-vit="gauche" ${i === 0 ? "disabled" : ""} aria-label="Déplacer à gauche">←</button>
+        <button type="button" class="btn petit" data-vit="droite" ${i === liste.length - 1 ? "disabled" : ""} aria-label="Déplacer à droite">→</button>
+        <button type="button" class="btn petit danger" data-vit="retirer" aria-label="Retirer la photo">✕</button>
+      </figcaption></figure>`).join("") : `<p class="vide">Aucune photo : le bandeau est masqué.</p>`;
+}
+
+// Première modification : la liste par défaut est recopiée dans la collection, puis modifiée.
+// Toute la liste est réécrite d'un coup (ordre 0, 1, 2…) : simple et sans trou.
+async function enregistrerVitrine(nouvelle) {
+  const lot = writeBatch(db);
+  const gardes = new Set(nouvelle.filter((v) => v.id).map((v) => v.id));
+  for (const v of vitrine) if (!gardes.has(v.id)) lot.delete(doc(db, "vitrine", v.id));
+  nouvelle.forEach((v, ordre) => {
+    const ref = v.id ? doc(db, "vitrine", v.id) : doc(collection(db, "vitrine"));
+    lot.set(ref, { photo: v.photo, legende: v.legende || "", ordre });
+  });
+  await lot.commit();
+}
+$("vitrine-admin").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-vit]");
+  if (!b) return;
+  const i = Number(b.closest("[data-i]").dataset.i);
+  const liste = [...vitrineAffichee()];
+  if (b.dataset.vit === "retirer") {
+    return doubleAppui(b, "Retirer ?", () => { liste.splice(i, 1); action(() => enregistrerVitrine(liste), "Photo retirée"); });
+  }
+  const j = b.dataset.vit === "gauche" ? i - 1 : i + 1;
+  [liste[i], liste[j]] = [liste[j], liste[i]];
+  action(() => enregistrerVitrine(liste), "Ordre enregistré");
+});
+$("vitrine-fichiers").addEventListener("change", async (e) => {
+  const fichiers = [...e.target.files];
+  e.target.value = "";
+  const liste = [...vitrineAffichee()];
+  const place = VITRINE_MAX - liste.length;
+  if (fichiers.length > place) toast(`${VITRINE_MAX} photos maximum : seules les ${place} premières sont ajoutées.`, true);
+  toast("Réduction des photos…");
+  try {
+    // 480 px et 60 Ko max : le bandeau les affiche en petit, la page reste légère sur téléphone.
+    for (const f of fichiers.slice(0, place)) liste.push({ photo: await reduireImage(f, 480, 60), legende: "Boîte imprimée" });
+  } catch (err) { console.error(err); return toast("Une photo n'a pas pu être lue.", true); }
+  action(() => enregistrerVitrine(liste), fichiers.length > 1 ? "Photos ajoutées" : "Photo ajoutée");
+});

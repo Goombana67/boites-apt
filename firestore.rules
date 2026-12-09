@@ -96,6 +96,11 @@ service cloud.firestore {
       allow read: if true;
       allow write: if estAdmin();
     }
+    // Photos du bandeau de la page de commande.
+    match /vitrine/{id} {
+      allow read: if true;
+      allow write: if estAdmin();
+    }
 
     // Réservé aux admins : banque de photos, stock et réglages privés (lien des fichiers 3D).
     match /bibliotheque/{id} {

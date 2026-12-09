@@ -1,5 +1,5 @@
 // Fonctions et vocabulaire communs aux deux pages.
-import { db, collection, doc, getDoc, getDocs } from "./firebase.js?v=12";
+import { db, collection, doc, getDoc, getDocs } from "./firebase.js?v=13";
 
 export const STATUTS = ["À faire", "En cours", "Fait"];
 // Marquage standard du couvercle (calibre + dessin de la munition) ; le client peut ajouter un texte.
@@ -91,8 +91,8 @@ export function photosDe(produit) {
 }
 
 // Teintes, pastilles et aperçu du couvercle : voir apercu.js (module sans dépendance).
-export { teinte, estPaillete, estBrillant, estClair, pastille, apercuCouvercle, formeDuProduit, etiquetteCalibre, definirTeintes } from "./apercu.js?v=12";
-import { definirTeintes, formeDuProduit as forme_ } from "./apercu.js?v=12";
+export { teinte, estPaillete, estBrillant, estClair, pastille, apercuCouvercle, formeDuProduit, etiquetteCalibre, definirTeintes } from "./apercu.js?v=13";
+import { definirTeintes, formeDuProduit as forme_ } from "./apercu.js?v=13";
 
 // Contenance d'une taille de boîte pour un calibre (texte, ex. « 50 » ou « 20 ou 25 »), ou "" si inconnue.
 export const TAILLES = [["mini", "Mini"], ["petite", "Petite"], ["normale", "Normale"], ["grande", "Grande"]];
@@ -156,4 +156,19 @@ export function visuelProduit(p) {
 export function dateFr(ts) {
   const d = ts?.toDate ? ts.toDate() : ts instanceof Date ? ts : null;
   return d ? d.toLocaleString("fr-FR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "";
+}
+
+// Bandeau de photos de la page de commande : collection « vitrine » (ordre, photo), gérée dans Réglages.
+// Vide = photos des boîtes du catalogue (comportement d'origine).
+export const VITRINE_MAX = 12;
+export function vitrineParDefaut(produits) {
+  return produits.filter((x) => x.actif !== false).flatMap((x) => photosDe(x).map((u) => ({ photo: u, legende: x.nom }))).slice(0, 8);
+}
+export async function chargerVitrine(produits) {
+  try {
+    const s = await getDocs(collection(db, "vitrine"));
+    const liste = s.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => (a.ordre ?? 0) - (b.ordre ?? 0));
+    if (liste.length) return liste;
+  } catch (e) { console.error(e); }
+  return vitrineParDefaut(produits);
 }

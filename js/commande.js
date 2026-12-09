@@ -1,9 +1,9 @@
 // Page de commande publique.
-import { db, doc, getDoc, writeBatch, serverTimestamp } from "./firebase.js?v=12";
-import { ntfy } from "./config.js?v=12";
-import { esc, chargerCatalogue, visuelProduit, photosDe, normTel, genNumero, totalLignes, libelleTotal, LIMITES, calibresPour, contenance, FAMILLES } from "./commun.js?v=12";
-import { creerConfigurateur, rendrePanier, lignesPourEnvoi, descLigne, pastillesLigne } from "./panier.js?v=12";
-import { ETAPES } from "./suivi.js?v=12";
+import { db, doc, getDoc, writeBatch, serverTimestamp } from "./firebase.js?v=13";
+import { ntfy } from "./config.js?v=13";
+import { esc, chargerCatalogue, visuelProduit, photosDe, normTel, genNumero, totalLignes, libelleTotal, LIMITES, calibresPour, contenance, FAMILLES, chargerVitrine } from "./commun.js?v=13";
+import { creerConfigurateur, rendrePanier, lignesPourEnvoi, descLigne, pastillesLigne } from "./panier.js?v=13";
+import { ETAPES } from "./suivi.js?v=13";
 
 const $ = (id) => document.getElementById(id);
 const CLE = "boites-apt-panier";
@@ -29,9 +29,10 @@ async function demarrer() {
 
   const actifs = catalogue.produits.filter((x) => x.actif !== false);
   // Vitrine : les photos de boîtes déjà imprimées, en tête de page.
-  const vitrine = actifs.flatMap((x) => photosDe(x).map((u) => [u, x.nom])).slice(0, 8);
-  $("vitrine").innerHTML = vitrine.map(([u, n]) => `<img src="${esc(u)}" alt="${esc(n)}" loading="lazy">`).join("");
-  $("vitrine").hidden = !vitrine.length;
+  chargerVitrine(catalogue.produits).then((vitrine) => {
+    $("vitrine").innerHTML = vitrine.map((v) => `<img src="${esc(v.photo)}" alt="${esc(v.legende || "Boîte imprimée")}" loading="lazy">`).join("");
+    $("vitrine").hidden = !vitrine.length;
+  });
   // Contenance de chaque taille, tous calibres confondus (ex. « 10 à 32 cartouches selon le calibre »).
   const fourchette = (x) => {
     const n = calibresPour(x, catalogue.calibres).flatMap((c) => (contenance(c, x.id).match(/\d+/g) || []).map(Number));
