@@ -78,8 +78,18 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .taille-corps { border-top: 1px dashed var(--trait); padding: 12px 14px 16px; }
 .exemples { display: flex; gap: 8px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; margin: 0 -14px; padding: 0 14px; }
 .exemples::-webkit-scrollbar { display: none; }
-.exemples img { flex: 0 0 96px; width: 96px; height: 96px; object-fit: cover; border-radius: 10px; scroll-snap-align: start; }
-.exemples-note { color: var(--gris); font-size: .82rem; margin: 6px 0 14px; }
+.exemple { flex: 0 0 96px; width: 96px; height: 96px; padding: 0; border: 0; border-radius: 10px; overflow: hidden; background: none; cursor: zoom-in; scroll-snap-align: start; }
+.exemple img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.exemples-note { color: var(--gris); font-size: .82rem; margin: 6px 0 12px; padding-bottom: 10px; border-bottom: 2px dotted var(--trait); }
+/* Visionneuse des photos d'exemple */
+.visionneuse { border: 0; padding: 0; margin: auto; width: min(560px, 100vw); max-width: 100vw; max-height: 100dvh; background: transparent; overflow: hidden; }
+.visionneuse:focus, .visionneuse-defile:focus { outline: none; }
+.visionneuse::backdrop { background: rgba(12,15,10,.88); }
+.visionneuse-defile { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
+.visionneuse-defile::-webkit-scrollbar { display: none; }
+.visionneuse-defile img { flex: 0 0 100%; width: 100%; max-height: calc(100dvh - 90px); object-fit: contain; scroll-snap-align: center; }
+.visionneuse-pied { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin: 10px 12px 0; color: #fff; font-weight: 700; }
+.visionneuse-fermer { background: var(--sable); border-color: var(--sable); }
 
 /* ---------- Formulaires ---------- */
 .formulaire { display: grid; gap: 16px; }

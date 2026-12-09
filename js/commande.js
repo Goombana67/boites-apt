@@ -1,8 +1,8 @@
 // Page de commande publique.
-import { db, doc, setDoc, serverTimestamp } from "./firebase.js?v=8";
-import { ntfy } from "./config.js?v=8";
-import { esc, chargerCatalogue, visuelProduit, photosDe, normTel, genNumero, totalLignes, libelleTotal, LIMITES, calibresPour, contenance } from "./commun.js?v=8";
-import { creerConfigurateur, rendrePanier, lignesPourEnvoi, descLigne, pastillesLigne } from "./panier.js?v=8";
+import { db, doc, setDoc, serverTimestamp } from "./firebase.js?v=9";
+import { ntfy } from "./config.js?v=9";
+import { esc, chargerCatalogue, visuelProduit, photosDe, normTel, genNumero, totalLignes, libelleTotal, LIMITES, calibresPour, contenance } from "./commun.js?v=9";
+import { creerConfigurateur, rendrePanier, lignesPourEnvoi, descLigne, pastillesLigne } from "./panier.js?v=9";
 
 const $ = (id) => document.getElementById(id);
 const CLE = "boites-apt-panier";
@@ -47,8 +47,8 @@ async function demarrer() {
         <span class="taille-prix">${esc(x.libellePrix || "")}</span>
       </button>
       <div class="taille-corps" id="corps-${esc(x.id)}" hidden>
-        ${photos.length ? `<div class="exemples">${photos.map((u, i) => `<img src="${esc(u)}" alt="${esc(x.nom)}, exemple ${i + 1}" loading="lazy">`).join("")}</div>
-        <p class="exemples-note">${photos.length > 1 ? "Exemples déjà imprimés." : "Exemple déjà imprimé."}</p>` : ""}
+        ${photos.length ? `<div class="exemples">${photos.map((u, i) => `<button type="button" class="exemple" data-i="${i}" aria-label="Agrandir l'exemple ${i + 1}"><img src="${esc(u)}" alt="${esc(x.nom)}, exemple ${i + 1}" loading="lazy"></button>`).join("")}</div>
+        <p class="exemples-note">${photos.length > 1 ? "Exemples déjà imprimés" : "Exemple déjà imprimé"}, touche pour agrandir.</p>` : ""}
       </div>
     </li>`;
   }).join("");
@@ -73,6 +73,8 @@ async function demarrer() {
   $("config").hidden = true;
 
   $("catalogue").addEventListener("click", (e) => {
+    const ex = e.target.closest(".exemple");
+    if (ex) return agrandir([...ex.parentNode.querySelectorAll("img")], Number(ex.dataset.i));
     const tete = e.target.closest(".taille-tete");
     if (!tete) return;
     const li = tete.closest(".taille");
@@ -82,6 +84,23 @@ async function demarrer() {
   $("barre-aller").onclick = () => $("bloc-panier").scrollIntoView({ behavior: "smooth", block: "start" });
   new IntersectionObserver((ent) => { visibles = ent[0].isIntersecting; majBarre(); }, { threshold: 0.05 }).observe($("bloc-panier"));
   majPanier();
+}
+
+// Visionneuse : les photos d'exemple en grand, à faire glisser ; fermer par le bouton ou en touchant le fond.
+function agrandir(imgs, depart) {
+  const d = document.createElement("dialog");
+  d.className = "visionneuse";
+  d.innerHTML = `<div class="visionneuse-defile">${imgs.map((im) => `<img src="${esc(im.src)}" alt="${esc(im.alt)}">`).join("")}</div>
+    <p class="visionneuse-pied"><span class="visionneuse-num"></span><button type="button" class="btn visionneuse-fermer">Fermer ✕</button></p>`;
+  document.body.append(d);
+  const defile = d.querySelector(".visionneuse-defile"), num = d.querySelector(".visionneuse-num");
+  const majNum = () => { num.textContent = imgs.length > 1 ? `${Math.round(defile.scrollLeft / defile.clientWidth) + 1} / ${imgs.length}` : ""; };
+  defile.addEventListener("scroll", majNum, { passive: true });
+  d.addEventListener("close", () => d.remove());
+  d.addEventListener("click", (e) => { if (e.target === d || e.target.closest(".visionneuse-fermer")) d.close(); });
+  d.showModal();
+  defile.scrollLeft = depart * defile.clientWidth;
+  majNum();
 }
 
 function fermerTout() {
