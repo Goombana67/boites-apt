@@ -281,3 +281,23 @@ body.admin { padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
 .grille-banque { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; max-height: 60vh; overflow-y: auto; }
 .vignette-photo.deja { opacity: .45; cursor: default; }
 .ok-bandeau { border-color: var(--ok); color: var(--ok); cursor: default; display: inline-flex; align-items: center; }
+/* Parcours d'une commande (admin) */
+.parcours { list-style: none; margin: 4px 0 0; padding: 0; }
+.parcours li { position: relative; display: flex; gap: 10px; padding: 0 0 12px; }
+.parcours li:not(:last-child)::after { content: ""; position: absolute; left: 10px; top: 22px; bottom: 0; width: 2px; background: var(--trait); }
+.parcours li.fait:not(:last-child)::after { background: var(--caisse); }
+.pc-point { flex: 0 0 22px; height: 22px; border-radius: 50%; border: 2px solid var(--trait); background: var(--blanc); display: grid; place-items: center; font-size: .75rem; font-weight: 700; color: #fff; }
+.parcours li.fait .pc-point { background: var(--caisse); border-color: var(--caisse); }
+.parcours li > div { flex: 1; min-width: 0; }
+.pc-titre { margin: 0; line-height: 1.3; }
+.pc-titre span { color: var(--gris); font-size: .86rem; }
+.parcours li:not(.fait) .pc-titre b { color: var(--gris); }
+.pc-sous { margin: 4px 0 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font-size: .88rem; }
+.pc-sous .btn.petit { min-height: 36px; }
+.pc-aide { margin: 0; font-size: .8rem; color: var(--gris); }
+.pv { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.pv.ok { color: var(--ok); }
+.pv.attente { color: var(--signal-fonce); font-weight: 600; }
+.pv .btn.lien, .btn.lien.annuler { min-height: 28px; font-size: .82rem; }
+.btn.lien.annuler.arme { color: var(--erreur); font-weight: 700; }
+.derniere { font-size: .74rem; color: var(--gris); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

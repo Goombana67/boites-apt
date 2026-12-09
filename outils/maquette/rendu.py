@@ -18,6 +18,7 @@ cmds = [
 cmds[0]["receptionnee"] = True; cmds[0]["email"] = "client.un@example.com"
 cmds[0]["prevenuReception"] = dict(le=ts(4), par="Yoann", via="SMS")
 cmds[1]["receptionnee"] = True
+cmds[2].update(livree=False, receptionnee=True, receptionneeLe=ts(1), receptionneePar="Yoann", prevenuReception=dict(le=ts(1), par="Yoann", via="de vive voix"))
 cmds.append(dict(id="F4DE", numero="F4DE", creeLe=ts(0), client=dict(nom="Client Quatre", telephone="0600000004"), lignes=[L("Mini boîte",".22 LR",1,"Noir","Orange","Fait","Yoann")], precisions="", totalConnu=10, aConfirmer=False, livree=True, payee=True, archivee=False, commentaireInterne="", source="site"))
 suivis = [dict(id="K7MX", etape="en-cours", lignes=[dict(produit="Petite boîte", calibre=".308 Win", quantite=2, statut="En cours"), dict(produit="Mini boîte", calibre=".22 LR", quantite=1, statut="Fait")])]
 D = dict(produits=cat["produits"], calibres=cat["calibres"], commandes=cmds, suivi=suivis, bibliotheque=[dict(id="ph1", miniature="img/produits/normale-308.jpg", produit="Boîte normale – gros calibre", calibre=".308 Win", couleurBoite="Vert foncé", couleurCouvercle="Blanc", ajouteLe=ts(2)), dict(id="ph2", miniature="img/produits/petite-357.jpg", produit="Petite boîte", calibre=".357 Magnum", couleurBoite="Sable désert", couleurCouvercle="Vert foncé", ajouteLe=ts(1))], stock=[], parametres_general={**cat["parametres"], "imprimeurs": ["Yoann", "Florian", "Bernard"], "commandesOuvertes": True, "messageAccueil": ""}, prive=[{"id": "reglages", "lienFichiers3D": "https://example.com"}])

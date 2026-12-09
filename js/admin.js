@@ -6,13 +6,13 @@ import {
 import {
   app, db, collection, doc, getDoc, setDoc, updateDoc, deleteDoc, onSnapshot, query, orderBy, serverTimestamp,
   runTransaction, writeBatch, increment,
-} from "./firebase.js?v=14";
+} from "./firebase.js?v=15";
 import {
   esc, euros, fmtTel, normTel, genNumero, totalLignes, dateFr, chargerCatalogue, visuelProduit,
   famillesDe, photosDe, pastille, reduireImage, vitrineParDefaut, VITRINE_MAX, apercuCouvercle, formeDuProduit, contenance, TAILLES, STATUTS, PARAMETRES_DEFAUT, LIMITES, FAMILLES,
-} from "./commun.js?v=14";
-import { creerConfigurateur, rendrePanier, lignesPourEnvoi, descLigne, pastillesLigne } from "./panier.js?v=14";
-import { ETAPES, etapeDe, libelleEtape, suiviPublic, lienSuivi, MODELES_DEFAUT, remplirModele } from "./suivi.js?v=14";
+} from "./commun.js?v=15";
+import { creerConfigurateur, rendrePanier, lignesPourEnvoi, descLigne, pastillesLigne } from "./panier.js?v=15";
+import { ETAPES, etapeDe, libelleEtape, suiviPublic, lienSuivi, MODELES_DEFAUT, remplirModele } from "./suivi.js?v=15";
 
 const $ = (id) => document.getElementById(id);
 const auth = getAuth(app);
@@ -177,11 +177,10 @@ function rendreTout() {
 const actives = () => commandes.filter((c) => !c.archivee);
 const estNouvelle = (c) => !c.archivee && !c.receptionnee && !c.prete && (c.lignes || []).every((l) => !l.imprimeur && l.statut === "À faire");
 const toutFait = (c) => (c.lignes || []).length > 0 && c.lignes.every((l) => l.statut === "Fait");
-// Client à prévenir : commande réceptionnée ou terminée sans message envoyé, ou toutes les boîtes faites mais pas encore marquée terminée.
+// Client à prévenir : commande réceptionnée, ou terminée (cochée ou toutes les boîtes faites), sans message envoyé pour cette étape.
 function aPrevenir(c) {
   if (c.archivee || c.livree) return false;
-  if (c.prete) return !c.prevenuPrete;
-  if (toutFait(c)) return true;
+  if (c.prete || toutFait(c)) return !c.prevenuPrete;
   return !!c.receptionnee && !c.prevenuReception;
 }
 const enImpression = (c) => (c.lignes || []).some((l) => l.statut !== "Fait");
@@ -308,10 +307,11 @@ function htmlCommande(c) {
         <span class="etats">
           ${nouvelle ? `<i class="etat neuf">Nouvelle</i>` : `<i class="etat etape-${etapeDe(c)}">${esc(libelleEtape(etapeDe(c)))}</i>`}
           ${aPrevenir(c) ? `<i class="etat prevenir">À prévenir</i>` : ""}
-          <i class="etat">${faites}/${lignes.length} faites · ${nbPieces} pièce${nbPieces > 1 ? "s" : ""}</i>
+          <i class="etat">${estPrete(c) ? "" : `${faites}/${lignes.length} faites · `}${nbPieces} pièce${nbPieces > 1 ? "s" : ""}</i>
           ${c.livree ? `<i class="etat ok">Livrée</i>` : aLivrer(c) ? `<i class="etat alivrer">À livrer</i>` : ""}
           ${c.payee ? `<i class="etat ok">Payée</i>` : aEncaisser(c) ? `<i class="etat alivrer">À encaisser</i>` : ""}
         </span>
+        ${derniereAction(c) ? `<span class="derniere">Dernière action : ${esc(derniereAction(c))}</span>` : ""}
       </span>
       <span class="montant">${esc(euros(c.totalConnu || 0))}${c.aConfirmer ? "<small>+ à confirmer</small>" : ""}</span>
     </summary>
@@ -322,14 +322,10 @@ function htmlCommande(c) {
       ${c.precisions ? `<p class="precisions">${esc(c.precisions)}</p>` : ""}
       <ul class="lignes">${lignes.map((l, i) => htmlLigne(c, l, i)).join("")}</ul>
       ${htmlSuiviAdmin(c)}
-      <div class="bascules">
-        <button type="button" class="bascule ${c.livree ? "on" : ""}" data-bascule="livree" aria-pressed="${!!c.livree}">${c.livree ? "✓ Livrée" : "Marquer livrée"}</button>
-        <button type="button" class="bascule ${c.payee ? "on" : ""}" data-bascule="payee" aria-pressed="${!!c.payee}">${c.payee ? "✓ Payée" : "Marquer payée"}</button>
-      </div>
       <label class="champ commentaire"><span>Commentaire interne</span>
         <textarea data-commentaire rows="2" maxlength="500" placeholder="Visible seulement par Yoann et Florian">${esc(c.commentaireInterne || "")}</textarea></label>
       <div class="actions">
-        <button type="button" class="btn petit" data-archiver>${c.archivee ? "Sortir des archives" : "Archiver"}</button>
+        <button type="button" class="btn petit ${estFinie(c) && !c.archivee ? "action" : ""}" data-archiver>${c.archivee ? "Sortir des archives" : estFinie(c) ? "Finie : archiver" : "Archiver"}</button>
         <button type="button" class="btn petit danger" data-supprimer>Supprimer</button>
       </div>
     </div>
@@ -355,15 +351,33 @@ $("liste-commandes").addEventListener("toggle", (e) => {
 }, true);
 
 // Modifie une ligne dans une transaction (évite d'écraser un changement simultané de l'autre admin).
-function modifierLigne(id, i, patch) {
-  return action(() => runTransaction(db, async (t) => {
+// Quand la dernière boîte passe à « Fait », la commande devient « Terminée » (qui, quand) et la fenêtre
+// pour prévenir le client s'ouvre ; si une boîte repart en fabrication, la fin automatique est annulée.
+async function modifierLigne(id, i, patch) {
+  let devientTerminee = null;
+  const ok = await action(() => runTransaction(db, async (t) => {
+    devientTerminee = null;
     const ref = doc(db, "commandes", id);
     const s = await t.get(ref);
     if (!s.exists()) throw new Error("commande introuvable");
-    const lignes = s.data().lignes.map((l, j) => (j === i ? { ...l, ...patch } : l));
+    const c = s.data();
+    const lignes = c.lignes.map((l, j) => (j === i ? { ...l, ...patch } : l));
     const { connu, aConfirmer } = totalLignes(lignes);
-    t.update(ref, { lignes, totalConnu: connu, aConfirmer });
+    const maj = { lignes, totalConnu: connu, aConfirmer };
+    const avant = c.lignes.every((l) => l.statut === "Fait"), apres = lignes.every((l) => l.statut === "Fait");
+    if (apres && !avant && !c.prete) {
+      Object.assign(maj, { prete: true, preteAuto: true, preteLe: serverTimestamp(), pretePar: moiNom() });
+      devientTerminee = { id: s.id, ...c, ...maj };
+    } else if (!apres && avant && c.preteAuto) {
+      Object.assign(maj, { prete: false, preteAuto: false, preteLe: null, pretePar: "" });
+    }
+    t.update(ref, maj);
   }));
+  if (ok && devientTerminee && !devientTerminee.livree) {
+    toast(`Commande ${devientTerminee.numero} terminée`);
+    ouvrirPrevenir(devientTerminee, "prete");
+  }
+  return ok;
 }
 
 function gererClicCommandes(e) {
@@ -379,11 +393,11 @@ function gererClicCommandes(e) {
   const id = art.dataset.id;
   const c = commandes.find((x) => x.id === id);
   const etape = e.target.closest("[data-etape]");
-  if (etape) return basculerEtape(c, etape.dataset.etape);
+  if (etape) return basculerEtape(c, etape.dataset.etape, true);
+  const annul = e.target.closest("[data-annuler-etape]");
+  if (annul) return doubleAppui(annul, "Confirmer l'annulation", () => basculerEtape(c, annul.dataset.annulerEtape, false));
   const prev = e.target.closest("[data-prevenir]");
   if (prev) return ouvrirPrevenir(c, prev.dataset.prevenir);
-  const bas = e.target.closest("[data-bascule]");
-  if (bas) return action(() => updateDoc(doc(db, "commandes", id), { [bas.dataset.bascule]: !c[bas.dataset.bascule] }));
   if (e.target.closest("[data-archiver]")) return action(() => updateDoc(doc(db, "commandes", id), { archivee: !c.archivee }), c.archivee ? "Sortie des archives" : "Archivée");
   const sup = e.target.closest("[data-supprimer]");
   if (sup) doubleAppui(sup, "Confirmer la suppression", () => action(async () => {
@@ -980,37 +994,77 @@ $("reglages").addEventListener("submit", (e) => {
 const modele = (cle) => prive.modeles?.[cle] || MODELES_DEFAUT[cle];
 const textePrevenu = (p) => (p ? `${dateFr(p.le)}${p.par ? " par " + p.par : ""}${p.via ? " (" + p.via + ")" : ""}` : "");
 
-// Bloc « Suivi client » d'une commande : étapes, cases Réceptionnée / Terminée, client prévenu ou non.
+// Parcours d'une commande, étape par étape : ce qui est fait (quand, par qui), ce qui reste,
+// et une seule action mise en avant (la prochaine à faire).
+const ETAPES_ADMIN = { receptionnee: "Réceptionnée", prete: "Terminée", livree: "Livrée", payee: "Payée" };
+const moiNom = () => moi() || (utilisateur?.displayName || "").split(" ")[0] || "";
+const quandQui = (le, par) => [dateFr(le), par].filter(Boolean).join(" · ");
+function prochaineAction(c) {
+  if (c.archivee) return "";
+  const prete = estPrete(c);
+  if (!c.receptionnee && !prete && !c.livree) return "receptionnee";
+  if (c.receptionnee && !prete && !c.livree && !c.prevenuReception) return "prevenir-reception";
+  if (prete && !c.livree && !c.prevenuPrete) return "prevenir-prete";
+  if (prete && !c.livree) return "livree";
+  if (c.livree && !c.payee) return "payee";
+  if (estFinie(c)) return "archiver";
+  return "";
+}
+// Dernière action notée, pour le résumé replié (« Livrée · 09/12 14:02 · Florian »).
+function derniereAction(c) {
+  const ev = [
+    ["Réceptionnée", c.receptionnee && c.receptionneeLe, c.receptionneePar],
+    ["Client prévenu", c.prevenuReception?.le, c.prevenuReception?.par],
+    ["Terminée", c.prete && c.preteLe, c.pretePar],
+    ["Client prévenu (fin)", c.prevenuPrete?.le, c.prevenuPrete?.par],
+    ["Livrée", c.livree && c.livreeLe, c.livreePar],
+    ["Payée", c.payee && c.payeeLe, c.payeePar],
+  ].filter((x) => x[1]?.toDate || x[1]?.seconds);
+  if (!ev.length) return "";
+  ev.sort((a, b) => (b[1].seconds || 0) - (a[1].seconds || 0));
+  const [quoi, le, par] = ev[0];
+  return [quoi, dateFr(le), par].filter(Boolean).join(" · ");
+}
 function htmlSuiviAdmin(c) {
-  const etape = etapeDe(c);
-  const ici = ETAPES.findIndex((x) => x[0] === etape);
-  const ligneMsg = (cle, quand, titre) => {
-    if (!quand) return "";
-    const p = cle === "reception" ? c.prevenuReception : c.prevenuPrete;
-    return p
-      ? `<p class="prevenu ok">✓ ${titre} : client prévenu le ${esc(textePrevenu(p))} <button type="button" class="btn lien" data-prevenir="${cle}">Renvoyer</button></p>`
-      : `<p class="prevenu attente">${titre} : client pas encore prévenu <button type="button" class="btn petit action" data-prevenir="${cle}">Prévenir le client</button></p>`;
-  };
-  const finir = toutFait(c) && !c.prete;
+  const lignes = c.lignes || [];
+  const faites = lignes.filter((l) => l.statut === "Fait").length;
+  const prete = estPrete(c);
+  const suite = prochaineAction(c);
+  const bouton = (etape, libelle) => `<button type="button" class="btn petit ${suite === etape ? "action" : ""}" data-etape="${etape}">${libelle}</button>`;
+  const annuler = (etape) => `<button type="button" class="btn lien annuler" data-annuler-etape="${etape}">Annuler</button>`;
+  const prevenu = (cle, p) => p
+    ? `<span class="pv ok">✓ Client prévenu · ${esc(quandQui(p.le, p.par))}${p.via ? ` (${esc(p.via)})` : ""} <button type="button" class="btn lien" data-prevenir="${cle}">Renvoyer</button></span>`
+    : `<span class="pv attente">Client pas encore prévenu <button type="button" class="btn petit ${suite === "prevenir-" + cle ? "action" : ""}" data-prevenir="${cle}">Prévenir le client</button></span>`;
+  const ligne = (fait, titre, detail, extra = "") => `<li class="${fait ? "fait" : ""}"><span class="pc-point" aria-hidden="true">${fait ? "✓" : ""}</span>
+    <div><p class="pc-titre"><b>${titre}</b>${detail ? ` <span>${detail}</span>` : ""}</p>${extra}</div></li>`;
   return `<div class="suivi-admin">
-    <p class="suivi-admin-titre">Suivi client <span>· ce que voit le client avec son numéro</span></p>
-    <ol class="mini-etapes">${ETAPES.map(([k, lib], i) => `<li class="${i < ici ? "faite" : i === ici ? "actuelle" : ""}">${esc(lib)}</li>`).join("")}</ol>
-    <div class="bascules">
-      <button type="button" class="bascule ${c.receptionnee ? "on" : ""}" data-etape="receptionnee" aria-pressed="${!!c.receptionnee}">${c.receptionnee ? "✓ Réceptionnée" : "Marquer réceptionnée"}</button>
-      <button type="button" class="bascule ${c.prete ? "on" : ""} ${finir ? "suggere" : ""}" data-etape="prete" aria-pressed="${!!c.prete}">${c.prete ? "✓ Terminée" : finir ? "Tout est fait : marquer terminée" : "Marquer terminée"}</button>
-    </div>
-    ${ligneMsg("reception", c.receptionnee && !c.prete, "Réception")}
-    ${ligneMsg("prete", c.prete, "Commande terminée")}
-    ${!c.email && !c.client?.telephone ? `<p class="prevenu">Ni téléphone ni e-mail : à prévenir de vive voix.</p>` : ""}
+    <p class="suivi-admin-titre">Suivi de la commande <span>· le client voit l'étape avec son numéro (${esc(libelleEtape(etapeDe(c)))})</span></p>
+    <ol class="parcours">
+      ${ligne(true, "Reçue", esc(dateFr(c.creeLe)) + (c.source === "saisie manuelle" ? " · saisie au stand" : " · site"))}
+      ${ligne(c.receptionnee, "Réceptionnée",
+        c.receptionnee ? esc(quandQui(c.receptionneeLe, c.receptionneePar)) : "",
+        c.receptionnee ? (!prete && !c.livree ? `<p class="pc-sous">${prevenu("reception", c.prevenuReception)} ${annuler("receptionnee")}</p>` : c.prevenuReception ? `<p class="pc-sous">${prevenu("reception", c.prevenuReception)}</p>` : "")
+          : !prete && !c.livree ? `<p class="pc-sous">${bouton("receptionnee", "Réceptionner et prévenir le client")}</p>` : "")}
+      ${ligne(lignes.length && faites === lignes.length, "Fabrication", `${faites} / ${lignes.length} boîte${lignes.length > 1 ? "s" : ""} faite${faites > 1 ? "s" : ""}`)}
+      ${ligne(prete, "Terminée",
+        prete ? (c.preteLe ? esc(quandQui(c.preteLe, c.pretePar)) : "toutes les boîtes sont faites") : "automatique quand toutes les boîtes sont faites",
+        prete ? `<p class="pc-sous">${c.livree && !c.prevenuPrete ? "" : prevenu("prete", c.prevenuPrete)} ${c.prete && !c.preteAuto && !toutFait(c) ? annuler("prete") : ""}</p>`
+          : `<p class="pc-sous">${bouton("prete", "Marquer terminée maintenant")} <span class="pc-aide">(ex. boîte prise dans le stock)</span></p>`)}
+      ${ligne(c.livree, "Livrée", c.livree ? esc(quandQui(c.livreeLe, c.livreePar)) : "", c.livree ? `<p class="pc-sous">${annuler("livree")}</p>` : `<p class="pc-sous">${bouton("livree", "Marquer livrée")}</p>`)}
+      ${ligne(c.payee, "Payée", c.payee ? esc(quandQui(c.payeeLe, c.payeePar)) + (c.totalConnu ? ` · ${esc(euros(c.totalConnu))}` : "") : "", c.payee ? `<p class="pc-sous">${annuler("payee")}</p>` : `<p class="pc-sous">${bouton("payee", `Marquer payée${c.totalConnu ? ` (${euros(c.totalConnu)}${c.aConfirmer ? " + à confirmer" : ""})` : ""}`)}</p>`)}
+    </ol>
+    ${!c.email && !c.client?.telephone ? `<p class="pc-aide">Ni téléphone ni e-mail : à prévenir de vive voix (« Prévenir le client » → « Déjà prévenu »).</p>` : ""}
   </div>`;
 }
 
-// Cocher « Réceptionnée » ou « Terminée » ouvre la fenêtre du message ; décocher annule simplement.
-async function basculerEtape(c, champ) {
-  const valeur = !c[champ];
-  const ok = await action(() => updateDoc(doc(db, "commandes", c.id), { [champ]: valeur, [champ + "Le"]: valeur ? serverTimestamp() : null }),
-    valeur ? (champ === "prete" ? "Commande terminée" : "Commande réceptionnée") : "Étape retirée");
-  if (ok && valeur) ouvrirPrevenir({ ...c, [champ]: true }, champ === "prete" ? "prete" : "reception");
+// Marquer une étape : noté avec la date et le prénom de l'admin. Réceptionnée et Terminée ouvrent la fenêtre du message.
+async function basculerEtape(c, champ, valeur = true) {
+  if (!valeur && champ === "prete" && toutFait(c)) return toast("Toutes les boîtes sont faites : remets une boîte « En cours » pour annuler.", true);
+  const maj = { [champ]: valeur, [champ + "Le"]: valeur ? serverTimestamp() : null, [champ + "Par"]: valeur ? moiNom() : "" };
+  if (champ === "prete") maj.preteAuto = false;
+  const ok = await action(() => updateDoc(doc(db, "commandes", c.id), maj), valeur ? `${ETAPES_ADMIN[champ]} · noté` : "Annulé");
+  if (ok && valeur && champ === "receptionnee") ouvrirPrevenir({ ...c, receptionnee: true }, "reception");
+  if (ok && valeur && champ === "prete" && !c.livree) ouvrirPrevenir({ ...c, prete: true }, "prete");
 }
 
 // Fenêtre « Prévenir le client » : message prêt (modifiable), SMS, e-mail ou copie ; l'envoi est noté (qui, quand, comment).

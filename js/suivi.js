@@ -16,7 +16,8 @@ export const libelleEtape = (e) => (ETAPES.find((x) => x[0] === e) || ETAPES[0])
 // livrée > terminée (cochée par un admin) > en cours (au moins une boîte démarrée) > réceptionnée (cochée) > envoyée.
 export function etapeDe(c) {
   if (c.livree) return "livree";
-  if (c.prete) return "prete";
+  // Terminée : cochée par un admin, ou automatiquement quand toutes les boîtes sont faites.
+  if (c.prete || ((c.lignes || []).length && c.lignes.every((l) => l.statut === "Fait"))) return "prete";
   if ((c.lignes || []).some((l) => l.statut === "En cours" || l.statut === "Fait")) return "en-cours";
   if (c.receptionnee) return "receptionnee";
   return "envoyee";
