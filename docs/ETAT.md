@@ -4,11 +4,11 @@ Mémoire entre les sessions de travail : à lire avant toute modification. Prime
 
 ## Reprendre dans un nouveau chat (lire en premier)
 
-État au 09/12/2026 : **v7.2 en ligne (`?v=13`)**, testée en ligne. Rien en attente.
+État au 09/12/2026 : **v7.3 en ligne (`?v=14`)**, testée en ligne. Rien en attente.
 
 1. Cloner `Goombana67/boites-apt` (dépôt public, branche `main`, publié tel quel par GitHub Pages, pas de compilation). Pousser avec `git -c push.negotiate=true push`.
 2. Pour situer le code : section « Fichiers » ci-dessous. Admin = `admin.html` + `js/admin.js` (onglets Commandes, Impressions, Stock, Photos, Saisie, Réglages). Client = `index.html` + `js/commande.js`. Suivi de commande (étapes, modèles de message) = `js/suivi.js`. Composition d'une boîte = `js/panier.js`. Aperçu du couvercle = `js/apercu.js`. Styles = `css/style.css` (commun + client) et `css/admin.css`.
-3. **Après chaque modification de CSS/JS : augmenter le numéro de version partout** (`sed -i 's/?v=13/?v=14/g' index.html admin.html js/*.js`), sinon les téléphones gardent l'ancienne version.
+3. **Après chaque modification de CSS/JS : augmenter le numéro de version partout** (`sed -i 's/?v=14/?v=15/g' index.html admin.html js/*.js`), sinon les téléphones gardent l'ancienne version.
 4. **Aperçu local sans toucher aux vraies données** : `python3 outils/maquette/rendu.py '[["imp","admin.html",390,844,"document.querySelector(\"[data-onglet=imprimer]\").click()"],["client","index.html",390,844,""]]'` → captures dans `outils/maquette/captures/`, liste des erreurs JS affichée. Données inventées dans `rendu.py` (3 commandes, imprimeurs Yoann/Florian/Bernard), Firebase remplacé par des faux modules. Pratique et économe pour vérifier une mise en page avant de publier.
 5. **Vérification en ligne** : page de commande vérifiable sans connexion. L'admin exige une connexion Google d'un admin : par le Chrome de Yoann (extension Claude, déjà connecté) ou par le navigateur intégré de l'appli si Yoann s'y est connecté. Les mots de passe restent à Yoann. Commandes de test : données inventées, à supprimer ensuite ; ne jamais toucher aux vraies commandes ni à l'article de stock réel.
 6. **Règles Firestore** : modifier `firestore.rules`, puis les publier dans la console Firebase (Firestore → Règles), en remplaçant le texte de l'éditeur, par exemple en JS : `document.querySelector('.cm-content').cmView.view.dispatch({changes:{from:0,to:view.state.doc.length,insert:TEXTE}})`, puis « Publier ». Yoann autorise à cliquer soi-même sur « Publier » (09/12/2026). Garder la console identique au fichier. **Publier les règles avant de pousser du code qui en dépend.** Attention à la limite de 1 000 expressions par requête (voir « 10 lignes maximum »).
@@ -94,6 +94,7 @@ Mémoire entre les sessions de travail : à lire avant toute modification. Prime
   - Finies : livrées et payées ; sorties de la vue par défaut « En cours » (à archiver quand on veut).
   - Sur chaque commande, les puces « À livrer » / « À encaisser » n'apparaissent que si elles s'appliquent (plus de « Pas livrée / Pas payée » partout).
 - **Bandeau de photos (v7.2, 09/12/2026, demande de Yoann)** : collection publique `vitrine/{id}` (`photo`, `legende`, `ordre`), lecture pour tous, écriture admins. Réglages → « Photos du bandeau » : ajout (plusieurs à la fois, réduites dans le navigateur à 480 px et 60 Ko max), ← → pour l'ordre, ✕ en double appui pour retirer, 12 maximum. Collection vide = photos des boîtes du catalogue (8 premières) ; à la première modification, cette liste par défaut est recopiée dans la collection puis modifiée (toute la liste est réécrite d'un coup, ordre 0, 1, 2…). Depuis le 09/12, la collection contient les 8 photos d'origine dans l'ordre d'origine. Code : `chargerVitrine` / `vitrineParDefaut` dans `js/commun.js`, `rendreVitrine` dans `js/admin.js`.
+  - Depuis la banque de photos (v7.3) : bouton « Choisir dans nos photos » dans Réglages (grille de la banque, un appui = ajout) et « Mettre dans le bandeau » dans la visionneuse d'une photo. La photo complète est copiée et réduite (480 px, 60 Ko) ; champ `source` = id de la photo de la banque, pour afficher « ✓ Dans le bandeau » et éviter les doublons ; légende = boîte · calibre seulement (pas de nom de client ni de texte de couvercle). Retirer du bandeau ne supprime pas la photo de la banque.
 - **Lien des fichiers 3D** : stocké dans `prive/reglages` (admins seulement), pas dans le dépôt public ; modifiable dans Réglages ; bouton « Fichiers 3D (Drive) » dans À imprimer.
 
 ## Tests réalisés le 08/12/2026 (en ligne, affichage 390 px de large)
@@ -124,6 +125,8 @@ Mémoire entre les sessions de travail : à lire avant toute modification. Prime
 - 09/12/2026 (v7.1, `?v=12`) : « Compose ta boîte » par calibre, suivi en bas de page, volets de l'admin redéfinis. Vérifié en local (390 px, aucune erreur) puis en ligne : 28 calibres en 3 familles, 9 mm → 4 tailles avec contenance, appui → Petite boîte ouverte avec le calibre choisi ; admin avec les vraies commandes : BU4F seule dans À livrer et À encaisser (15 €, 145 € à venir), C5HJ et GX7H en fabrication. Aucune donnée modifiée, aucune commande de test.
 
 - 09/12/2026 (v7.2, `?v=13`) : bandeau de photos modifiable. Règle `vitrine` publiée avant le code. Testé en ligne : déplacement (la liste par défaut devient la collection), ajout d'une photo de test (4 Ko après réduction) vue côté client (9 photos), retrait, ordre d'origine remis (8 photos) ; visiteur : écriture et suppression refusées.
+
+- 09/12/2026 (v7.3, `?v=14`) : bandeau depuis la banque de photos. Testé en ligne : ajout d'une photo de la banque (26 Ko, légende boîte · calibre), « ✓ Dans le bandeau » dans le sélecteur et la visionneuse, « Mettre dans le bandeau » sur une autre, puis retrait : bandeau revenu à ses 8 photos.
 
 ## Données importées
 
