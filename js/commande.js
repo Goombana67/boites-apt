@@ -44,6 +44,8 @@ async function demarrer() {
 
   conf = creerConfigurateur($("config"), catalogue, {
     mode: "fixe",
+    // Changement de taille depuis la contenance : on ouvre l'autre boîte dans la liste, avec les mêmes choix.
+    onChangerTaille(id, ligne, index) { ouvrirTaille(id, ligne, index, false); },
     onAjout(ligne, index) {
       if (index === null || index === undefined) {
         if (lignes.length >= LIMITES.lignes) return alerteCoord(`${LIMITES.lignes} lignes maximum par commande : précise le reste dans « Précisions ».`);
@@ -80,7 +82,7 @@ function fermerTout() {
   $("config").hidden = true;
 }
 
-function ouvrirTaille(id, ligne = null, index = null) {
+function ouvrirTaille(id, ligne = null, index = null, defiler = true) {
   fermerTout();
   const li = document.querySelector(`.taille[data-produit="${CSS.escape(id)}"]`);
   if (!li) return;
@@ -91,7 +93,8 @@ function ouvrirTaille(id, ligne = null, index = null) {
   corps.appendChild($("config"));
   $("config").hidden = false;
   conf.ouvrir(id, ligne, index);
-  li.scrollIntoView({ behavior: "smooth", block: "start" });
+  if (defiler) li.scrollIntoView({ behavior: "smooth", block: "start" });
+  else document.querySelector("#config .avis-taille")?.scrollIntoView({ behavior: "smooth", block: "center" });
 }
 
 let visibles = false;

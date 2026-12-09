@@ -6,7 +6,7 @@ import {
 } from "./commun.js";
 
 // mode « fixe » : le produit est choisi ailleurs (page de commande) ; « liste » : menu des produits (admin).
-export function creerConfigurateur(form, catalogue, { onAjout, mode = "liste", libelleAjout = "Ajouter au panier" }) {
+export function creerConfigurateur(form, catalogue, { onAjout, mode = "liste", libelleAjout = "Ajouter au panier", onChangerTaille = null }) {
   const produits = () => catalogue.produits.filter((p) => p.actif !== false);
   let edition = null;
 
@@ -27,6 +27,7 @@ export function creerConfigurateur(form, catalogue, { onAjout, mode = "liste", l
       <select name="produit"></select></label>
     <label class="champ" data-bloc="calibre">Calibre
       <select name="calibre"></select></label>
+    <p class="avis-taille" role="status" hidden></p>
     <p class="contenance" data-contenance hidden></p>
     <label class="champ" data-autre="calibre" hidden>Quel calibre ?
       <input name="calibreAutre" maxlength="30" autocomplete="off" placeholder="ex. 6,5×47 Lapua"></label>
@@ -113,12 +114,19 @@ export function creerConfigurateur(form, catalogue, { onAjout, mode = "liste", l
     zoneCont.hidden = !(fam.length && calObj);
     if (fam.length && calObj) {
       const ici = contenance(calObj, p.id);
-      const toutes = TAILLES.filter(([k]) => calObj.capacites?.[k])
-        .map(([k, l]) => `<span class="${k === formeDuProduit(p.id) ? "on" : ""}">${l} : ${esc(calObj.capacites[k])}</span>`).join("");
+      // Chaque autre taille qui existe pour ce calibre devient un bouton : un appui change de boîte en gardant le reste.
+      const toutes = TAILLES.filter(([k]) => calObj.capacites?.[k]).map(([k, l]) => {
+        if (k === formeDuProduit(p.id)) return `<span class="on">${l} : ${esc(calObj.capacites[k])}</span>`;
+        const cible = produitPourTaille(k, calObj);
+        return cible
+          ? `<button type="button" data-taille="${esc(cible.id)}" title="Passer à : ${esc(cible.nom)} (${esc(cible.libellePrix || "")})">${l} : ${esc(calObj.capacites[k])}</button>`
+          : `<span>${l} : ${esc(calObj.capacites[k])}</span>`;
+      }).join("");
       zoneCont.innerHTML = (ici
         ? `Cette boîte contient <strong>${esc(ici)} cartouches</strong>${/ou|à/.test(ici) ? " (selon l'insert choisi)" : ""}.`
         : `Contenance pour ce calibre : on te la confirme au stand.`)
-        + (toutes ? `<span class="contenances">Selon la taille, en ${esc(calObj.nom.split(" / ")[0])} : ${toutes}</span>` : "");
+        + (toutes ? `<span class="contenances">Selon la taille, en ${esc(calObj.nom.split(" / ")[0])} : ${toutes}</span>` : "")
+        + (toutes.includes("data-taille") ? `<span class="contenances-aide">Touche une autre taille pour changer de boîte.</span>` : "");
     }
     const famCal = catalogue.calibres.find((c) => c.nom === f.calibre.value)?.categoriePrix || (fam.length === 1 ? fam[0] : "gros");
     $(".apercu").hidden = !perso;
@@ -133,6 +141,28 @@ export function creerConfigurateur(form, catalogue, { onAjout, mode = "liste", l
     const q = parseInt(f.quantite.value, 10) || 1;
     const prix = typeof p.prix === "number" ? ` · ${euros(p.prix * q)}` : p.libellePrix ? ` · ${p.libellePrix}` : "";
     $('[data-role="ajouter"]').textContent = (edition === null ? libelleAjout : "Mettre à jour") + (libelleAjout === "Ajouter au panier" ? prix : "");
+  }
+
+  // Produit en vente d'une taille donnée qui propose ce calibre (ex. normale petit / gros calibre).
+  function produitPourTaille(taille, calObj) {
+    return produits().find((x) => formeDuProduit(x.id) === taille && calibresPour(x, catalogue.calibres).some((c) => c.id === calObj.id));
+  }
+  function lireLigne() {
+    return {
+      calibre: valeur("calibre") || f.calibre.value, quantite: parseInt(f.quantite.value, 10) || 1,
+      couleurBoite: valeur("couleurBoite"), couleurCouvercle: valeur("couleurCouvercle"), texteCouvercle: f.texteCouvercle.value.trim(),
+    };
+  }
+  function changerTaille(id) {
+    const avant = produitCourant();
+    const apres = catalogue.produits.find((x) => x.id === id);
+    if (!avant || !apres) return;
+    const ligne = lireLigne();
+    const idx = edition;
+    if (onChangerTaille) onChangerTaille(id, ligne, idx); else ouvrir(id, ligne, idx);
+    const avis = $(".avis-taille");
+    avis.innerHTML = `Taille changée : <strong>${esc(apres.nom)}</strong> (${esc(apres.libellePrix || "")}) au lieu de ${esc(avant.nom)} (${esc(avant.libellePrix || "")}). Calibre, couleurs et quantité sont gardés. <button type="button" class="btn lien" data-retour="${esc(avant.id)}">Revenir à la ${esc(avant.nom.toLowerCase())}</button>`;
+    avis.hidden = false;
   }
 
   function erreur(msg) {
@@ -151,6 +181,8 @@ export function creerConfigurateur(form, catalogue, { onAjout, mode = "liste", l
     if (e.target.closest('[data-role="annuler"]')) reinitialiser();
     const g = e.target.closest("[data-gamme]");
     if (g) montrerGamme(g.dataset.pour, g.dataset.gamme);
+    const t = e.target.closest("[data-taille], [data-retour]");
+    if (t) changerTaille(t.dataset.taille || t.dataset.retour);
   });
   function montrerGamme(nom, gamme) {
     form.querySelectorAll(`[data-gamme][data-pour="${nom}"]`).forEach((b) => { b.classList.toggle("on", b.dataset.gamme === gamme); b.setAttribute("aria-pressed", b.dataset.gamme === gamme); });
@@ -200,6 +232,7 @@ export function creerConfigurateur(form, catalogue, { onAjout, mode = "liste", l
     form.reset();
     f.produit.value = pid;
     $('[data-role="annuler"]').hidden = true;
+    $(".avis-taille").hidden = true;
     majProduit();
     erreur("");
   }
@@ -226,7 +259,7 @@ export function creerConfigurateur(form, catalogue, { onAjout, mode = "liste", l
       cocher("couleurBoite", ligne.couleurBoite);
       cocher("couleurCouvercle", ligne.couleurCouvercle);
       f.texteCouvercle.value = ligne.texteCouvercle || "";
-      $('[data-role="annuler"]').hidden = false;
+      $('[data-role="annuler"]').hidden = index === null;
     }
     majAffichage();
   }

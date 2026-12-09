@@ -190,3 +190,8 @@ input:focus, select:focus, textarea:focus { border-color: var(--caisse); outline
 .contenances { display: flex; flex-wrap: wrap; gap: 4px 6px; margin-top: 6px; font-size: .82rem; color: var(--gris); }
 .contenances span { padding: 1px 8px; border-radius: 999px; background: var(--blanc); border: 1px solid var(--trait); }
 .contenances span.on { border-color: var(--caisse); color: var(--caisse); font-weight: 700; }
+.contenances button { padding: 1px 10px; border-radius: 999px; background: var(--blanc); border: 1.5px dashed var(--caisse); color: var(--caisse); font: inherit; font-weight: 600; cursor: pointer; min-height: 30px; }
+.contenances button:hover, .contenances button:focus-visible { background: var(--caisse); color: #fff; border-style: solid; }
+.contenances-aide { display: block; margin-top: 6px; font-size: .8rem; color: var(--gris); }
+.avis-taille { margin: 0; padding: 10px 12px; border-radius: var(--rayon-champ); background: #fde9dc; border-left: 4px solid var(--signal); font-size: .92rem; }
+.avis-taille .btn.lien { display: inline; min-height: 0; color: var(--signal-fonce); font-weight: 700; }
