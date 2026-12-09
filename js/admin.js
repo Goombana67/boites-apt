@@ -6,13 +6,13 @@ import {
 import {
   app, db, collection, doc, getDoc, setDoc, updateDoc, deleteDoc, onSnapshot, query, orderBy, serverTimestamp,
   runTransaction, writeBatch, increment,
-} from "./firebase.js?v=15";
+} from "./firebase.js?v=16";
 import {
   esc, euros, fmtTel, normTel, genNumero, totalLignes, dateFr, chargerCatalogue, visuelProduit,
   famillesDe, photosDe, pastille, reduireImage, vitrineParDefaut, VITRINE_MAX, apercuCouvercle, formeDuProduit, contenance, TAILLES, STATUTS, PARAMETRES_DEFAUT, LIMITES, FAMILLES,
-} from "./commun.js?v=15";
-import { creerConfigurateur, rendrePanier, lignesPourEnvoi, descLigne, pastillesLigne } from "./panier.js?v=15";
-import { ETAPES, etapeDe, libelleEtape, suiviPublic, lienSuivi, MODELES_DEFAUT, remplirModele } from "./suivi.js?v=15";
+} from "./commun.js?v=16";
+import { creerConfigurateur, rendrePanier, lignesPourEnvoi, descLigne, pastillesLigne } from "./panier.js?v=16";
+import { ETAPES, etapeDe, libelleEtape, suiviPublic, lienSuivi, MODELES_DEFAUT, remplirModele } from "./suivi.js?v=16";
 
 const $ = (id) => document.getElementById(id);
 const auth = getAuth(app);
@@ -1113,8 +1113,10 @@ function ouvrirPrevenir(c, cle) {
     if (via === "SMS") b.href = `sms:${telIntl}?&body=${encodeURIComponent(msg)}`;
     else if (via === "e-mail") b.href = `mailto:${c.email}?subject=${encodeURIComponent(sujet)}&body=${encodeURIComponent(msg)}`;
     else if (via === "copie") {
-      try { await navigator.clipboard.writeText(msg); }
-      catch { zone.select(); document.execCommand("copy"); }
+      // Copie : jamais bloquante (le navigateur peut la refuser ou tarder) ; en secours, le texte est sélectionné.
+      const secours = () => { try { zone.focus(); zone.select(); document.execCommand("copy"); } catch { /* sélection laissée à l'utilisateur */ } };
+      try { await Promise.race([navigator.clipboard.writeText(msg), new Promise((_, ko) => setTimeout(ko, 1500))]); }
+      catch { secours(); }
     }
     const ok = await action(() => updateDoc(doc(db, "commandes", c.id), { [champ]: { le: serverTimestamp(), par: moi() || (utilisateur?.displayName || "").split(" ")[0], via } }),
       via === "copie" ? "Message copié, client noté comme prévenu" : "Client noté comme prévenu");
