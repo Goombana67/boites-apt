@@ -82,7 +82,7 @@ Mémoire entre les sessions de travail : à lire avant toute modification. Prime
 
 - 08/12/2026 (v5) : notification ntfy, couleurs Bambu, contenances, détenteur du stock, nouveau lien Drive. Testé en ligne : commande → notification reçue sur ntfy.sh (vérifiée par lecture du sujet) ; contenances et onglets de gammes côté client ; stock avec détenteur ; repère « En stock : 1 (Florian 1) » ; nom Bambu dans À imprimer. Commande et stock de test supprimés.
 
-- 09/12/2026 (v6) : refonte de l'ergonomie admin (atelier des impressions, mes impressions, jetons par commande) et client (étapes, photos, contenances par taille). Vérifié sur une copie locale avec des données inventées (téléphone 390 px et ordinateur 1280 px, aucune erreur) ; vérification en ligne à faire (navigateur distant indisponible pendant la session).
+- 09/12/2026 (v6) : refonte de l'ergonomie admin (atelier des impressions, mes impressions, jetons par commande) et client (étapes, photos, contenances par taille). Vérifié sur une copie locale avec des données inventées (téléphone 390 px et ordinateur 1280 px, aucune erreur). En ligne (375 px) : page de commande vérifiée (étapes, photos, contenances, plus de contenance sur le drapeau, nouvelle version chargée sans forcer grâce à `?v=7`). Admin en ligne non vérifié : le navigateur utilisé n'était pas connecté au compte Google. Aucune commande de test créée.
 
 ## Données importées
 
