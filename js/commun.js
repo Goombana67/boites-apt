@@ -97,6 +97,8 @@ import { definirTeintes, formeDuProduit as forme_ } from "./apercu.js";
 // Contenance d'une taille de boîte pour un calibre (texte, ex. « 50 » ou « 20 ou 25 »), ou "" si inconnue.
 export const TAILLES = [["mini", "Mini"], ["petite", "Petite"], ["normale", "Normale"], ["grande", "Grande"]];
 export function contenance(calibre, produitId) {
+  // Seules les vraies boîtes ont une contenance (pas le drapeau ni le sur-mesure).
+  if (!/^(mini|petite|normale|grande)/.test(produitId || "")) return "";
   const t = forme_(produitId || "");
   return (calibre && calibre.capacites && calibre.capacites[t]) || "";
 }
