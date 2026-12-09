@@ -1,19 +1,13 @@
-# Contrôle du barème v5 contre le site en ligne (liste « calibre|format|nombre[c]|prix » séparée par « ; »).
+# Contrôle du barème v6 contre le site en ligne.
+# Entrée : liste « calibre|taille|nombre|note|prix » séparée par « ; », lue sur le site (Firestore + optionsContenance de js/commun.js).
 import sys; import os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import importlib; bareme = importlib.import_module('bareme-prix')
-live = sys.stdin.read().strip().strip('"').split(";")
+live = [x for x in sys.stdin.read().strip().strip('"').split(";") if x]
 L = {}
 for x in live:
-    c, f, n, p = x.split("|"); L[(c, f, n)] = int(p.replace("€", "").strip())
+    c, f, n, note, p = x.split("|"); L[(c, f, n, note)] = int(p.replace("€", "").strip())
 E = {}
-for (c, f), opts in bareme.options_v5().items():
+for (c, f), opts in bareme.options_v6().items():
     for n, note, g, p in opts:
-        E[(c, f, f"{n}{'c' if 'compacte' in note else ''}")] = p
+        E[(c, f, str(n), note)] = p
 print("1) en ligne :", len(L), "| attendu :", len(E), "| absents :", sorted(set(E) - set(L)), "| en trop :", sorted(set(L) - set(E)))
 print("   prix différents :", [(k, L[k], E[k]) for k in E if k in L and L[k] != E[k]])
-fmt = lambda c, f: (f + ("-petit" if c in bareme.PETIT else "-gros")) if f == "normale" else f
-par = {}
-for (c, f, n), p in L.items(): par.setdefault(fmt(c, f), []).append(p)
-ordre = ["mini", "petite", "normale-petit", "normale-gros", "grande"]
-for f in ordre: print(f"2) {f:14} {min(par[f])} à {max(par[f])} €  ({len(par[f])} choix)")
-print("   aucun format plus grand moins cher :", all(max(par[a]) <= min(par[b]) for a, b in [("mini", "petite"), ("petite", "normale-petit"), ("petite", "normale-gros"), ("normale-petit", "grande"), ("normale-gros", "grande")]))
-print("   repères : 9 mm 50 =", L[('9-mm-9x19', 'normale', '50')], "€ ; .22 LR 120 =", L[('22-lr', 'normale', '120')], "€ ; 30 € :", [k for k, v in L.items() if v == 30])

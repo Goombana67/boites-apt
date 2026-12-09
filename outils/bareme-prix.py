@@ -288,3 +288,80 @@ if __name__ == "__main__" and len(sys.argv) > 1 and sys.argv[1] == "diff5":
     a, b = v4(), v5()
     for cid in T:
         if a[cid] != b[cid]: print(cid, "\n  avant :", a[cid], "\n  après :", b[cid])
+
+# --- Version 6 (09/12/2026, demande de Yoann et Florian ; remplace la v4 et complète la v5) :
+# 1) Même coque (couvercle + fond Layer51), seul l'insert change → même prix, celui de la boîte de base (le moins cher).
+#    Coques relevées le 09/12 sur MakerWorld (nom du fond : P = Pocket, M = MINI, SC = Compact, S = standard,
+#    DC = Double Compact, D = Double ; T1…T7 = hauteur). Ex. 9 mm Grande 100 et 150 : même fond D-T1 → 20 € tous les deux ;
+#    .223 Grande 100 et 152 : même fond D-T4 → 25 € tous les deux.
+# 2) Fusil de chasse : chez Layer51, la coque est la même pour le 12, le 16 et le 20 (seul l'insert change) ; c'est la
+#    longueur de cartouche qui change la hauteur du fond (2¾" = 70 mm, 3" = 76 mm Magnum, 3½" = 89 mm Super Magnum ;
+#    .410 : 2½" = 63 mm, 3" = 76 mm). Le client choisit sa longueur. Grande 30 cartouches : 70 mm 20 €, 76 mm 25 €,
+#    89 mm 30 € (choix de Yoann) ; .410 72 : 63 mm 25 €, 76 mm 30 €. Normale (15 cartouches, .410 36, calibre 28) : 15 €.
+# 3) Normale petit calibre : 10 € pour tous (v5). Mini 5, Petite 10, Normale gros 15 : prix uniques, comme avant.
+L70, L76, L89, L63 = "70 mm", "Magnum 76 mm", "Super Magnum 89 mm", "63 mm"
+FUSIL = {  # poids = couvercle + loquet(s) + insert + fond (g)
+ "calibre-12": {"normale": [(15, L70, 203), (15, L76, 215), (15, L89, 227)], "grande": [(30, L70, 333), (30, L76, 351), (30, L89, 369)]},
+ "calibre-16": {"normale": [(15, L70, 206), (15, L76, 218), (15, L89, 230)], "grande": [(30, L70, 335), (30, L76, 353), (30, L89, 371)]},
+ "calibre-20": {"normale": [(15, L70, 206), (15, L76, 218), (15, L89, 230)], "grande": [(30, L70, 337), (30, L76, 355), (30, L89, 373)]},
+ "calibre-28": {"normale": [(28, L70, 206), (28, L76, 218)]},
+ "410": {"normale": [(36, L63, 212), (36, L76, 224)], "grande": [(72, L63, 382), (72, L76, 400)]},
+}
+PRIX_LONGUEUR = {("grande", L70): 20, ("grande", L76): 25, ("grande", L89): 30}
+PRIX_LONGUEUR_410 = {("grande", L63): 25, ("grande", L76): 30}
+# Coques partagées (calibre, nombre) → fond Layer51, pour les tailles à plusieurs nombres de cartouches.
+COQUE = {("9-mm-9x19", 100): "D-T1", ("9-mm-9x19", 150): "D-T1", ("223-rem-5-56", 100): "D-T4", ("223-rem-5-56", 152): "D-T4"}
+
+def options_v6():
+    par = {}
+    for cid, tailles in {**T, **FUSIL}.items():
+        for t, opts in tailles.items():
+            for n, note, g in opts:
+                p = prix(g)
+                f = "normale" if cid in FUSIL and t == "normale" else format_v3(cid, t, note, p)
+                if cid in FUSIL and t == "grande":
+                    f = "grande"
+                    p = (PRIX_LONGUEUR_410 if cid == "410" else PRIX_LONGUEUR)[("grande", note)]
+                if f == "normale" and cid in PETIT: p = 10
+                if f == "normale" and cid not in PETIT: p = 15
+                par.setdefault((cid, f), []).append([n, note, g, p])
+    for (cid, f), opts in par.items():  # même coque → prix de la boîte de base
+        coques = {}
+        for o in opts:
+            k = COQUE.get((cid, o[0]))
+            if k: coques.setdefault(k, []).append(o)
+        for liste in coques.values():
+            base = min(o[3] for o in liste)
+            for o in liste: o[3] = base
+    return {k: [tuple(o) for o in v] for k, v in par.items()}
+
+def v6():
+    par = options_v6()
+    out = {}
+    for cid in {**T, **FUSIL}:
+        cap, px = {}, {}
+        for f in ORDRE_T:
+            if (cid, f) not in par: continue
+            opts = par[(cid, f)]
+            if cid not in FUSIL: opts = sorted(opts, key=lambda o: (o[0], o[1]))
+            prixs = [o[3] for o in opts]
+            if f == "grande" or (f == "normale" and cid in PETIT):
+                defaut = max(set(prixs), key=lambda v: (prixs.count(v), -v))
+                px[f] = defaut
+            else:
+                defaut = PRIX_PRODUIT[f]
+                assert all(p == defaut for p in prixs), (cid, f, prixs)
+            parts = []
+            for n, note, g, p in opts:
+                dedans = [x for x in (note, f"{p} €" if p != defaut else "") if x]
+                parts.append(f"{n} ({', '.join(dedans)})" if dedans else str(n))
+            cap[f] = parts[0] if len(parts) == 1 else ", ".join(parts[:-1]) + " ou " + parts[-1]
+        out[cid] = {"capacites": cap, "prix": px}
+    return out
+
+if __name__ == "__main__" and len(sys.argv) > 1 and sys.argv[1] == "v6":
+    print(json.dumps(v6(), ensure_ascii=False))
+if __name__ == "__main__" and len(sys.argv) > 1 and sys.argv[1] == "diff6":
+    a, b = v5(), v6()
+    for cid in {**T, **FUSIL}:
+        if a.get(cid) != b.get(cid): print(cid, "\n  avant :", a.get(cid), "\n  après :", b.get(cid))
