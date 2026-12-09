@@ -6,13 +6,13 @@ import {
 import {
   app, db, collection, doc, getDoc, setDoc, updateDoc, deleteDoc, onSnapshot, query, orderBy, serverTimestamp,
   runTransaction, writeBatch, increment,
-} from "./firebase.js?v=13";
+} from "./firebase.js?v=14";
 import {
   esc, euros, fmtTel, normTel, genNumero, totalLignes, dateFr, chargerCatalogue, visuelProduit,
   famillesDe, photosDe, pastille, reduireImage, vitrineParDefaut, VITRINE_MAX, apercuCouvercle, formeDuProduit, contenance, TAILLES, STATUTS, PARAMETRES_DEFAUT, LIMITES, FAMILLES,
-} from "./commun.js?v=13";
-import { creerConfigurateur, rendrePanier, lignesPourEnvoi, descLigne, pastillesLigne } from "./panier.js?v=13";
-import { ETAPES, etapeDe, libelleEtape, suiviPublic, lienSuivi, MODELES_DEFAUT, remplirModele } from "./suivi.js?v=13";
+} from "./commun.js?v=14";
+import { creerConfigurateur, rendrePanier, lignesPourEnvoi, descLigne, pastillesLigne } from "./panier.js?v=14";
+import { ETAPES, etapeDe, libelleEtape, suiviPublic, lienSuivi, MODELES_DEFAUT, remplirModele } from "./suivi.js?v=14";
 
 const $ = (id) => document.getElementById(id);
 const auth = getAuth(app);
@@ -128,6 +128,7 @@ function demarrerEspace() {
   desabonnements.push(onSnapshot(query(collection(db, "bibliotheque"), orderBy("ajouteLe", "desc")), (s) => {
     photos = s.docs.map((d) => ({ id: d.id, ...d.data() }));
     rendreGalerie();
+    rendreVitrine();
     rendreCommandes();
   }, erreur("des photos")));
   desabonnements.push(onSnapshot(collection(db, "stock"), (s) => {
@@ -703,10 +704,15 @@ async function ouvrirPhoto(id) {
       ${p.couleurBoite ? `<p class="avec-teintes">${pastillesLigne(p)} boîte ${esc(p.couleurBoite)}${p.couleurCouvercle ? `, écriture & insert ${esc(p.couleurCouvercle)}` : ""}</p>` : ""}
       ${p.texteCouvercle ? `<p>Texte « ${esc(p.texteCouvercle)} »</p>` : ""}
       <p class="aide">${p.commande ? `Commande ${esc(p.commande)} · ` : ""}${esc(dateFr(p.ajouteLe))}${p.ajoutePar ? ` · ${esc(p.ajoutePar)}` : ""}</p>
-      <div class="actions"><button type="button" class="btn" data-fermer>Fermer</button><button type="button" class="btn petit danger" data-supprimer-photo>Supprimer la photo</button></div>
+      <div class="actions"><button type="button" class="btn" data-fermer>Fermer</button>${boutonBandeau(id)}<button type="button" class="btn petit danger" data-supprimer-photo>Supprimer la photo</button></div>
     </div></div>`;
   v.onclick = (e) => {
     if (e.target === v || e.target.closest("[data-fermer]")) { v.hidden = true; v.innerHTML = ""; return; }
+    const band = e.target.closest("[data-bandeau]");
+    if (band) {
+      band.disabled = true;
+      return ajouterAuBandeau(id).then((ok) => { band.outerHTML = ok ? `<span class="btn petit ok-bandeau">✓ Dans le bandeau</span>` : boutonBandeau(id); });
+    }
     const s = e.target.closest("[data-supprimer-photo]");
     if (s) doubleAppui(s, "Confirmer la suppression", async () => {
       const ok = await action(async () => {
@@ -1101,7 +1107,8 @@ function rendreVitrine() {
   if (!vitrineChargee) return;
   const liste = vitrineAffichee();
   $("vitrine-defaut").hidden = !!vitrine.length;
-  $("vitrine-ajout").hidden = liste.length >= VITRINE_MAX;
+  $("vitrine-boutons").hidden = liste.length >= VITRINE_MAX;
+  $("vitrine-banque").hidden = !photos.length;
   $("vitrine-admin").innerHTML = liste.length ? liste.map((v, i) => `<figure class="vignette-vitrine" data-i="${i}">
       <img src="${esc(v.photo)}" alt="Photo ${i + 1} du bandeau">
       <figcaption>
@@ -1119,7 +1126,7 @@ async function enregistrerVitrine(nouvelle) {
   for (const v of vitrine) if (!gardes.has(v.id)) lot.delete(doc(db, "vitrine", v.id));
   nouvelle.forEach((v, ordre) => {
     const ref = v.id ? doc(db, "vitrine", v.id) : doc(collection(db, "vitrine"));
-    lot.set(ref, { photo: v.photo, legende: v.legende || "", ordre });
+    lot.set(ref, { photo: v.photo, legende: v.legende || "", ordre, ...(v.source ? { source: v.source } : {}) });
   });
   await lot.commit();
 }
@@ -1147,4 +1154,54 @@ $("vitrine-fichiers").addEventListener("change", async (e) => {
     for (const f of fichiers.slice(0, place)) liste.push({ photo: await reduireImage(f, 480, 60), legende: "Boîte imprimée" });
   } catch (err) { console.error(err); return toast("Une photo n'a pas pu être lue.", true); }
   action(() => enregistrerVitrine(liste), fichiers.length > 1 ? "Photos ajoutées" : "Photo ajoutée");
+});
+
+/* ---------- Banque de photos → bandeau ---------- */
+const dansBandeau = (id) => vitrine.some((v) => v.source === id);
+function boutonBandeau(id) {
+  if (dansBandeau(id)) return `<span class="btn petit ok-bandeau">✓ Dans le bandeau</span>`;
+  if (vitrineAffichee().length >= VITRINE_MAX) return "";
+  return `<button type="button" class="btn petit" data-bandeau>Mettre dans le bandeau</button>`;
+}
+// Copie une photo de la banque dans le bandeau : photo complète réduite comme un ajout direct (480 px, 60 Ko).
+// La légende ne reprend que la boîte et le calibre (jamais de nom de client ni de texte du couvercle).
+async function ajouterAuBandeau(id) {
+  const p = photos.find((x) => x.id === id);
+  if (!p) return false;
+  if (dansBandeau(id)) { toast("Déjà dans le bandeau"); return true; }
+  const liste = [...vitrineAffichee()];
+  if (liste.length >= VITRINE_MAX) { toast(`${VITRINE_MAX} photos maximum dans le bandeau.`, true); return false; }
+  toast("Préparation de la photo…");
+  return action(async () => {
+    let source = p.miniature;
+    try { const s = await getDoc(doc(db, "bibliothequePhotos", id)); if (s.exists()) source = s.data().photo; } catch (e) { console.error(e); }
+    const blob = await (await fetch(source)).blob();
+    const photo = await reduireImage(blob, 480, 60);
+    liste.push({ photo, legende: [p.produit, p.calibre].filter(Boolean).join(" · ") || "Boîte imprimée", source: id });
+    await enregistrerVitrine(liste);
+  }, "Ajoutée au bandeau");
+}
+// Sélecteur dans Réglages : les photos de la banque, un appui = ajout au bandeau.
+$("vitrine-banque").addEventListener("click", () => {
+  const d = document.createElement("dialog");
+  d.className = "dialogue-taille choix-banque";
+  const rendre = () => `<form method="dialog">
+    <h3>Choisir dans nos photos</h3>
+    <p class="aide">Touche une photo pour l'ajouter au bandeau (${vitrineAffichee().length} / ${VITRINE_MAX}).</p>
+    <div class="grille-banque">${photos.map((p) => `<button type="button" class="vignette-photo ${dansBandeau(p.id) ? "deja" : ""}" data-choix="${esc(p.id)}" ${dansBandeau(p.id) ? "disabled" : ""}>
+      <img src="${esc(p.miniature)}" alt="" loading="lazy"><span class="legende"><span>${dansBandeau(p.id) ? "✓ Déjà dans le bandeau" : esc(p.calibre || p.produit || "Sans détail")}</span></span></button>`).join("")}</div>
+    <button type="submit" class="btn">Fermer</button></form>`;
+  d.innerHTML = rendre();
+  document.body.append(d);
+  d.addEventListener("close", () => d.remove());
+  d.addEventListener("click", async (e) => {
+    if (e.target === d) return d.close();
+    const b = e.target.closest("[data-choix]");
+    if (!b) return;
+    b.disabled = true;
+    const ok = await ajouterAuBandeau(b.dataset.choix);
+    if (ok && vitrineAffichee().length >= VITRINE_MAX) return d.close();
+    d.innerHTML = rendre();
+  });
+  d.showModal();
 });

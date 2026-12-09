@@ -7,8 +7,8 @@
   <meta name="robots" content="noindex">
   <meta name="theme-color" content="#1f3d1d">
   <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="css/style.css?v=13">
-  <link rel="stylesheet" href="css/admin.css?v=13">
+  <link rel="stylesheet" href="css/style.css?v=14">
+  <link rel="stylesheet" href="css/admin.css?v=14">
 </head>
 <body class="admin">
   <header class="barre">
@@ -138,7 +138,10 @@
           <p class="aide">Les photos en haut de la page de commande, dans cet ordre (12 maximum). Réduites automatiquement. ← → pour déplacer, ✕ deux fois pour retirer.</p>
           <p class="aide" id="vitrine-defaut" hidden>Pour l'instant, ce sont les photos des boîtes du catalogue. Dès que tu ajoutes ou retires une photo, cette liste devient la tienne.</p>
           <div id="vitrine-admin" class="vitrine-admin"></div>
-          <label class="btn action" id="vitrine-ajout">Ajouter des photos<input type="file" accept="image/*" multiple hidden id="vitrine-fichiers"></label>
+          <div class="vitrine-boutons" id="vitrine-boutons">
+            <label class="btn action" id="vitrine-ajout">Ajouter des photos<input type="file" accept="image/*" multiple hidden id="vitrine-fichiers"></label>
+            <button type="button" class="btn" id="vitrine-banque">Choisir dans nos photos</button>
+          </div>
         </details>
 
         <details class="bloc repli">
@@ -183,6 +186,6 @@
   <div id="visionneuse" class="visionneuse" hidden role="dialog" aria-modal="true" aria-label="Photo"></div>
   <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 
-  <script type="module" src="js/admin.js?v=13"></script>
+  <script type="module" src="js/admin.js?v=14"></script>
 </body>
 </html>

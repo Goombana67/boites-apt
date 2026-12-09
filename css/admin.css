@@ -275,3 +275,9 @@ body.admin { padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
 .vignette-vitrine .btn:disabled { opacity: .35; }
 .vignette-vitrine .btn.danger.arme { flex: 3; font-size: .75rem; }
 #vitrine-ajout { display: inline-flex; align-items: center; justify-content: center; }
+.vitrine-boutons { display: flex; flex-wrap: wrap; gap: 8px; }
+.choix-banque { width: min(560px, calc(100vw - 24px)); }
+.choix-banque .aide { margin: -4px 0 0; font-size: .85rem; color: var(--gris); }
+.grille-banque { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; max-height: 60vh; overflow-y: auto; }
+.vignette-photo.deja { opacity: .45; cursor: default; }
+.ok-bandeau { border-color: var(--ok); color: var(--ok); cursor: default; display: inline-flex; align-items: center; }
