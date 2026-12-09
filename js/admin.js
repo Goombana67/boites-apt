@@ -6,13 +6,13 @@ import {
 import {
   app, db, collection, doc, getDoc, setDoc, updateDoc, deleteDoc, onSnapshot, query, orderBy, serverTimestamp,
   runTransaction, writeBatch, increment,
-} from "./firebase.js?v=16";
+} from "./firebase.js?v=17";
 import {
   esc, euros, fmtTel, normTel, genNumero, totalLignes, dateFr, chargerCatalogue, visuelProduit,
   famillesDe, photosDe, pastille, reduireImage, vitrineParDefaut, VITRINE_MAX, apercuCouvercle, formeDuProduit, contenance, TAILLES, STATUTS, PARAMETRES_DEFAUT, LIMITES, FAMILLES,
-} from "./commun.js?v=16";
-import { creerConfigurateur, rendrePanier, lignesPourEnvoi, descLigne, pastillesLigne } from "./panier.js?v=16";
-import { ETAPES, etapeDe, libelleEtape, suiviPublic, lienSuivi, MODELES_DEFAUT, remplirModele } from "./suivi.js?v=16";
+} from "./commun.js?v=17";
+import { creerConfigurateur, rendrePanier, lignesPourEnvoi, descLigne, pastillesLigne } from "./panier.js?v=17";
+import { ETAPES, etapeDe, libelleEtape, suiviPublic, lienSuivi, MODELES_DEFAUT, remplirModele } from "./suivi.js?v=17";
 
 const $ = (id) => document.getElementById(id);
 const auth = getAuth(app);
@@ -129,6 +129,7 @@ function demarrerEspace() {
     photos = s.docs.map((d) => ({ id: d.id, ...d.data() }));
     rendreGalerie();
     rendreVitrine();
+    rendreCatalogue();
     rendreCommandes();
   }, erreur("des photos")));
   desabonnements.push(onSnapshot(collection(db, "stock"), (s) => {
@@ -861,7 +862,7 @@ function rendreCatalogue() {
         <label class="champ ordre">Position dans la liste<input data-champ="ordre" type="number" value="${p.ordre ?? ""}"></label>
         <div class="photos-admin">
           ${photosDe(p).map((u, i) => `<span class="vignette"><img src="${esc(u)}" alt=""><button type="button" class="btn petit danger" data-retirer-photo="${i}" aria-label="Retirer la photo ${i + 1}">✕</button></span>`).join("")}
-          ${photosDe(p).length < 5 ? `<label class="btn petit">Ajouter une photo<input type="file" accept="image/*" data-photo hidden></label>` : ""}
+          ${photosDe(p).length < 5 ? `<label class="btn petit">Ajouter une photo<input type="file" accept="image/*" data-photo hidden></label>${photos.length ? `<button type="button" class="btn petit" data-banque-produit>Choisir dans nos photos</button>` : ""}` : ""}
         </div>
       </div>`).join("");
   }
@@ -888,7 +889,7 @@ $("admin-produits").addEventListener("change", async (e) => {
     const fichier = e.target.files[0];
     if (!fichier) return;
     toast("Préparation de la photo…");
-    return action(async () => updateDoc(doc(db, "produits", id), { photos: [...photosDe(p), await reduireImage(fichier)].slice(0, 5), photo: "" }), "Photo ajoutée");
+    return action(async () => updateDoc(doc(db, "produits", id), { photos: [...photosDe(p), await reduireImage(fichier)].slice(0, 5), photosSources: [...sourcesDe(p), ""].slice(0, 5), photo: "" }), "Photo ajoutée");
   }
   if (e.target.matches("[data-famille]")) {
     const fam = [...fiche.querySelectorAll("[data-famille]:checked")].map((x) => x.dataset.famille);
@@ -903,13 +904,52 @@ $("admin-produits").addEventListener("change", async (e) => {
   action(() => updateDoc(doc(db, "produits", id), maj));
 });
 $("admin-produits").addEventListener("click", (e) => {
+  const banque = e.target.closest("[data-banque-produit]");
+  if (banque) return choisirPourProduit(banque.closest("[data-produit]").dataset.produit);
   const b = e.target.closest("[data-retirer-photo]");
   if (!b) return;
   const id = b.closest("[data-produit]").dataset.produit;
   const p = catalogue.produits.find((x) => x.id === id);
   const i = Number(b.dataset.retirerPhoto);
-  doubleAppui(b, "Retirer ?", () => action(() => updateDoc(doc(db, "produits", id), { photos: photosDe(p).filter((_, j) => j !== i), photo: "" }), "Photo retirée"));
+  doubleAppui(b, "Retirer ?", () => action(() => updateDoc(doc(db, "produits", id), { photos: photosDe(p).filter((_, j) => j !== i), photosSources: sourcesDe(p).filter((_, j) => j !== i), photo: "" }), "Photo retirée"));
 });
+
+/* ---------- Banque de photos → photo d'un produit ---------- */
+// photosSources : tableau aligné sur photos, id de la photo de la banque d'origine ("" = ajout direct).
+// Sert à afficher « ✓ Déjà sur ce produit » et à éviter les doublons. La page de commande l'ignore.
+const sourcesDe = (p) => photosDe(p).map((_, i) => (Array.isArray(p.photosSources) && p.photosSources[i]) || "");
+// Photo complète de la banque (à défaut la miniature), en image réduite par reduireImage.
+async function photoDeLaBanque(id, cote, poidsKo) {
+  const p = photos.find((x) => x.id === id);
+  let source = p?.miniature;
+  try { const s = await getDoc(doc(db, "bibliothequePhotos", id)); if (s.exists()) source = s.data().photo; } catch (e) { console.error(e); }
+  if (!source) throw new Error("photo introuvable");
+  return reduireImage(await (await fetch(source)).blob(), cote, poidsKo);
+}
+function choisirPourProduit(id) {
+  const produit = () => catalogue.produits.find((x) => x.id === id);
+  if (!produit()) return;
+  ouvrirChoixBanque({
+    // Les photos de cette boîte d'abord.
+    tri: (a, b) => (b.produit === produit()?.nom) - (a.produit === produit()?.nom),
+    aide: () => `Touche une photo pour l'ajouter à « ${esc(produit()?.nom || "")} » (${photosDe(produit() || {}).length} / 5). Les photos de cette boîte sont en premier.`,
+    deja: (pid) => sourcesDe(produit() || {}).includes(pid),
+    libelleDeja: "✓ Déjà sur ce produit",
+    plein: () => photosDe(produit() || {}).length >= 5,
+    choisir: async (pid) => {
+      const p = produit();
+      if (!p || photosDe(p).length >= 5) { toast("5 photos maximum par produit.", true); return false; }
+      if (sourcesDe(p).includes(pid)) return true;
+      toast("Préparation de la photo…");
+      return action(async () => {
+        // Mêmes réglages qu'un ajout direct : 800 px, 150 Ko max.
+        const photo = await photoDeLaBanque(pid, 800, 150);
+        const q = produit();
+        await updateDoc(doc(db, "produits", id), { photos: [...photosDe(q), photo].slice(0, 5), photosSources: [...sourcesDe(q), pid].slice(0, 5), photo: "" });
+      }, "Photo ajoutée au produit");
+    },
+  });
+}
 $("admin-calibres").addEventListener("change", (e) => {
   const ligne = e.target.closest("[data-calibre]");
   if (!ligne) return;
@@ -1229,24 +1269,24 @@ async function ajouterAuBandeau(id) {
   if (liste.length >= VITRINE_MAX) { toast(`${VITRINE_MAX} photos maximum dans le bandeau.`, true); return false; }
   toast("Préparation de la photo…");
   return action(async () => {
-    let source = p.miniature;
-    try { const s = await getDoc(doc(db, "bibliothequePhotos", id)); if (s.exists()) source = s.data().photo; } catch (e) { console.error(e); }
-    const blob = await (await fetch(source)).blob();
-    const photo = await reduireImage(blob, 480, 60);
+    const photo = await photoDeLaBanque(id, 480, 60);
     liste.push({ photo, legende: [p.produit, p.calibre].filter(Boolean).join(" · ") || "Boîte imprimée", source: id });
     await enregistrerVitrine(liste);
   }, "Ajoutée au bandeau");
 }
-// Sélecteur dans Réglages : les photos de la banque, un appui = ajout au bandeau.
-$("vitrine-banque").addEventListener("click", () => {
+// Sélecteur de la banque de photos (fenêtre), partagé par le bandeau et les produits : un appui = ajout.
+function ouvrirChoixBanque({ titre = "Choisir dans nos photos", aide, deja, libelleDeja, plein, choisir, tri }) {
   const d = document.createElement("dialog");
   d.className = "dialogue-taille choix-banque";
-  const rendre = () => `<form method="dialog">
-    <h3>Choisir dans nos photos</h3>
-    <p class="aide">Touche une photo pour l'ajouter au bandeau (${vitrineAffichee().length} / ${VITRINE_MAX}).</p>
-    <div class="grille-banque">${photos.map((p) => `<button type="button" class="vignette-photo ${dansBandeau(p.id) ? "deja" : ""}" data-choix="${esc(p.id)}" ${dansBandeau(p.id) ? "disabled" : ""}>
-      <img src="${esc(p.miniature)}" alt="" loading="lazy"><span class="legende"><span>${dansBandeau(p.id) ? "✓ Déjà dans le bandeau" : esc(p.calibre || p.produit || "Sans détail")}</span></span></button>`).join("")}</div>
+  const rendre = () => {
+    const liste = tri ? [...photos].sort(tri) : photos;
+    return `<form method="dialog">
+    <h3>${esc(titre)}</h3>
+    <p class="aide">${aide()}</p>
+    <div class="grille-banque">${liste.map((p) => `<button type="button" class="vignette-photo ${deja(p.id) ? "deja" : ""}" data-choix="${esc(p.id)}" ${deja(p.id) ? "disabled" : ""}>
+      <img src="${esc(p.miniature)}" alt="" loading="lazy"><span class="legende"><span>${deja(p.id) ? libelleDeja : esc([p.calibre, p.produit].filter(Boolean).join(" · ") || "Sans détail")}</span></span></button>`).join("")}</div>
     <button type="submit" class="btn">Fermer</button></form>`;
+  };
   d.innerHTML = rendre();
   document.body.append(d);
   d.addEventListener("close", () => d.remove());
@@ -1255,9 +1295,17 @@ $("vitrine-banque").addEventListener("click", () => {
     const b = e.target.closest("[data-choix]");
     if (!b) return;
     b.disabled = true;
-    const ok = await ajouterAuBandeau(b.dataset.choix);
-    if (ok && vitrineAffichee().length >= VITRINE_MAX) return d.close();
+    const ok = await choisir(b.dataset.choix);
+    if (ok && plein()) return d.close();
     d.innerHTML = rendre();
   });
   d.showModal();
-});
+}
+// Dans Réglages : les photos de la banque vers le bandeau.
+$("vitrine-banque").addEventListener("click", () => ouvrirChoixBanque({
+  aide: () => `Touche une photo pour l'ajouter au bandeau (${vitrineAffichee().length} / ${VITRINE_MAX}).`,
+  deja: dansBandeau,
+  libelleDeja: "✓ Déjà dans le bandeau",
+  plein: () => vitrineAffichee().length >= VITRINE_MAX,
+  choisir: ajouterAuBandeau,
+}));
