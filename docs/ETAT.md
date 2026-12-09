@@ -4,11 +4,11 @@ Mémoire entre les sessions de travail : à lire avant toute modification. Prime
 
 ## Reprendre dans un nouveau chat (lire en premier)
 
-État au 09/12/2026 : **v7.17 en ligne (`?v=31`)**. Rien en attente.
+État au 09/12/2026 : **v7.18 (`?v=32`)**, revue ergonomie et design. Voir « Mises à jour ».
 
 1. Cloner `Goombana67/boites-apt` (dépôt public, branche `main`, publié tel quel par GitHub Pages, pas de compilation). Pousser avec `git -c push.negotiate=true push`.
 2. Pour situer le code : section « Fichiers » ci-dessous. Admin = `admin.html` + `js/admin.js` (onglets Commandes, Impressions, Stock, Photos, Saisie, Réglages). Client = `index.html` + `js/commande.js`. Suivi de commande (étapes, modèles de message) = `js/suivi.js`. Composition d'une boîte = `js/panier.js`. Aperçu du couvercle = `js/apercu.js`. Styles = `css/style.css` (commun + client) et `css/admin.css`.
-3. **Après chaque modification de CSS/JS : augmenter le numéro de version partout** (`sed -i 's/?v=31/?v=32/g' index.html admin.html js/*.js`), sinon les téléphones gardent l'ancienne version.
+3. **Après chaque modification de CSS/JS : augmenter le numéro de version partout** (`sed -i 's/?v=32/?v=33/g' index.html admin.html js/*.js`), sinon les téléphones gardent l'ancienne version.
 4. **Aperçu local sans toucher aux vraies données** : `python3 outils/maquette/rendu.py '[["imp","admin.html",390,844,"document.querySelector(\"[data-onglet=imprimer]\").click()"],["client","index.html",390,844,""]]'` → captures dans `outils/maquette/captures/`, liste des erreurs JS affichée. Données inventées dans `rendu.py` (3 commandes, imprimeurs Yoann/Florian/Bernard), Firebase remplacé par des faux modules. Pratique et économe pour vérifier une mise en page avant de publier.
 5. **Vérification en ligne** : page de commande vérifiable sans connexion. L'admin exige une connexion Google d'un admin : par le Chrome de Yoann (extension Claude, déjà connecté) ou par le navigateur intégré de l'appli si Yoann s'y est connecté. Les mots de passe restent à Yoann. Commandes de test : données inventées, à supprimer ensuite ; ne jamais toucher aux vraies commandes ni à l'article de stock réel.
 6. **Règles Firestore** : modifier `firestore.rules`, puis les publier dans la console Firebase (Firestore → Règles), en remplaçant le texte de l'éditeur, par exemple en JS : `document.querySelector('.cm-content').cmView.view.dispatch({changes:{from:0,to:view.state.doc.length,insert:TEXTE}})`, puis « Publier ». Yoann autorise à cliquer soi-même sur « Publier » (09/12/2026). Garder la console identique au fichier. **Publier les règles avant de pousser du code qui en dépend.** Attention à la limite de 1 000 expressions par requête (voir « 10 lignes maximum »).
@@ -143,6 +143,12 @@ Mémoire entre les sessions de travail : à lire avant toute modification. Prime
   - Calcul : `outils/bareme-prix.py` (`v3`). Contrôle : `outils/verif-bareme.py` (liste lue sur le site en entrée).
   - Correction : la fourchette de cartouches des cartes comptait aussi les prix entre parenthèses (ex. « 15 à 120 » pour la Normale petit calibre) ; elle ne compte plus que les nombres de cartouches.
   - Vérifié : base Firestore = calcul pour les 59 calibres et les 7 produits ; 146 choix en ligne = calcul ; commandes en cours strictement identiques avant et après l'écriture.
+- **Revue ergonomie et design (v7.18, 09/12/2026, demande de Yoann)** : parcours refait dans la peau d'un client, puis d'un designer (page de commande et admin). Aucun champ Firestore nouveau, règles inchangées.
+  - Page de commande : boutons « Composer ma boîte » et « Suivre ma commande » dans le bandeau ; cartes des tailles avec le nom coupé en deux (« Boîte normale » + « petit calibre » en vert), fourchette « 50 à 120 cartouches » sans « selon le calibre », repère « Choisir › » / « Fermer ✕ » ; **aperçu du couvercle collé en haut de l'écran** pendant le choix des couleurs et du pseudo (`.taille-corps .apercu` en `position: sticky` ; la carte passe en `overflow: clip`, sinon le collage ne marche pas) ; bouton « Ajouter au panier » avec le prix sur sa propre ligne (il était coupé en « 5 / € ») ; panier et ticket détaillés ligne par ligne (`detailLigne` dans `js/panier.js` : calibre en gras, couleurs, texte du couvercle) ; bouton « + Ajouter une autre boîte » sous le panier ; **les coordonnées n'apparaissent qu'après le premier ajout** (avant : un encadré qui l'explique) ; après l'envoi, la page se place sur le ticket.
+  - Admin, Commandes : tuiles compactes (chiffre à gauche), tuile « impressions pour toi » sur toute la largeur, tuiles à zéro atténuées (pointillés) ; fondu à droite des puces défilables ; **chaque commande repliée affiche la prochaine chose à faire** en orange (`aFaire` : « → Réceptionner et prévenir le client », « → Imprimer les boîtes (1 sur 2 faite) », « → Prévenir le client : c'est prêt », « → Remettre au client », « → Encaisser 25 € », « → Finie : à archiver ») ; la puce « À prévenir » disparaît quand cette ligne le dit déjà ; numéros alignés ; détail des boîtes ligne par ligne.
+  - Admin, Impressions : compteur « Sans imprimeur » en pastille, boutons de vue sur une ligne.
+  - Admin, Saisie : vocabulaire de l'admin (« Ajouter à la commande » avec le prix, « Nom ou pseudo sur le couvercle », « Aperçu indicatif de la… »), choix de la boîte en premier, mode d'emploi en 3 étapes, titres « Boîtes de la commande » et « Client ». Le stock profite aussi du choix de la boîte en premier.
+  - Admin, Réglages : « Général » (commandes ouvertes, message) visible, puis trois volets repliables dans le même formulaire : Atelier (lien des fichiers 3D, imprimeurs), Couleurs proposées, Messages aux clients. Formulaire en `novalidate` (le lien est vérifié par le code), pour qu'un champ replié ne bloque pas l'enregistrement.
 - **Lien des fichiers 3D** : stocké dans `prive/reglages` (admins seulement), pas dans le dépôt public ; modifiable dans Réglages ; bouton « Fichiers 3D (Drive) » dans À imprimer.
 
 ## Tests réalisés le 08/12/2026 (en ligne, affichage 390 px de large)
@@ -214,6 +220,8 @@ Mémoire entre les sessions de travail : à lire avant toute modification. Prime
   - Visiteur non connecté : lecture des commandes, d'une commande, des admins, de `prive`, et liste des fiches de suivi refusées. Les écritures n'ont pas été retestées (outil de vérification bloqué) ; règles inchangées depuis la v7, où elles avaient été testées.
   - Admin : tous les onglets ouverts, 10 filtres cliqués, aucune erreur JavaScript ; Réglages affiche bien contenances et prix.
   - Commandes réelles BU4F, C5HJ, GX7H : identiques (produits, calibres, prix, statuts).
+
+- 09/12/2026 (v7.18, `?v=32`) : revue ergonomie et design (voir Décisions). Vérifié en local à 390 px et 1280 px, sans erreur JavaScript : parcours complet du client (Compose → boîte → couleurs → panier → modifier → quantité → retirer → coordonnées → ticket), fenêtre « Changer de taille », drapeau et sur-mesure ; admin : tous les onglets, commande dépliée, saisie au stand avec une ligne, formulaire de stock, Réglages.
 
 ## Reste à faire
 
