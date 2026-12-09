@@ -6,12 +6,12 @@ import {
 import {
   app, db, collection, doc, getDoc, setDoc, updateDoc, deleteDoc, onSnapshot, query, orderBy, serverTimestamp,
   runTransaction, writeBatch, increment,
-} from "./firebase.js";
+} from "./firebase.js?v=7";
 import {
   esc, euros, fmtTel, normTel, genNumero, totalLignes, dateFr, chargerCatalogue, visuelProduit,
   famillesDe, photosDe, pastille, reduireImage, apercuCouvercle, formeDuProduit, contenance, TAILLES, STATUTS, PARAMETRES_DEFAUT, LIMITES, FAMILLES,
-} from "./commun.js";
-import { creerConfigurateur, rendrePanier, lignesPourEnvoi, descLigne, pastillesLigne } from "./panier.js";
+} from "./commun.js?v=7";
+import { creerConfigurateur, rendrePanier, lignesPourEnvoi, descLigne, pastillesLigne } from "./panier.js?v=7";
 
 const $ = (id) => document.getElementById(id);
 const auth = getAuth(app);
