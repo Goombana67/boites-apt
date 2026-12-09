@@ -1,9 +1,9 @@
 // Page de commande publique.
-import { db, doc, getDoc, writeBatch, serverTimestamp } from "./firebase.js?v=11";
-import { ntfy } from "./config.js?v=11";
-import { esc, chargerCatalogue, visuelProduit, photosDe, normTel, genNumero, totalLignes, libelleTotal, LIMITES, calibresPour, contenance } from "./commun.js?v=11";
-import { creerConfigurateur, rendrePanier, lignesPourEnvoi, descLigne, pastillesLigne } from "./panier.js?v=11";
-import { ETAPES } from "./suivi.js?v=11";
+import { db, doc, getDoc, writeBatch, serverTimestamp } from "./firebase.js?v=12";
+import { ntfy } from "./config.js?v=12";
+import { esc, chargerCatalogue, visuelProduit, photosDe, normTel, genNumero, totalLignes, libelleTotal, LIMITES, calibresPour, contenance, FAMILLES } from "./commun.js?v=12";
+import { creerConfigurateur, rendrePanier, lignesPourEnvoi, descLigne, pastillesLigne } from "./panier.js?v=12";
+import { ETAPES } from "./suivi.js?v=12";
 
 const $ = (id) => document.getElementById(id);
 const CLE = "boites-apt-panier";
@@ -54,6 +54,8 @@ async function demarrer() {
     </li>`;
   }).join("");
 
+  preparerParCalibre(actifs);
+
   conf = creerConfigurateur($("config"), catalogue, {
     mode: "fixe",
     // Changement de taille depuis la contenance : on ouvre l'autre boîte dans la liste, avec les mêmes choix.
@@ -85,6 +87,47 @@ async function demarrer() {
   $("barre-aller").onclick = () => $("bloc-panier").scrollIntoView({ behavior: "smooth", block: "start" });
   new IntersectionObserver((ent) => { visibles = ent[0].isIntersecting; majBarre(); }, { threshold: 0.05 }).observe($("bloc-panier"));
   majPanier();
+}
+
+// « Compose ta boîte » : le client choisit son calibre, voit les tailles qui le prennent avec leur contenance,
+// et un appui ouvre la bonne boîte avec le calibre déjà choisi.
+function preparerParCalibre(actifs) {
+  // Seules les vraies boîtes (pas le drapeau ni le sur-mesure), comme pour les contenances.
+  const boites = actifs.filter((p) => /^(mini|petite|normale|grande)/.test(p.id) && calibresPour(p, catalogue.calibres).length);
+  const proposes = catalogue.calibres.filter((c) => c.actif !== false && boites.some((p) => calibresPour(p, catalogue.calibres).some((x) => x.id === c.id)));
+  if (!proposes.length) return;
+  $("pc-calibre").innerHTML = `<option value="">Choisis ton calibre…</option>` + Object.entries(FAMILLES).map(([fam, lib]) => {
+    const liste = proposes.filter((c) => c.categoriePrix === fam);
+    return liste.length ? `<optgroup label="${esc(lib)}">${liste.map((c) => `<option value="${esc(c.id)}">${esc(c.nom)}</option>`).join("")}</optgroup>` : "";
+  }).join("") + `<option value="__autre">Mon calibre n'est pas dans la liste</option>`;
+  $("par-calibre").hidden = false;
+  $("ou-taille").hidden = false;
+
+  $("pc-calibre").addEventListener("change", () => {
+    const zone = $("pc-tailles");
+    const v = $("pc-calibre").value;
+    if (!v) { zone.innerHTML = ""; return; }
+    if (v === "__autre") {
+      zone.innerHTML = `<p class="pc-note">Pas de souci : choisis une taille ci-dessous, puis « Autre calibre » et écris le tien. On te confirme la contenance au stand.</p>`;
+      return;
+    }
+    const cal = catalogue.calibres.find((c) => c.id === v);
+    const options = boites.filter((p) => calibresPour(p, catalogue.calibres).some((c) => c.id === cal.id));
+    zone.innerHTML = `<p class="pc-note">Combien de cartouches veux-tu ranger ? Touche la boîte qui te va.</p>
+      <div class="pc-choix">${options.map((p) => {
+        const n = contenance(cal, p.id);
+        return `<button type="button" class="pc-taille" data-produit="${esc(p.id)}">
+          <span class="pc-nb">${n ? esc(n) : "?"}</span><span class="pc-unite">${n ? "cartouches" : "contenance à confirmer"}</span>
+          <span class="pc-nom">${esc(p.nom.replace(/ –.*$/, ""))}</span><span class="pc-prix">${esc(p.libellePrix || "")}</span>
+        </button>`;
+      }).join("")}</div>`;
+  });
+  $("pc-tailles").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-produit]");
+    if (!b) return;
+    const cal = catalogue.calibres.find((c) => c.id === $("pc-calibre").value);
+    ouvrirTaille(b.dataset.produit, { calibre: cal.nom, quantite: 1 });
+  });
 }
 
 // Visionneuse : les photos d'exemple en grand, à faire glisser ; fermer par le bouton ou en touchant le fond.

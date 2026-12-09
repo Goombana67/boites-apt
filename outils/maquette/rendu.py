@@ -18,6 +18,7 @@ cmds = [
 cmds[0]["receptionnee"] = True; cmds[0]["email"] = "client.un@example.com"
 cmds[0]["prevenuReception"] = dict(le=ts(4), par="Yoann", via="SMS")
 cmds[1]["receptionnee"] = True
+cmds.append(dict(id="F4DE", numero="F4DE", creeLe=ts(0), client=dict(nom="Client Quatre", telephone="0600000004"), lignes=[L("Mini boîte",".22 LR",1,"Noir","Orange","Fait","Yoann")], precisions="", totalConnu=10, aConfirmer=False, livree=True, payee=True, archivee=False, commentaireInterne="", source="site"))
 suivis = [dict(id="K7MX", etape="en-cours", lignes=[dict(produit="Petite boîte", calibre=".308 Win", quantite=2, statut="En cours"), dict(produit="Mini boîte", calibre=".22 LR", quantite=1, statut="Fait")])]
 D = dict(produits=cat["produits"], calibres=cat["calibres"], commandes=cmds, suivi=suivis, bibliotheque=[], stock=[], parametres_general={**cat["parametres"], "imprimeurs": ["Yoann", "Florian", "Bernard"], "commandesOuvertes": True, "messageAccueil": ""}, prive=[{"id": "reglages", "lienFichiers3D": "https://example.com"}])
 D["parametres"] = [dict(id="general", **D["parametres_general"])]

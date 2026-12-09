@@ -264,3 +264,6 @@ body.admin { padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
 .modeles { border: 1px solid var(--trait); border-radius: var(--rayon-champ); padding: 10px 12px; display: grid; gap: 10px; }
 .modeles legend { font-weight: 700; padding: 0 4px; }
 .modeles .aide { margin: 0; font-size: .85rem; color: var(--gris); }
+.tuile small { font-size: .72rem; color: var(--gris); line-height: 1.2; }
+.tuile.on small { color: rgba(255,255,255,.8); }
+.etat.alivrer { background: #fff2c7; color: #7a5a00; }

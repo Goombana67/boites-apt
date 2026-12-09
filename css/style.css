@@ -259,3 +259,20 @@ input:focus, select:focus, textarea:focus { border-color: var(--caisse); outline
 .suivi-lignes i.ok { background: #e3f0e3; color: var(--ok); }
 .suivi-lignes i.cours { background: var(--signal); color: var(--encre); }
 .ticket .btn.lien { display: block; margin: 8px auto 0; }
+
+/* ---------- Compose ta boîte (par calibre) ---------- */
+.par-calibre { background: var(--caisse); color: #fff; border-radius: var(--rayon); padding: 14px 14px 16px; margin: 0 0 6px; display: grid; gap: 8px; }
+.par-calibre-titre { margin: 0; font-size: 1.05rem; color: var(--sable-clair); }
+.par-calibre-titre b { font: 800 1.5rem/1 var(--pochoir); color: var(--sable); display: block; margin-bottom: 2px; letter-spacing: .02em; }
+.par-calibre .champ { color: #dfe7d8; font-size: .9rem; font-weight: 600; margin: 4px 0 -4px; }
+.par-calibre select { width: 100%; min-height: 50px; padding: 8px 40px 8px 12px; border-radius: var(--rayon-champ); border: 2px solid var(--sable); background-color: var(--blanc); color: var(--encre); font-weight: 600; font-size: 1.02rem; }
+.pc-note { margin: 4px 0 0; color: #dfe7d8; font-size: .92rem; }
+.pc-choix { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 8px; }
+.pc-taille { display: grid; justify-items: start; gap: 0; text-align: left; padding: 10px 12px; border-radius: var(--rayon-champ); border: 2px solid transparent; background: var(--sable-clair); color: var(--encre); cursor: pointer; }
+.pc-taille:hover, .pc-taille:focus-visible { border-color: var(--signal); }
+.pc-nb { font: 800 2.1rem/1 var(--pochoir); color: var(--caisse); }
+.pc-unite { font-size: .8rem; font-weight: 600; color: var(--gris); }
+.pc-nom { margin-top: 6px; font-weight: 700; }
+.pc-prix { font: 700 1.05rem/1.1 var(--pochoir); color: var(--signal-fonce); }
+.ou-taille { text-align: center; color: var(--gris); font-size: .9rem; margin: 10px 0 8px; }
+.suivi-bloc { margin-top: 34px; }

@@ -8,7 +8,7 @@
   <meta name="theme-color" content="#2f5a2c">
   <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
   <link rel="preload" href="fonts/big-shoulders-stencil-display-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="css/style.css?v=11">
+  <link rel="stylesheet" href="css/style.css?v=12">
 </head>
 <body class="client">
   <header class="bandeau">
@@ -29,17 +29,6 @@
     <p id="chargement" class="note">Chargement du catalogue…</p>
     <p id="message-accueil" class="note accent" hidden></p>
 
-    <section id="suivi" class="suivi-bloc" aria-labelledby="t-suivi">
-      <h2 id="t-suivi" class="suivi-titre">Suivre ma commande</h2>
-      <form id="suivi-form" class="suivi-form" novalidate>
-        <label class="lecteur" for="suivi-numero">Numéro de commande</label>
-        <input id="suivi-numero" name="numero" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Ton numéro, ex. K7MX">
-        <button type="submit" class="btn">Voir</button>
-      </form>
-      <p id="suivi-mes" class="suivi-mes" hidden></p>
-      <div id="suivi-resultat" aria-live="polite"></div>
-    </section>
-
     <section id="ferme" class="bloc" hidden>
       <h2>Commandes fermées pour le moment</h2>
       <p>Les commandes en ligne sont momentanément fermées. Parles-en directement à Yoann ou Florian au stand.</p>
@@ -48,7 +37,14 @@
     <div id="ouvert" hidden>
       <section class="etape-bloc" aria-labelledby="t-boites">
         <h2 id="t-boites" class="titre-etape"><span class="etape">1</span> Choisis ta boîte</h2>
-        <p class="aide-etape">Touche une boîte pour la composer. Tu peux en ajouter plusieurs.</p>
+        <p class="aide-etape">Pars de ton calibre, ou touche directement une taille. Tu peux ajouter plusieurs boîtes.</p>
+        <div id="par-calibre" class="par-calibre" hidden>
+          <p class="par-calibre-titre"><b>Compose ta boîte</b> à partir de ton calibre</p>
+          <label class="champ" for="pc-calibre">Ton calibre</label>
+          <select id="pc-calibre"><option value="">Choisis ton calibre…</option></select>
+          <div id="pc-tailles" class="pc-tailles" aria-live="polite"></div>
+        </div>
+        <p class="ou-taille" id="ou-taille" hidden>ou choisis directement une taille</p>
         <ol id="catalogue" class="tailles"></ol>
         <form id="config" class="formulaire config" novalidate></form>
       </section>
@@ -81,6 +77,17 @@
     </div>
 
     <section id="confirmation" class="ticket" hidden aria-live="polite"></section>
+
+    <section id="suivi" class="suivi-bloc" aria-labelledby="t-suivi">
+      <h2 id="t-suivi" class="suivi-titre">Suivre ma commande</h2>
+      <form id="suivi-form" class="suivi-form" novalidate>
+        <label class="lecteur" for="suivi-numero">Numéro de commande</label>
+        <input id="suivi-numero" name="numero" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Ton numéro, ex. K7MX">
+        <button type="submit" class="btn">Voir</button>
+      </form>
+      <p id="suivi-mes" class="suivi-mes" hidden></p>
+      <div id="suivi-resultat" aria-live="polite"></div>
+    </section>
   </main>
 
   <div id="barre-panier" class="barre-panier" hidden>
@@ -90,6 +97,6 @@
 
   <footer class="pied">Boîtes APT · stand de tir APT Obernai</footer>
 
-  <script type="module" src="js/commande.js?v=11"></script>
+  <script type="module" src="js/commande.js?v=12"></script>
 </body>
 </html>

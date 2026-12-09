@@ -6,13 +6,13 @@ import {
 import {
   app, db, collection, doc, getDoc, setDoc, updateDoc, deleteDoc, onSnapshot, query, orderBy, serverTimestamp,
   runTransaction, writeBatch, increment,
-} from "./firebase.js?v=11";
+} from "./firebase.js?v=12";
 import {
   esc, euros, fmtTel, normTel, genNumero, totalLignes, dateFr, chargerCatalogue, visuelProduit,
   famillesDe, photosDe, pastille, reduireImage, apercuCouvercle, formeDuProduit, contenance, TAILLES, STATUTS, PARAMETRES_DEFAUT, LIMITES, FAMILLES,
-} from "./commun.js?v=11";
-import { creerConfigurateur, rendrePanier, lignesPourEnvoi, descLigne, pastillesLigne } from "./panier.js?v=11";
-import { ETAPES, etapeDe, libelleEtape, suiviPublic, lienSuivi, MODELES_DEFAUT, remplirModele } from "./suivi.js?v=11";
+} from "./commun.js?v=12";
+import { creerConfigurateur, rendrePanier, lignesPourEnvoi, descLigne, pastillesLigne } from "./panier.js?v=12";
+import { ETAPES, etapeDe, libelleEtape, suiviPublic, lienSuivi, MODELES_DEFAUT, remplirModele } from "./suivi.js?v=12";
 
 const $ = (id) => document.getElementById(id);
 const auth = getAuth(app);
@@ -176,14 +176,24 @@ function aPrevenir(c) {
   return !!c.receptionnee && !c.prevenuReception;
 }
 const enImpression = (c) => (c.lignes || []).some((l) => l.statut !== "Fait");
+// Parcours d'une commande (un seul volet de fabrication à la fois, puis livraison et paiement) :
+// Nouvelle → En fabrication → (toutes les boîtes faites ou « Terminée ») À livrer → À encaisser → Finie (livrée et payée).
+const estPrete = (c) => !!c.prete || toutFait(c);
+const estFinie = (c) => !!c.livree && !!c.payee;
+const enFabrication = (c) => !c.archivee && !c.livree && !estNouvelle(c) && !estPrete(c);
+const aLivrer = (c) => !c.archivee && estPrete(c) && !c.livree;
+// À encaisser : seulement ce qui est prêt ou déjà remis ; les commandes en fabrication sont comptées à part (« à venir »).
+const aEncaisser = (c) => !c.archivee && !c.payee && (estPrete(c) || !!c.livree);
 const photosLigne = (c, i) => photos.filter((p) => p.commande === c.numero && p.ligne === i);
 
 function rendreTableauBord() {
   const act = actives();
   const nouvelles = act.filter(estNouvelle).length;
-  const aEncaisser = act.filter((c) => !c.payee);
-  const montant = aEncaisser.reduce((s, c) => s + (c.totalConnu || 0), 0);
-  const aLivrer = act.filter((c) => !c.livree).length;
+  const encaisser = act.filter(aEncaisser);
+  const montant = encaisser.reduce((s, c) => s + (c.totalConnu || 0), 0);
+  const aVenir = act.filter((c) => !c.payee && !aEncaisser(c)).reduce((s, c) => s + (c.totalConnu || 0), 0);
+  const nbLivrer = act.filter(aLivrer).length;
+  const nbFab = act.filter(enFabrication).length;
   const nonAttribuees = act.reduce((s, c) => s + (c.lignes || []).filter((l) => !l.imprimeur && l.statut !== "Fait").length, 0);
   const moiMeme = moi();
   const miennes = lignesActives().filter((x) => x.l.imprimeur === moiMeme);
@@ -191,15 +201,17 @@ function rendreTableauBord() {
   const tuileMoi = moiMeme ? `<button type="button" class="tuile large moi" data-aller="imprimer" style="--c:${couleurImprimeur(moiMeme)}">
       ${avatar(moiMeme)}<span class="tm-texte"><strong>${miennes.length ? `${pluriel(miennes.length, "impression")} pour toi` : "Rien à imprimer pour toi"}</strong>
       <span>${miennes.length ? `${mesEnCours} en cours · ${miennes.length - mesEnCours} à faire` : "Regarde s'il y a des impressions sans imprimeur"}</span></span><span class="fleche" aria-hidden="true">›</span></button>` : "";
+  // Dans l'ordre du parcours d'une commande ; chaque tuile filtre la liste (second appui : retour à « En cours »).
   const tuiles = [
-    ["nouvelles", "Nouvelles", nouvelles, nouvelles > 0],
-    ["a-prevenir", "Clients à prévenir", act.filter(aPrevenir).length, act.some(aPrevenir)],
-    ["a-livrer", "À livrer", aLivrer, false],
-    ["a-encaisser", aEncaisser.some((c) => c.aConfirmer) ? "À encaisser (+ montants à confirmer)" : "À encaisser", euros(montant), false],
-    ["non-attribuees", "Lignes sans imprimeur", nonAttribuees, nonAttribuees > 0],
+    ["nouvelles", "Nouvelles", nouvelles, nouvelles > 0, "pas encore prises en compte"],
+    ["en-fabrication", "En fabrication", nbFab, false, "boîtes à imprimer ou en cours"],
+    ["a-prevenir", "Clients à prévenir", act.filter(aPrevenir).length, act.some(aPrevenir), "message à envoyer"],
+    ["a-livrer", "À livrer", nbLivrer, false, "prêtes, pas encore remises"],
+    ["a-encaisser", "À encaisser", euros(montant), false, (encaisser.some((c) => c.aConfirmer) ? "+ montants à confirmer · " : "") + (aVenir ? `${euros(aVenir)} à venir` : "prêtes ou remises")],
+    ["non-attribuees", "Lignes sans imprimeur", nonAttribuees, nonAttribuees > 0, "à attribuer"],
   ];
-  $("tableau-bord").innerHTML = tuileMoi + tuiles.map(([vue, lib, val, alerte]) =>
-    `<button type="button" class="tuile ${alerte ? "alerte" : ""} ${filtres.vue === vue ? "on" : ""}" data-vue="${vue}"><strong>${esc(val)}</strong><span>${lib}</span></button>`).join("");
+  $("tableau-bord").innerHTML = tuileMoi + tuiles.map(([vue, lib, val, alerte, aide]) =>
+    `<button type="button" class="tuile ${alerte ? "alerte" : ""} ${filtres.vue === vue ? "on" : ""}" data-vue="${vue}"><strong>${esc(val)}</strong><span>${lib}</span><small>${esc(aide)}</small></button>`).join("");
   const n = $("compte-nouvelles");
   n.textContent = nouvelles;
   n.hidden = !nouvelles;
@@ -212,7 +224,7 @@ $("tableau-bord").addEventListener("click", (e) => {
   rendreTout();
 });
 
-const VUES = [["actives", "En cours"], ["nouvelles", "Nouvelles"], ["a-prevenir", "À prévenir"], ["en-impression", "À imprimer"], ["a-livrer", "À livrer"], ["a-encaisser", "À encaisser"], ["archivees", "Archivées"], ["toutes", "Toutes"]];
+const VUES = [["actives", "En cours"], ["nouvelles", "Nouvelles"], ["en-fabrication", "En fabrication"], ["a-prevenir", "À prévenir"], ["a-livrer", "À livrer"], ["a-encaisser", "À encaisser"], ["finies", "Finies"], ["archivees", "Archivées"], ["toutes", "Toutes"]];
 function rendrePuces() {
   $("f-vue").innerHTML = VUES.map(([v, l]) => `<button type="button" class="puce ${filtres.vue === v ? "on" : ""}" data-v="${v}">${l}</button>`).join("");
   const imps = ["", ...catalogue.parametres.imprimeurs, "__aucun"];
@@ -227,11 +239,15 @@ function filtrer() {
   const v = filtres.vue, imp = filtres.imprimeur;
   return commandes.filter((c) => {
     if (v === "archivees" ? !c.archivee : v !== "toutes" && c.archivee) return false;
+    // « En cours » = tout ce qui n'est pas fini (livré et payé) ; les commandes finies ont leur propre volet.
+    if (v === "actives" && estFinie(c)) return false;
+    if (v === "finies" && !estFinie(c)) return false;
+    if (v === "en-fabrication" && !enFabrication(c)) return false;
     if (v === "nouvelles" && !estNouvelle(c)) return false;
     if (v === "a-prevenir" && !aPrevenir(c)) return false;
     if (v === "en-impression" && !enImpression(c)) return false;
-    if (v === "a-livrer" && c.livree) return false;
-    if (v === "a-encaisser" && c.payee) return false;
+    if (v === "a-livrer" && !aLivrer(c)) return false;
+    if (v === "a-encaisser" && !aEncaisser(c)) return false;
     if (v === "non-attribuees" && !(c.lignes || []).some((l) => !l.imprimeur && l.statut !== "Fait")) return false;
     if (nom && !String(c.client?.nom || "").toLowerCase().includes(nom) && !String(c.numero || "").toLowerCase().includes(nom)) return false;
     if (imp === "__aucun" && !(c.lignes || []).some((l) => !l.imprimeur)) return false;
@@ -284,8 +300,8 @@ function htmlCommande(c) {
           ${nouvelle ? `<i class="etat neuf">Nouvelle</i>` : `<i class="etat etape-${etapeDe(c)}">${esc(libelleEtape(etapeDe(c)))}</i>`}
           ${aPrevenir(c) ? `<i class="etat prevenir">À prévenir</i>` : ""}
           <i class="etat">${faites}/${lignes.length} faites · ${nbPieces} pièce${nbPieces > 1 ? "s" : ""}</i>
-          <i class="etat ${c.livree ? "ok" : ""}">${c.livree ? "Livrée" : "Pas livrée"}</i>
-          <i class="etat ${c.payee ? "ok" : ""}">${c.payee ? "Payée" : "Pas payée"}</i>
+          ${c.livree ? `<i class="etat ok">Livrée</i>` : aLivrer(c) ? `<i class="etat alivrer">À livrer</i>` : ""}
+          ${c.payee ? `<i class="etat ok">Payée</i>` : aEncaisser(c) ? `<i class="etat alivrer">À encaisser</i>` : ""}
         </span>
       </span>
       <span class="montant">${esc(euros(c.totalConnu || 0))}${c.aConfirmer ? "<small>+ à confirmer</small>" : ""}</span>
