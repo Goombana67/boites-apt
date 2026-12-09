@@ -1,8 +1,8 @@
 // Page de commande publique.
-import { db, doc, setDoc, serverTimestamp } from "./firebase.js?v=7";
-import { ntfy } from "./config.js?v=7";
-import { esc, chargerCatalogue, visuelProduit, photosDe, normTel, genNumero, totalLignes, libelleTotal, LIMITES, calibresPour, contenance } from "./commun.js?v=7";
-import { creerConfigurateur, rendrePanier, lignesPourEnvoi, descLigne, pastillesLigne } from "./panier.js?v=7";
+import { db, doc, setDoc, serverTimestamp } from "./firebase.js?v=8";
+import { ntfy } from "./config.js?v=8";
+import { esc, chargerCatalogue, visuelProduit, photosDe, normTel, genNumero, totalLignes, libelleTotal, LIMITES, calibresPour, contenance } from "./commun.js?v=8";
+import { creerConfigurateur, rendrePanier, lignesPourEnvoi, descLigne, pastillesLigne } from "./panier.js?v=8";
 
 const $ = (id) => document.getElementById(id);
 const CLE = "boites-apt-panier";
@@ -48,7 +48,7 @@ async function demarrer() {
       </button>
       <div class="taille-corps" id="corps-${esc(x.id)}" hidden>
         ${photos.length ? `<div class="exemples">${photos.map((u, i) => `<img src="${esc(u)}" alt="${esc(x.nom)}, exemple ${i + 1}" loading="lazy">`).join("")}</div>
-        <p class="exemples-note">${photos.length > 1 ? "Exemples déjà imprimés. Fais glisser pour en voir d'autres." : "Exemple déjà imprimé."}</p>` : ""}
+        <p class="exemples-note">${photos.length > 1 ? "Exemples déjà imprimés." : "Exemple déjà imprimé."}</p>` : ""}
       </div>
     </li>`;
   }).join("");

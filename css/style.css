@@ -78,7 +78,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .taille-corps { border-top: 1px dashed var(--trait); padding: 12px 14px 16px; }
 .exemples { display: flex; gap: 8px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; margin: 0 -14px; padding: 0 14px; }
 .exemples::-webkit-scrollbar { display: none; }
-.exemples img { flex: 0 0 62%; max-width: 260px; aspect-ratio: 1; object-fit: cover; border-radius: 10px; scroll-snap-align: start; }
+.exemples img { flex: 0 0 96px; width: 96px; height: 96px; object-fit: cover; border-radius: 10px; scroll-snap-align: start; }
 .exemples-note { color: var(--gris); font-size: .82rem; margin: 6px 0 14px; }
 
 /* ---------- Formulaires ---------- */
