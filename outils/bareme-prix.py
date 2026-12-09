@@ -94,7 +94,7 @@ for cid, tailles in T.items():
         cap[t] = texte(opts, defaut)
     sortie[cid] = {"capacites": cap, "prix": px}
 
-if __name__ == "__main__":
+if __name__ == "__main__" and (len(sys.argv) < 2 or sys.argv[1] == "json"):
     if len(sys.argv) > 1 and sys.argv[1] == "json":
         print(json.dumps(sortie, ensure_ascii=False))
     else:
@@ -107,3 +107,41 @@ if __name__ == "__main__":
         print("Répartition :", dict(sorted(compte.items())))
         print("--- textes ---")
         for cid, v in sortie.items(): print(cid, v)
+
+# --- Version 2 (09/12/2026) : un format = un prix. Le format d'une boîte suit son prix, pas le nom Layer51.
+# Mini 5 € ; Petite 10 € ; Normale 15 € ; Grande 20 à 30 € (prix par calibre / nombre de cartouches).
+FORMAT = {5: "mini", 10: "petite", 15: "normale", 20: "grande", 25: "grande", 30: "grande"}
+ORDRE_T = ["mini", "petite", "normale", "grande"]
+
+def v2():
+    out = {}
+    for cid, tailles in T.items():
+        par = {}
+        for t, opts in tailles.items():
+            for n, note, g in opts:
+                p = prix(g)
+                par.setdefault(FORMAT[p], []).append((n, note, g, p))
+        cap, px = {}, {}
+        for f in ORDRE_T:
+            if f not in par: continue
+            opts = sorted(par[f], key=lambda o: (o[0], o[1]))
+            # pas deux fois le même nombre sans note qui les distingue
+            vus = [(n, note) for n, note, _, _ in opts]
+            assert len(vus) == len(set(vus)), (cid, f, vus)
+            prixs = [o[3] for o in opts]
+            if f == "grande":
+                defaut = max(set(prixs), key=lambda v: (prixs.count(v), -v))
+                px[f] = defaut
+            else:
+                defaut = {"mini": 5, "petite": 10, "normale": 15}[f]
+                assert all(p == defaut for p in prixs)
+            parts = []
+            for n, note, g, p in opts:
+                dedans = [x for x in (note, f"{p} €" if p != defaut else "") if x]
+                parts.append(f"{n} ({', '.join(dedans)})" if dedans else str(n))
+            cap[f] = parts[0] if len(parts) == 1 else ", ".join(parts[:-1]) + " ou " + parts[-1]
+        out[cid] = {"capacites": cap, "prix": px}
+    return out
+
+if __name__ == "__main__" and len(sys.argv) > 1 and sys.argv[1] == "v2":
+    print(json.dumps(v2(), ensure_ascii=False))

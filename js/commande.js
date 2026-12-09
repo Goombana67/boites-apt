@@ -1,9 +1,9 @@
 // Page de commande publique.
-import { db, doc, getDoc, writeBatch, serverTimestamp } from "./firebase.js?v=27";
-import { ntfy } from "./config.js?v=27";
-import { esc, chargerCatalogue, visuelProduit, photosDe, normTel, genNumero, totalLignes, libelleTotal, LIMITES, contenance, FAMILLES, chargerVitrine, estSurMesure, OBJET_LIGNE, famillesDe, calibresEnVente, estBoite, TAILLES, formeDuProduit, optionsContenance, calibreSeul, groupesCalibres, prixBoite, fourchettePrix, euros } from "./commun.js?v=27";
-import { creerConfigurateur, rendrePanier, lignesPourEnvoi, descLigne, pastillesLigne } from "./panier.js?v=27";
-import { ETAPES } from "./suivi.js?v=27";
+import { db, doc, getDoc, writeBatch, serverTimestamp } from "./firebase.js?v=28";
+import { ntfy } from "./config.js?v=28";
+import { esc, chargerCatalogue, visuelProduit, photosDe, normTel, genNumero, totalLignes, libelleTotal, LIMITES, contenance, FAMILLES, chargerVitrine, estSurMesure, OBJET_LIGNE, famillesDe, calibresEnVente, estBoite, TAILLES, formeDuProduit, optionsContenance, calibreSeul, groupesCalibres, prixBoite, fourchettePrix, euros } from "./commun.js?v=28";
+import { creerConfigurateur, rendrePanier, lignesPourEnvoi, descLigne, pastillesLigne } from "./panier.js?v=28";
+import { ETAPES } from "./suivi.js?v=28";
 
 const $ = (id) => document.getElementById(id);
 const CLE = "boites-apt-panier";
@@ -123,7 +123,11 @@ function preparerParCalibre(actifs) {
     const options = boites.filter((p) => enVente(p).some((c) => c.id === cal.id));
     // Tailles vendues ailleurs mais sans modèle pour ce calibre : on le dit, et on renvoie vers le sur-mesure.
     const tailles = new Set(options.map((p) => formeDuProduit(p.id)));
-    const manquent = TAILLES.filter(([k]) => !tailles.has(k) && boites.some((p) => formeDuProduit(p.id) === k)).map(([, l]) => l);
+    // Seulement les formats plus petits ou plus grands que ceux proposés (un trou au milieu n'a pas de sens :
+    // les formats suivent le prix, pas une taille de modèle).
+    const idx = TAILLES.map(([k]) => k);
+    const presents = idx.filter((k) => tailles.has(k)).map((k) => idx.indexOf(k));
+    const manquent = TAILLES.filter(([k], i) => !tailles.has(k) && (i < Math.min(...presents) || i > Math.max(...presents)) && boites.some((p) => formeDuProduit(p.id) === k)).map(([, l]) => l);
     const nomCal = esc(cal.nom.split(" / ")[0]);
     const noteMesure = manquent.length && mesure
       ? `<p class="pc-note pc-manque">${manquent.length > 1 ? `${manquent.slice(0, -1).join(", ")} et ${manquent.at(-1)}` : manquent[0]} : pas de modèle tout prêt en ${nomCal}, mais c'est faisable <strong>sur mesure</strong>. Touche « Sur mesure » et indique ton nombre de cartouches.</p>` : "";
