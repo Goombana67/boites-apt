@@ -452,3 +452,9 @@ def options_v7():
     return par
 if __name__ == "__main__" and len(sys.argv) > 1 and sys.argv[1] == "v7b":
     print(json.dumps(v7(), ensure_ascii=False))
+
+# --- 10/12/2026 (Yoann) : modèles 3D faits par Yoann et Florian, absents de Layer51, déjà vendus (commandes C5HJ, GX7H).
+# 6,5×55 SE : Normale 50 (en plus de la Petite 20) ; 6,5×47 Lapua : Normale 50 (calibre perdu lors du passage au
+# catalogue du Google Form le 08/12, recréé). Poids non relevés (prix fixe de la Normale gros calibre, 15 €) : estimés comme la .308.
+T["6-5x55-se"]["normale"] = [(50, "", 238)]
+T["6-5x47-lapua"] = {"normale": [(50, "", 238)]}
