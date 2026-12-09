@@ -85,11 +85,5 @@ Mémoire entre les sessions de travail : à lire avant toute modification. Prime
 
 ## Reste à faire
 
-- Yoann : confirmer le prix fixe de la Mini (5 € ; le Form indiquait 5 à 8 €) et le statut de licence Layer51.
-- Yoann et Florian : installer l'appli ntfy et s'abonner au sujet (voir ci-dessus).
-- Vérifier les contenances relevées sur Layer51 par rapport aux inserts réellement imprimés.
-- Donner un détenteur à la boîte 9 mm déjà en stock (ajoutée avant ce champ).
-- Photos manquantes : drapeau, boîte sur mesure, boîte normale gros calibre sans personnalisation (Admin → Catalogue → Ajouter une photo).
-- 6,5×47 Lapua (commandé par un client) n'est pas dans la liste du Form : à ajouter dans l'admin si besoin, sinon « Autre calibre ».
-- Imprimer le nouveau QR code et le mettre sur l'affiche.
-- Après une mise à jour du site, un téléphone peut garder l'ancienne version jusqu'à 10 minutes (cache de GitHub Pages).
+- Rien en attente au 09/12/2026. Confirmé par Yoann : licence Layer51 en règle, QR code affiché au stand, prix, contenances, notifications ntfy et stock vérifiés.
+- Rappel : après une mise à jour du site, un téléphone ou un PC peut garder l'ancienne version jusqu'à 10 minutes (cache de GitHub Pages) ; Ctrl + F5 sur PC pour forcer.
