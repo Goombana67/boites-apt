@@ -161,7 +161,8 @@ Mémoire entre les sessions de travail : à lire avant toute modification. Prime
   - Changements : en Normale gros calibre 15 € (au lieu de Grande 20 €) : .45-70 36, .300 Win Mag 40, .300 PRC 36, .300 RUM 36, 7 mm RUM 36, 7 mm PRC 36, 7 mm Rem Mag 40, .338 Win Mag 40, .30-06/.270 50, .25-06, .280 AI, .303 British, .35 Whelen ; .17 Hornet 105 (Petite → Normale gros). En Petite 10 € (au lieu de Mini 5 €) : MINI 25 cartouches de pistolet (.25/.32/.380/9 mm/.40/10 mm/.45) et MINI .22 LR 25/36/49. En Petite 10 € (au lieu de Normale 15 €) : MINI 16 de .300 Win Mag, .300 PRC, 7 mm PRC, MINI 20 de .30-06. En Mini 5 € (au lieu de Petite 10 €) : Pocket de carabine (.223, .300 BLK, .308, .243, .30-30, .30-06, .350 Legend, .300 Win Mag 8). Grande .30-06 100 et .300 Win Mag 80 : 30 € (inchangé).
   - Descriptions des produits Petite, Normale petit, Normale gros et Grande réécrites (la Grande disait « calibres longs »).
   - Code : « Compose ta boîte » signale de nouveau toute taille absente pour un calibre (ex. « Petite : pas de modèle tout prêt en .243 Win… sur mesure ») et plus seulement les tailles aux extrémités.
-  - Calcul : `outils/bareme-prix.py v7` (`diff7` : écart avec la v6). Contrôle : `outils/verif-bareme.py` (v7).
+  - **Inserts oubliés ajoutés (09/12, demande de Yoann)** : contrôle insert par insert de la collection Layer51. 8 boîtes manquaient, toutes des inserts de coques déjà vendues (même taille, même prix) : .22 LR Grande 210 (2×105), 224 (4×56), 240 (2×120) et 316 ; .380 Grande 100 (2×50) ; .45 ACP Grande 88 (2×44) et Normale 44 ; .223 Grande 120 (2×60). Volontairement non repris : éditions Mk2, édition USA (autre couvercle), inserts « short » des .300/7 mm RUM et .223 152 (même nombre), couvercles vides, AmmoKooz.
+  - Calcul : `outils/bareme-prix.py v7b` (avec les inserts ajoutés ; `v7` = sans) (`diff7` : écart avec la v6). Contrôle : `outils/verif-bareme.py` (v7).
 - **Lien des fichiers 3D** : stocké dans `prive/reglages` (admins seulement), pas dans le dépôt public ; modifiable dans Réglages ; bouton « Fichiers 3D (Drive) » dans À imprimer.
 
 ## Tests réalisés le 08/12/2026 (en ligne, affichage 390 px de large)
@@ -243,6 +244,7 @@ Mémoire entre les sessions de travail : à lire avant toute modification. Prime
 - 09/12/2026 (barème v6, sans changement de code) : même coque = même prix, fusil de chasse selon la longueur de cartouche (voir Décisions). 7 calibres modifiés dans Firestore, vérifiés en ligne.
 
 - 09/12/2026 (v7.19, `?v=34`, barème v7) : la taille suit la coque Layer51 (voir Décisions). 59 calibres et 4 descriptions écrits dans Firestore (admin, Chrome de Yoann), relus identiques au calcul. Vérifié en ligne : 162 choix (calibre × taille × nombre) = calcul v7 ; fourchettes des cartes Mini 5 €, Petite 10 €, Normale petit 10 €, Normale gros 15 €, Grande 20 à 30 € ; « Compose ta boîte » en largeur téléphone : .45-70 → Normale 15 € (36) et Grande 30 € (72), .243 Win → note Petite sur mesure, .300 Win Mag 5/10/15/30 € ; boîte .45-70 36 ouverte → « Boîte normale – gros calibre », « Ajouter au panier 15 € » (rien envoyé). Commandes BU4F (dont la .45-70 de Manu à 15 €), C5HJ, GX7H identiques avant et après.
+  - Puis 8 inserts oubliés ajoutés (4 calibres écrits) : 170 choix en ligne = calcul ; « Compose ta boîte » : .22 LR Grande 20 € (210/224/240/300/316), .45 ACP Normale 44/50 et Grande 88/100, .223 Grande 25 € (100/120/152), .380 Grande 100/150 ; .223 Grande 120 → « Ajouter au panier 25 € » (rien envoyé). Commandes réelles identiques.
 
 ## Reste à faire
 

@@ -170,7 +170,7 @@
     "mini": "18",
     "petite": "25 ou 50 (compacte)",
     "normale": "50",
-    "grande": "150"
+    "grande": "100 ou 150"
    },
    "prix": {
     "normale": 10,
@@ -304,8 +304,8 @@
    "ordre": 130,
    "capacites": {
     "petite": "25",
-    "normale": "50",
-    "grande": "100"
+    "normale": "44 ou 50",
+    "grande": "88 ou 100"
    },
    "prix": {
     "normale": 10,
@@ -348,7 +348,7 @@
     "mini": "32",
     "petite": "25, 36, 49, 50 (compacte), 60 (compacte) ou 78 (compacte)",
     "normale": "105, 112 ou 120",
-    "grande": "300"
+    "grande": "210, 224, 240, 300 ou 316"
    },
    "prix": {
     "normale": 10,
@@ -414,7 +414,7 @@
     "mini": "10 ou 15",
     "petite": "25 ou 36",
     "normale": "50 ou 60",
-    "grande": "100 ou 152"
+    "grande": "100, 120 ou 152"
    },
    "prix": {
     "grande": 25

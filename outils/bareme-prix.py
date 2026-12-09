@@ -431,3 +431,24 @@ if __name__ == "__main__" and len(sys.argv) > 1 and sys.argv[1] == "diff7":
     a, b = v6(), v7()
     for cid in {**T, **FUSIL}:
         if a.get(cid) != b.get(cid): print(cid, "\n  avant :", a.get(cid), "\n  après :", b.get(cid))
+
+# --- Compléments du 09/12/2026 (demande de Yoann : « ajoute les boîtes qui manquent ») : inserts Layer51 oubliés,
+# relevés plateau par plateau. Même coque qu'une boîte déjà vendue → même taille et même prix que celle-ci.
+#   .22 LR Double (fond D-T1) : inserts 2×105 = 210, 4×56 = 224, 2×120 = 240, 316 (en plus du 300)
+#   .380 Double (D-T1) : 2×50 = 100 (en plus du 150)      .45 ACP Double (D-T1) : 2×44 = 88 (en plus du 100)
+#   .45 ACP standard (S-T1) : insert 44 (en plus du 50)   .223 Double (D-T4) : 2×60 = 120 (en plus du 100 et 152)
+AJOUTS = [("22-lr", "grande", 210, 301, 300), ("22-lr", "grande", 224, 271, 300), ("22-lr", "grande", 240, 307, 300),
+          ("22-lr", "grande", 316, 257, 300), ("380-acp", "grande", 100, 282, 150), ("45-acp", "grande", 88, 295, 100),
+          ("45-acp", "normale", 44, 159, 50), ("223-rem-5-56", "grande", 120, 424, 100)]
+for cid, t, n, g, _ in AJOUTS:
+    T[cid][t] = sorted(T[cid][t] + [(n, "", g)])
+_options_v7_base = options_v7
+def options_v7():
+    par = _options_v7_base()
+    for cid, t, n, g, ref in AJOUTS:  # prix de la boîte de référence, même coque
+        opts = par[(cid, t)]
+        p_ref = next(o[3] for o in opts if o[0] == ref and o[1] == "")
+        par[(cid, t)] = [(o[0], o[1], o[2], p_ref) if o[0] == n and o[1] == "" else o for o in opts]
+    return par
+if __name__ == "__main__" and len(sys.argv) > 1 and sys.argv[1] == "v7b":
+    print(json.dumps(v7(), ensure_ascii=False))
