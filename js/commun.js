@@ -1,5 +1,5 @@
 // Fonctions et vocabulaire communs aux deux pages.
-import { db, collection, doc, getDoc, getDocs } from "./firebase.js?v=28";
+import { db, collection, doc, getDoc, getDocs } from "./firebase.js?v=29";
 
 export const STATUTS = ["À faire", "En cours", "Fait"];
 // Marquage standard du couvercle (calibre + dessin de la munition) ; le client peut ajouter un texte.
@@ -95,8 +95,8 @@ export function photosDe(produit) {
 }
 
 // Teintes, pastilles et aperçu du couvercle : voir apercu.js (module sans dépendance).
-export { teinte, estPaillete, estBrillant, estClair, pastille, apercuCouvercle, formeDuProduit, etiquetteCalibre, definirTeintes } from "./apercu.js?v=28";
-import { definirTeintes, formeDuProduit as forme_ } from "./apercu.js?v=28";
+export { teinte, estPaillete, estBrillant, estClair, pastille, apercuCouvercle, formeDuProduit, etiquetteCalibre, definirTeintes } from "./apercu.js?v=29";
+import { definirTeintes, formeDuProduit as forme_ } from "./apercu.js?v=29";
 
 // Contenance d'une taille de boîte pour un calibre (texte, ex. « 50 » ou « 20 ou 25 »), ou "" si inconnue.
 export const TAILLES = [["mini", "Mini"], ["petite", "Petite"], ["normale", "Normale"], ["grande", "Grande"]];
@@ -180,7 +180,7 @@ export function fourchettePrix(produit, calibres) {
 }
 // Nombres seuls, pour un affichage court : « 25 ou 50 ».
 export function nombresContenance(texte) {
-  const o = optionsContenance(texte).map((x) => x.n);
+  const o = [...new Set(optionsContenance(texte).map((x) => x.n))];
   return o.length > 1 ? `${o.slice(0, -1).join(", ")} ou ${o.at(-1)}` : o[0] || "";
 }
 // Calibre d'une ligne sans le nombre de cartouches choisi (« 9 mm (9×19) · 50 cartouches » → « 9 mm (9×19) »).

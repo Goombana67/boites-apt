@@ -4,11 +4,11 @@ Mémoire entre les sessions de travail : à lire avant toute modification. Prime
 
 ## Reprendre dans un nouveau chat (lire en premier)
 
-État au 09/12/2026 : **v7.13 en ligne (`?v=27`)**. Rien en attente.
+État au 09/12/2026 : **v7.15 en ligne (`?v=29`)**. Rien en attente.
 
 1. Cloner `Goombana67/boites-apt` (dépôt public, branche `main`, publié tel quel par GitHub Pages, pas de compilation). Pousser avec `git -c push.negotiate=true push`.
 2. Pour situer le code : section « Fichiers » ci-dessous. Admin = `admin.html` + `js/admin.js` (onglets Commandes, Impressions, Stock, Photos, Saisie, Réglages). Client = `index.html` + `js/commande.js`. Suivi de commande (étapes, modèles de message) = `js/suivi.js`. Composition d'une boîte = `js/panier.js`. Aperçu du couvercle = `js/apercu.js`. Styles = `css/style.css` (commun + client) et `css/admin.css`.
-3. **Après chaque modification de CSS/JS : augmenter le numéro de version partout** (`sed -i 's/?v=27/?v=28/g' index.html admin.html js/*.js`), sinon les téléphones gardent l'ancienne version.
+3. **Après chaque modification de CSS/JS : augmenter le numéro de version partout** (`sed -i 's/?v=29/?v=30/g' index.html admin.html js/*.js`), sinon les téléphones gardent l'ancienne version.
 4. **Aperçu local sans toucher aux vraies données** : `python3 outils/maquette/rendu.py '[["imp","admin.html",390,844,"document.querySelector(\"[data-onglet=imprimer]\").click()"],["client","index.html",390,844,""]]'` → captures dans `outils/maquette/captures/`, liste des erreurs JS affichée. Données inventées dans `rendu.py` (3 commandes, imprimeurs Yoann/Florian/Bernard), Firebase remplacé par des faux modules. Pratique et économe pour vérifier une mise en page avant de publier.
 5. **Vérification en ligne** : page de commande vérifiable sans connexion. L'admin exige une connexion Google d'un admin : par le Chrome de Yoann (extension Claude, déjà connecté) ou par le navigateur intégré de l'appli si Yoann s'y est connecté. Les mots de passe restent à Yoann. Commandes de test : données inventées, à supprimer ensuite ; ne jamais toucher aux vraies commandes ni à l'article de stock réel.
 6. **Règles Firestore** : modifier `firestore.rules`, puis les publier dans la console Firebase (Firestore → Règles), en remplaçant le texte de l'éditeur, par exemple en JS : `document.querySelector('.cm-content').cmView.view.dispatch({changes:{from:0,to:view.state.doc.length,insert:TEXTE}})`, puis « Publier ». Yoann autorise à cliquer soi-même sur « Publier » (09/12/2026). Garder la console identique au fichier. **Publier les règles avant de pousser du code qui en dépend.** Attention à la limite de 1 000 expressions par requête (voir « 10 lignes maximum »).
@@ -131,6 +131,12 @@ Mémoire entre les sessions de travail : à lire avant toute modification. Prime
   - **Commandes en cours non touchées** (demande de Yoann) : les prix sont enregistrés dans chaque ligne, et la mise à jour du catalogue ne les modifie pas. Vérifié avant et après l'écriture (BU4F, C5HJ, GX7H identiques).
   - **Mk2** (pour info, pas affiché sur le site) : Yoann et Florian impriment désormais les boîtes au format Mk2 empilable et refont eux-mêmes les autres calibres (Layer51 n'a publié que le 9 mm et le .22 LR). Une Mk2 pèse environ 27 % de plus que la standard (9 mm 184 g contre 144 g ; .22 LR 203 g contre 159 g), à peu près pareil pour tous les calibres : le barème garde ses repères.
   - Vérification : les 146 choix (calibre × taille × nombre) lus sur le site en ligne correspondent au calcul. Panier en ligne : Grande .30-06 100 → 30 €, Petite 9 mm compacte → 10 €, Grande 12 × 15 → 15 €, total 55 € ; panier vidé, rien envoyé.
+- **Un format = un prix (v7.14, 09/12/2026, demande de Yoann ; remplace le classement par nom Layer51 de la v7.13)** : **Mini 5 € · Petite 10 € · Normale 15 € · Grande 20 à 30 €**. Le format d'une boîte suit son prix (donc son poids de plastique), et plus le nom du modèle Layer51. Exemples : la boîte standard de 50 en 9 mm (144 g) et celle de 120 en .22 LR (159 g) sont des **Petites** à 10 € (repères de Yoann) ; la MINI 25 cartouches de pistolet (≈ 90 g) est une **Mini** à 5 € ; la Pocket .308 (113 g) est une **Petite** ; la standard .30-06 (286 g) est une **Grande** à 20 € ; la boîte de 15 cartouches calibre 12 est une **Normale**.
+  - Plages de poids sans chevauchement : Mini 63–102 g, Petite 105–184 g, Normale 186–258 g, Grande 267–551 g. Les seuils de poids du barème v7.13 restent les mêmes (`outils/bareme-prix.py`, fonction `v2`).
+  - Données : `prix` des calibres = seulement `grande` (20, 25 ou 30) ; Mini, Petite et Normale prennent le prix du produit (`prix` 5, 10, 15 ; Normale petit passée de 10 à 15). Normale gros prend aussi la famille « chasse ». `libellePrix` et les descriptions des produits sont mis à jour.
+  - Pour l'imprimeur : le nombre de cartouches (et « compacte ») désigne le modèle Layer51 ; par exemple, Petite .308 10 cartouches = la Pocket .308.
+  - Note « pas de modèle tout prêt » : seulement pour les formats plus petits ou plus grands que ceux proposés, pas pour un trou au milieu.
+  - Vérification (`outils/verif-bareme.py`) : les 146 choix lus en ligne correspondent au calcul ; Mini 5 € seulement, Petite 10 €, Normale 15 €, Grande 20 à 30 € ; ordre respecté ; poids sans chevauchement ; 30 € = 3 boîtes. Commandes en cours strictement identiques avant et après l'écriture.
 - **Lien des fichiers 3D** : stocké dans `prive/reglages` (admins seulement), pas dans le dépôt public ; modifiable dans Réglages ; bouton « Fichiers 3D (Drive) » dans À imprimer.
 
 ## Tests réalisés le 08/12/2026 (en ligne, affichage 390 px de large)
@@ -188,6 +194,8 @@ Mémoire entre les sessions de travail : à lire avant toute modification. Prime
 - 09/12/2026 (v7.12, `?v=26`) : revue générale (voir Décisions). Vérifié en local à 390 px et 1280 px : parcours complet du client (deux boîtes, envoi, ticket) et admin (Commandes, Impressions, Saisie) avec une commande inventée qui contient une version compacte, un nombre choisi et une boîte sur mesure, sans erreur. Également vérifié en ligne.
 
 - 09/12/2026 (v7.13, `?v=27`) : prix selon le poids de plastique (voir Décisions). Code publié avant les données. Contrôle des 146 choix en ligne. Commandes en cours inchangées.
+
+- 09/12/2026 (v7.14–7.15, `?v=28`, `?v=29`) : un format = un prix ; nombres en double fusionnés dans les listes (« 50 ou 50 » → « 50 »). Vérifié en ligne (3 contrôles automatiques).
 
 ## Reste à faire
 
