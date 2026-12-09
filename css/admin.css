@@ -57,7 +57,8 @@ body.admin { padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
 .etat { font-style: normal; font-size: .74rem; font-weight: 600; padding: 1px 7px; border-radius: 999px; background: var(--beton); color: var(--gris); }
 .etat.ok { background: #e3f0e3; color: var(--ok); }
 .etat.neuf { background: var(--signal); color: var(--encre); }
-.montant { font: 800 1.25rem/1 var(--pochoir); text-align: right; }
+.montant { font: 800 1.25rem/1 var(--pochoir); text-align: right; white-space: nowrap; }
+.montant small { display: block; margin-top: 3px; font: 600 .7rem/1.1 var(--texte); color: var(--gris); }
 .commande[open] > summary { border-bottom: 1px dashed var(--trait); }
 .commande-corps { padding: 12px; display: grid; gap: 12px; }
 .client { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 0; }

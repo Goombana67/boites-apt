@@ -8,7 +8,7 @@ import {
   runTransaction, writeBatch, increment,
 } from "./firebase.js";
 import {
-  esc, euros, fmtTel, normTel, genNumero, totalLignes, libelleTotal, dateFr, chargerCatalogue, visuelProduit,
+  esc, euros, fmtTel, normTel, genNumero, totalLignes, dateFr, chargerCatalogue, visuelProduit,
   famillesDe, photosDe, pastille, reduireImage, apercuCouvercle, formeDuProduit, contenance, TAILLES, STATUTS, PARAMETRES_DEFAUT, LIMITES, FAMILLES,
 } from "./commun.js";
 import { creerConfigurateur, rendrePanier, lignesPourEnvoi, descLigne, pastillesLigne } from "./panier.js";
@@ -177,7 +177,7 @@ function rendreTableauBord() {
   const tuiles = [
     ["nouvelles", "Nouvelles", nouvelles, nouvelles > 0],
     ["a-livrer", "À livrer", aLivrer, false],
-    ["a-encaisser", "À encaisser", aEncaisser.length ? libelleTotal(montant, aEncaisser.some((c) => c.aConfirmer)) : "0 €", false],
+    ["a-encaisser", aEncaisser.some((c) => c.aConfirmer) ? "À encaisser (+ montants à confirmer)" : "À encaisser", euros(montant), false],
     ["non-attribuees", "Lignes sans imprimeur", nonAttribuees, nonAttribuees > 0],
   ];
   $("tableau-bord").innerHTML = tuileMoi + tuiles.map(([vue, lib, val, alerte]) =>
@@ -268,7 +268,7 @@ function htmlCommande(c) {
           <i class="etat ${c.payee ? "ok" : ""}">${c.payee ? "Payée" : "Pas payée"}</i>
         </span>
       </span>
-      <span class="montant">${esc(libelleTotal(c.totalConnu || 0, c.aConfirmer))}</span>
+      <span class="montant">${esc(euros(c.totalConnu || 0))}${c.aConfirmer ? "<small>+ à confirmer</small>" : ""}</span>
     </summary>
     <div class="commande-corps">
       <p class="client">${c.client?.telephone ? `<a class="btn petit" href="tel:${esc(c.client.telephone)}">Appeler ${esc(fmtTel(c.client.telephone))}</a>` : "Pas de téléphone"}
