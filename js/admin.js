@@ -6,13 +6,13 @@ import {
 import {
   app, db, collection, doc, getDoc, setDoc, updateDoc, deleteDoc, onSnapshot, query, orderBy, serverTimestamp,
   runTransaction, writeBatch, increment,
-} from "./firebase.js?v=19";
+} from "./firebase.js?v=20";
 import {
   esc, euros, fmtTel, normTel, genNumero, totalLignes, dateFr, chargerCatalogue, visuelProduit,
   famillesDe, photosDe, pastille, reduireImage, vitrineParDefaut, VITRINE_MAX, apercuCouvercle, formeDuProduit, contenance, TAILLES, STATUTS, PARAMETRES_DEFAUT, LIMITES, FAMILLES,
-} from "./commun.js?v=19";
-import { creerConfigurateur, rendrePanier, lignesPourEnvoi, descLigne, pastillesLigne } from "./panier.js?v=19";
-import { ETAPES, etapeDe, libelleEtape, suiviPublic, lienSuivi, MODELES_DEFAUT, remplirModele } from "./suivi.js?v=19";
+} from "./commun.js?v=20";
+import { creerConfigurateur, rendrePanier, lignesPourEnvoi, descLigne, pastillesLigne } from "./panier.js?v=20";
+import { ETAPES, etapeDe, libelleEtape, suiviPublic, lienSuivi, MODELES_DEFAUT, remplirModele } from "./suivi.js?v=20";
 
 const $ = (id) => document.getElementById(id);
 const auth = getAuth(app);
@@ -944,6 +944,10 @@ async function ajouterAuProduit(id, pid) {
     Object.assign(q, maj);
   }, "Photo ajoutée au produit");
 }
+// Même boîte ? Noms comparés sans majuscules, accents ni tirets, et l'un peut prolonger l'autre
+// (« Petite boîte » sur une ancienne photo = « Petite boîte - Petit et Gros Calibre » au catalogue).
+const nomBoite = (t) => String(t || "").normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+const memeBoite = (a, b) => { const x = nomBoite(a), y = nomBoite(b); return !!x && !!y && (x === y || x.startsWith(y + " ") || y.startsWith(x + " ")); };
 // Depuis la visionneuse d'une photo : liste des produits, un appui = la photo va sur ce produit.
 function choisirProduitPour(pid) {
   const ph = photos.find((x) => x.id === pid);
@@ -951,7 +955,7 @@ function choisirProduitPour(pid) {
   d.className = "dialogue-taille choix-banque";
   const rendre = () => {
     // La boîte de la photo d'abord, puis l'ordre du catalogue.
-    const liste = [...catalogue.produits].sort((a, b) => (b.nom === ph?.produit) - (a.nom === ph?.produit));
+    const liste = [...catalogue.produits].sort((a, b) => memeBoite(b.nom, ph?.produit) - memeBoite(a.nom, ph?.produit));
     return `<form method="dialog">
     <h3>Mettre sur un produit</h3>
     <p class="aide">Touche un produit : la photo s'ajoute à ses photos sur la page de commande (5 maximum par produit).</p>
@@ -983,7 +987,7 @@ function choisirPourProduit(id) {
   if (!produit()) return;
   ouvrirChoixBanque({
     // Les photos de cette boîte d'abord.
-    tri: (a, b) => (b.produit === produit()?.nom) - (a.produit === produit()?.nom),
+    tri: (a, b) => memeBoite(b.produit, produit()?.nom) - memeBoite(a.produit, produit()?.nom),
     aide: () => `Touche une photo pour l'ajouter à « ${esc(produit()?.nom || "")} » (${photosDe(produit() || {}).length} / 5). Les photos de cette boîte sont en premier.`,
     deja: (pid) => sourcesDe(produit() || {}).includes(pid),
     libelleDeja: "✓ Déjà sur ce produit",

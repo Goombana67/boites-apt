@@ -1,9 +1,9 @@
 // Page de commande publique.
-import { db, doc, getDoc, writeBatch, serverTimestamp } from "./firebase.js?v=19";
-import { ntfy } from "./config.js?v=19";
-import { esc, chargerCatalogue, visuelProduit, photosDe, normTel, genNumero, totalLignes, libelleTotal, LIMITES, calibresPour, contenance, FAMILLES, chargerVitrine } from "./commun.js?v=19";
-import { creerConfigurateur, rendrePanier, lignesPourEnvoi, descLigne, pastillesLigne } from "./panier.js?v=19";
-import { ETAPES } from "./suivi.js?v=19";
+import { db, doc, getDoc, writeBatch, serverTimestamp } from "./firebase.js?v=20";
+import { ntfy } from "./config.js?v=20";
+import { esc, chargerCatalogue, visuelProduit, photosDe, normTel, genNumero, totalLignes, libelleTotal, LIMITES, calibresPour, contenance, FAMILLES, chargerVitrine } from "./commun.js?v=20";
+import { creerConfigurateur, rendrePanier, lignesPourEnvoi, descLigne, pastillesLigne } from "./panier.js?v=20";
+import { ETAPES } from "./suivi.js?v=20";
 
 const $ = (id) => document.getElementById(id);
 const CLE = "boites-apt-panier";
