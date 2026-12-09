@@ -4,14 +4,14 @@ Mémoire entre les sessions de travail : à lire avant toute modification. Prime
 
 ## Reprendre dans un nouveau chat (lire en premier)
 
-État au 09/12/2026 : **v6.2 en ligne, tout fonctionne, validé par Yoann**. Rien en attente.
+État au 09/12/2026 : **v7 en ligne (suivi des commandes, `?v=11`)**, testée en ligne. Rien en attente.
 
 1. Cloner `Goombana67/boites-apt` (dépôt public, branche `main`, publié tel quel par GitHub Pages, pas de compilation). Pousser avec `git -c push.negotiate=true push`.
-2. Pour situer le code : section « Fichiers » ci-dessous. Admin = `admin.html` + `js/admin.js` (onglets Commandes, Impressions, Stock, Photos, Saisie, Réglages). Client = `index.html` + `js/commande.js`. Composition d'une boîte = `js/panier.js`. Aperçu du couvercle = `js/apercu.js`. Styles = `css/style.css` (commun + client) et `css/admin.css`.
-3. **Après chaque modification de CSS/JS : augmenter le numéro de version partout** (`sed -i 's/?v=9/?v=10/g' index.html admin.html js/*.js`), sinon les téléphones gardent l'ancienne version.
+2. Pour situer le code : section « Fichiers » ci-dessous. Admin = `admin.html` + `js/admin.js` (onglets Commandes, Impressions, Stock, Photos, Saisie, Réglages). Client = `index.html` + `js/commande.js`. Suivi de commande (étapes, modèles de message) = `js/suivi.js`. Composition d'une boîte = `js/panier.js`. Aperçu du couvercle = `js/apercu.js`. Styles = `css/style.css` (commun + client) et `css/admin.css`.
+3. **Après chaque modification de CSS/JS : augmenter le numéro de version partout** (`sed -i 's/?v=11/?v=12/g' index.html admin.html js/*.js`), sinon les téléphones gardent l'ancienne version.
 4. **Aperçu local sans toucher aux vraies données** : `python3 outils/maquette/rendu.py '[["imp","admin.html",390,844,"document.querySelector(\"[data-onglet=imprimer]\").click()"],["client","index.html",390,844,""]]'` → captures dans `outils/maquette/captures/`, liste des erreurs JS affichée. Données inventées dans `rendu.py` (3 commandes, imprimeurs Yoann/Florian/Bernard), Firebase remplacé par des faux modules. Pratique et économe pour vérifier une mise en page avant de publier.
 5. **Vérification en ligne** : page de commande vérifiable sans connexion. L'admin exige une connexion Google d'un admin : par le Chrome de Yoann (extension Claude, déjà connecté) ou par le navigateur intégré de l'appli si Yoann s'y est connecté. Les mots de passe restent à Yoann. Commandes de test : données inventées, à supprimer ensuite ; ne jamais toucher aux vraies commandes ni à l'article de stock réel.
-6. **Règles Firestore** : modifier `firestore.rules`, puis les publier dans la console Firebase (Firestore → Règles), en remplaçant le texte de l'éditeur, par exemple en JS : `document.querySelector('.cm-content').cmView.view.dispatch({changes:{from:0,to:view.state.doc.length,insert:TEXTE}})`, puis « Publier ». Garder la console identique au fichier. Attention à la limite de 1 000 expressions par requête (voir « 10 lignes maximum »).
+6. **Règles Firestore** : modifier `firestore.rules`, puis les publier dans la console Firebase (Firestore → Règles), en remplaçant le texte de l'éditeur, par exemple en JS : `document.querySelector('.cm-content').cmView.view.dispatch({changes:{from:0,to:view.state.doc.length,insert:TEXTE}})`, puis « Publier ». Yoann autorise à cliquer soi-même sur « Publier » (09/12/2026). Garder la console identique au fichier. **Publier les règles avant de pousser du code qui en dépend.** Attention à la limite de 1 000 expressions par requête (voir « 10 lignes maximum »).
 7. En fin de chat : mettre à jour ce fichier (Mises à jour, Décisions, Reste à faire) et pousser.
 
 ## En ligne
@@ -75,6 +75,15 @@ Mémoire entre les sessions de travail : à lire avant toute modification. Prime
 - **Commandes (v6)** : tuile « N impressions pour toi » en tête du tableau de bord ; chaque commande repliée montre un jeton par ligne (initiale et couleur de l'imprimeur, plein = fait, cerclé = à faire, point = en cours, « ? » = personne) ; montant « + à confirmer » en petit sous le prix.
 - **Page de commande (v6)** : trois étapes dans le bandeau (Compose / On l'imprime / Retrait et paiement au stand), bande de photos des boîtes, et sur chaque taille la fourchette de contenance (« 8 à 32 cartouches selon le calibre »).
 - **Numéro de version des fichiers (`?v=9` au 09/12)** : ajouté aux liens CSS/JS des deux pages et à chaque `import` local, pour que téléphones et PC chargent la nouvelle version tout de suite au lieu de garder l'ancienne jusqu'à 10 minutes. À chaque mise à jour, augmenter le numéro partout (le même partout, sinon un module serait chargé deux fois) : `sed -i 's/?v=9/?v=10/g' index.html admin.html js/*.js`.
+- **Suivi des commandes (v7, 09/12/2026, demande de Yoann)** :
+  - Commande : champ `email` facultatif (validé, 100 caractères max ; règles : 12 champs, ou 13 si le 13e est un e-mail valide). Saisie au stand : e-mail facultatif aussi.
+  - Champs admin de la commande : `receptionnee` / `receptionneeLe`, `prete` / `preteLe` (cases « Marquer réceptionnée » et « Marquer terminée »), `prevenuReception` et `prevenuPrete` = `{le, par, via}` (SMS, e-mail, copie, de vive voix) ou null.
+  - Étape (`js/suivi.js`, `etapeDe`) : livrée > terminée > en cours (au moins une ligne En cours ou Fait, automatique) > réceptionnée > envoyée.
+  - **Fiche publique `suivi/{numero}`** : `etape`, `lignes` [{produit, calibre, quantite, statut}], `creeLe`, `majLe`. Aucun nom, téléphone, e-mail ni texte de couvercle. Raison : les commandes restent illisibles aux visiteurs ; le client ne lit que cette fiche, par son numéro (lecture unitaire publique, liste interdite). Créée par le client dans le même lot que la commande (règles : 2 champs, étape « envoyee », la commande n'existait pas avant et existe après) ; ensuite tenue à jour par l'admin ouvert (`synchroniserSuivi` : n'écrit que ce qui change, comparaison champ par champ, garde-fou 30 envois/min ; crée aussi les fiches manquantes, ex. vieilles commandes). Supprimée avec la commande. Une fiche par numéro peut être devinée (≈ 900 000 numéros) : elle ne révèle que des boîtes et une étape.
+  - Page de commande : encart « Suivre ma commande » en haut (numéro → étapes et état de chaque boîte), numéros passés sur ce téléphone en raccourcis (localStorage), lien direct `?suivi=NUM`, bouton « Suivre ma commande » sur le ticket.
+  - Admin : bloc « Suivi client » dans chaque commande ; cocher ouvre une fenêtre avec le message prêt (modifiable) et les boutons SMS (lien `sms:`), E-mail (lien `mailto:`), Copier, « Déjà prévenu » ; l'envoi est noté (qui, quand, comment), annulable. Tuile et filtre « Clients à prévenir » (réceptionnée ou terminée sans message, ou toutes les boîtes faites mais pas marquée terminée). « Nouvelle » = ni réceptionnée ni attribuée ni démarrée.
+  - Modèles de message éditables dans Réglages (stockés dans `prive/reglages.modeles`, repères {nom} {numero} {detail} {total} {lien} ; vide = texte d'origine).
+  - **Envoi manuel plutôt qu'automatique** : sans serveur (offre gratuite), un service d'e-mail appelé depuis le navigateur exposerait sa clé dans le code public ; les liens sms:/mailto: font l'envoi en un appui depuis le téléphone, sans compte ni coût.
 - **Lien des fichiers 3D** : stocké dans `prive/reglages` (admins seulement), pas dans le dépôt public ; modifiable dans Réglages ; bouton « Fichiers 3D (Drive) » dans À imprimer.
 
 ## Tests réalisés le 08/12/2026 (en ligne, affichage 390 px de large)
@@ -100,6 +109,8 @@ Mémoire entre les sessions de travail : à lire avant toute modification. Prime
 
 - 09/12/2026 (v6.2, `?v=9`) : appui sur une vignette d'exemple = visionneuse plein écran (balise `dialog`, photos à faire glisser, compteur, « Fermer » ou appui sur le fond) ; pointillés entre les vignettes et l'aperçu du couvercle. Vérifié en local à 390 px, sans erreur.
 
+- 09/12/2026 (v7, `?v=10` puis `?v=11`) : suivi des commandes (voir Décisions). Règles publiées avant le code. Testé en ligne (Chrome de Yoann, largeur PC : la fenêtre n'a pas pu être réduite ; mise en page téléphone vérifiée en local à 390 px) : commande avec e-mail → numéro, suivi « Envoyée » ; admin : Réceptionnée + fenêtre de message (SMS, e-mail, copie, de vive voix) + « prévenu » noté ; ligne En cours → suivi « En cours » ; tout fait → bouton « Tout est fait : marquer terminée », « À prévenir » ; Terminée → suivi « Terminée » vu par le lien direct. Visiteur : lecture d'une fiche OK ; liste, modification, suppression, création seule, étape « prete », lecture de commande, champ inconnu, e-mail invalide, `receptionnee:true` : refusés. Bug trouvé et corrigé en `?v=11` : comparaison sensible à l'ordre des champs → réécritures en boucle et fiche d'une commande supprimée recréée. Fiches de suivi des 3 vraies commandes créées automatiquement (commandes elles-mêmes inchangées). Commandes et fiches de test supprimées.
+
 ## Données importées
 
 - 08/12/2026 : 3 commandes reprises du Google Sheet (toutes non livrées, non payées), dans Firestore uniquement. Les 6 formulaires d'un même client regroupés en une commande. Points à vérifier notés dans le commentaire interne de chaque commande.
@@ -108,5 +119,6 @@ Mémoire entre les sessions de travail : à lire avant toute modification. Prime
 ## Reste à faire
 
 - Vérifier la v6 en ligne (onglet Impressions sur téléphone : « Je m'en occupe », « Démarrer », « Terminé »), puis supprimer toute commande de test.
+- Essayer le bouton SMS depuis un vrai téléphone (le message doit arriver pré-rempli ; sur certains iPhone anciens, le texte peut ne pas se remplir : utiliser « Copier »).
 - Acquis : licence Layer51 en règle, QR code affiché au stand, prix, contenances, notifications ntfy et stock vérifiés (confirmé par Yoann).
 - Rappel : la page elle-même (index.html, admin.html) peut rester en cache jusqu'à 10 minutes après une mise à jour ; Ctrl + F5 sur PC pour forcer.
