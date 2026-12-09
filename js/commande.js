@@ -93,8 +93,8 @@ function ouvrirTaille(id, ligne = null, index = null, defiler = true) {
   corps.appendChild($("config"));
   $("config").hidden = false;
   conf.ouvrir(id, ligne, index);
-  if (defiler) li.scrollIntoView({ behavior: "smooth", block: "start" });
-  else document.querySelector("#config .avis-taille")?.scrollIntoView({ behavior: "smooth", block: "center" });
+  // Après fermeture de l'ancienne boîte, on place la nouvelle en haut de l'écran (en-tête et aperçu visibles).
+  li.scrollIntoView({ behavior: defiler ? "smooth" : "instant", block: "start" });
 }
 
 let visibles = false;

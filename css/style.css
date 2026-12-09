@@ -195,3 +195,16 @@ input:focus, select:focus, textarea:focus { border-color: var(--caisse); outline
 .contenances-aide { display: block; margin-top: 6px; font-size: .8rem; color: var(--gris); }
 .avis-taille { margin: 0; padding: 10px 12px; border-radius: var(--rayon-champ); background: #fde9dc; border-left: 4px solid var(--signal); font-size: .92rem; }
 .avis-taille .btn.lien { display: inline; min-height: 0; color: var(--signal-fonce); font-weight: 700; }
+
+/* Confirmation de changement de taille */
+.dialogue-taille { border: 0; border-radius: var(--rayon); padding: 0; width: min(440px, calc(100vw - 24px)); box-shadow: 0 12px 40px rgba(0,0,0,.3); color: var(--encre); }
+.dialogue-taille::backdrop { background: rgba(20,25,18,.6); }
+.dialogue-taille form { padding: 18px 16px 16px; display: grid; gap: 12px; }
+.dialogue-taille h3 { margin: 0; font-size: 1.2rem; }
+.dialogue-taille table { width: 100%; border-collapse: collapse; font-size: .92rem; }
+.dialogue-taille th, .dialogue-taille td { text-align: left; padding: 7px 6px; border-bottom: 1px solid var(--beton); vertical-align: top; }
+.dialogue-taille thead th { font-size: .8rem; color: var(--gris); font-weight: 600; }
+.dialogue-taille tbody th { font-weight: 600; color: var(--gris); width: 30%; }
+.dialogue-taille td strong { color: var(--caisse); }
+.dialogue-taille .actions { display: grid; grid-template-columns: 1fr; gap: 8px; }
+@media (min-width: 420px) { .dialogue-taille .actions { grid-template-columns: 1fr 1fr; } }

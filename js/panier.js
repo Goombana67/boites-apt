@@ -153,15 +153,53 @@ export function creerConfigurateur(form, catalogue, { onAjout, mode = "liste", l
       couleurBoite: valeur("couleurBoite"), couleurCouvercle: valeur("couleurCouvercle"), texteCouvercle: f.texteCouvercle.value.trim(),
     };
   }
-  function changerTaille(id) {
+  // Demande confirmation avant de changer de taille : avant / après, contenance, prix unitaire et total.
+  function proposerTaille(id) {
     const avant = produitCourant();
     const apres = catalogue.produits.find((x) => x.id === id);
+    const calObj = catalogue.calibres.find((c) => c.nom === f.calibre.value);
     if (!avant || !apres) return;
+    const q = parseInt(f.quantite.value, 10) || 1;
+    const prixU = (p) => (typeof p.prix === "number" ? euros(p.prix) : p.libellePrix || "prix à confirmer");
+    const total = (p) => (typeof p.prix === "number" ? euros(p.prix * q) : p.libellePrix || "à confirmer");
+    const cont = (p) => { const n = contenance(calObj, p.id); return n ? `${n} cartouches` : "à confirmer"; };
+    const nomCal = calObj ? calObj.nom.split(" / ")[0] : "";
+    const d = document.createElement("dialog");
+    d.className = "dialogue-taille";
+    d.innerHTML = `<form method="dialog">
+      <h3>Changer de taille de boîte ?</h3>
+      <table>
+        <thead><tr><th></th><th>Actuelle</th><th>Nouvelle</th></tr></thead>
+        <tbody>
+          <tr><th>Boîte</th><td>${esc(avant.nom)}</td><td><strong>${esc(apres.nom)}</strong></td></tr>
+          <tr><th>Contenance${nomCal ? ` en ${esc(nomCal)}` : ""}</th><td>${esc(cont(avant))}</td><td><strong>${esc(cont(apres))}</strong></td></tr>
+          <tr><th>Prix pièce</th><td>${esc(prixU(avant))}</td><td><strong>${esc(prixU(apres))}</strong></td></tr>
+          <tr><th>Total (× ${q})</th><td>${esc(total(avant))}</td><td><strong>${esc(total(apres))}</strong></td></tr>
+        </tbody>
+      </table>
+      <p class="aide">Ton calibre, tes couleurs, ton nom ou pseudo et la quantité sont gardés.</p>
+      <div class="actions">
+        <button value="non" class="btn">Garder la ${esc(avant.nom.toLowerCase())}</button>
+        <button value="oui" class="btn action">Passer à la ${esc(apres.nom.toLowerCase())}</button>
+      </div>
+    </form>`;
+    document.body.appendChild(d);
+    d.addEventListener("close", () => {
+      if (d.returnValue === "oui") changerTaille(avant, apres);
+      d.remove();
+    });
+    d.addEventListener("click", (e) => { if (e.target === d) d.close("non"); });
+    d.showModal();
+    d.querySelector('button[value="oui"]').focus();
+  }
+  function changerTaille(avant, apres) {
     const ligne = lireLigne();
     const idx = edition;
-    if (onChangerTaille) onChangerTaille(id, ligne, idx); else ouvrir(id, ligne, idx);
+    if (onChangerTaille) onChangerTaille(apres.id, ligne, idx); else ouvrir(apres.id, ligne, idx);
+    const calObj = catalogue.calibres.find((c) => c.nom === f.calibre.value);
+    const n = contenance(calObj, apres.id);
     const avis = $(".avis-taille");
-    avis.innerHTML = `Taille changée : <strong>${esc(apres.nom)}</strong> (${esc(apres.libellePrix || "")}) au lieu de ${esc(avant.nom)} (${esc(avant.libellePrix || "")}). Calibre, couleurs et quantité sont gardés. <button type="button" class="btn lien" data-retour="${esc(avant.id)}">Revenir à la ${esc(avant.nom.toLowerCase())}</button>`;
+    avis.innerHTML = `Boîte changée : <strong>${esc(apres.nom)}</strong>${n ? `, ${esc(n)} cartouches` : ""}, ${esc(apres.libellePrix || "")}.`;
     avis.hidden = false;
   }
 
@@ -181,8 +219,8 @@ export function creerConfigurateur(form, catalogue, { onAjout, mode = "liste", l
     if (e.target.closest('[data-role="annuler"]')) reinitialiser();
     const g = e.target.closest("[data-gamme]");
     if (g) montrerGamme(g.dataset.pour, g.dataset.gamme);
-    const t = e.target.closest("[data-taille], [data-retour]");
-    if (t) changerTaille(t.dataset.taille || t.dataset.retour);
+    const t = e.target.closest("[data-taille]");
+    if (t) proposerTaille(t.dataset.taille);
   });
   function montrerGamme(nom, gamme) {
     form.querySelectorAll(`[data-gamme][data-pour="${nom}"]`).forEach((b) => { b.classList.toggle("on", b.dataset.gamme === gamme); b.setAttribute("aria-pressed", b.dataset.gamme === gamme); });
