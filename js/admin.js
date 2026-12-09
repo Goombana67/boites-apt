@@ -6,13 +6,13 @@ import {
 import {
   app, db, collection, doc, getDoc, setDoc, updateDoc, deleteDoc, onSnapshot, query, orderBy, serverTimestamp,
   runTransaction, writeBatch, increment,
-} from "./firebase.js?v=32";
+} from "./firebase.js?v=33";
 import {
   esc, euros, fmtTel, normTel, genNumero, totalLignes, dateFr, chargerCatalogue, visuelProduit,
   famillesDe, photosDe, pastille, reduireImage, vitrineParDefaut, VITRINE_MAX, apercuCouvercle, formeDuProduit, contenance, TAILLES, calibreSeul, choixDeLigne, nombresContenance, STATUTS, PARAMETRES_DEFAUT, LIMITES, FAMILLES,
-} from "./commun.js?v=32";
-import { creerConfigurateur, rendrePanier, lignesPourEnvoi, detailLigne, pastillesLigne } from "./panier.js?v=32";
-import { ETAPES, etapeDe, libelleEtape, suiviPublic, lienSuivi, MODELES_DEFAUT, remplirModele } from "./suivi.js?v=32";
+} from "./commun.js?v=33";
+import { creerConfigurateur, rendrePanier, lignesPourEnvoi, detailLigne, pastillesLigne } from "./panier.js?v=33";
+import { ETAPES, etapeDe, libelleEtape, suiviPublic, lienSuivi, MODELES_DEFAUT, remplirModele } from "./suivi.js?v=33";
 
 const $ = (id) => document.getElementById(id);
 const auth = getAuth(app);
@@ -313,7 +313,7 @@ function htmlCommande(c) {
           ${c.livree ? `<i class="etat ok">Livrée</i>` : aLivrer(c) ? `<i class="etat alivrer">À livrer</i>` : ""}
           ${c.payee ? `<i class="etat ok">Payée</i>` : aEncaisser(c) ? `<i class="etat alivrer">À encaisser</i>` : ""}
         </span>
-        ${aFaire(c) ? `<span class="a-faire">→ ${esc(aFaire(c))}</span>` : ""}
+        ${aFaire(c) ? `<span class="prochaine">→ ${esc(aFaire(c))}</span>` : ""}
         ${derniereAction(c) ? `<span class="derniere">Dernière action : ${esc(derniereAction(c))}</span>` : ""}
       </span>
       <span class="montant">${esc(euros(c.totalConnu || 0))}${c.aConfirmer ? "<small>+ à confirmer</small>" : ""}</span>

@@ -1,9 +1,9 @@
 // Page de commande publique.
-import { db, doc, getDoc, writeBatch, serverTimestamp } from "./firebase.js?v=32";
-import { ntfy } from "./config.js?v=32";
-import { esc, chargerCatalogue, visuelProduit, photosDe, normTel, genNumero, totalLignes, libelleTotal, LIMITES, contenance, FAMILLES, chargerVitrine, estSurMesure, OBJET_LIGNE, famillesDe, calibresEnVente, estBoite, TAILLES, formeDuProduit, optionsContenance, calibreSeul, groupesCalibres, prixBoite, fourchettePrix, euros } from "./commun.js?v=32";
-import { creerConfigurateur, rendrePanier, lignesPourEnvoi, detailLigne, pastillesLigne } from "./panier.js?v=32";
-import { ETAPES } from "./suivi.js?v=32";
+import { db, doc, getDoc, writeBatch, serverTimestamp } from "./firebase.js?v=33";
+import { ntfy } from "./config.js?v=33";
+import { esc, chargerCatalogue, visuelProduit, photosDe, normTel, genNumero, totalLignes, libelleTotal, LIMITES, contenance, FAMILLES, chargerVitrine, estSurMesure, OBJET_LIGNE, famillesDe, calibresEnVente, estBoite, TAILLES, formeDuProduit, optionsContenance, calibreSeul, groupesCalibres, prixBoite, fourchettePrix, euros } from "./commun.js?v=33";
+import { creerConfigurateur, rendrePanier, lignesPourEnvoi, detailLigne, pastillesLigne } from "./panier.js?v=33";
+import { ETAPES } from "./suivi.js?v=33";
 
 const $ = (id) => document.getElementById(id);
 const CLE = "boites-apt-panier";

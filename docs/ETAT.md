@@ -4,11 +4,11 @@ Mémoire entre les sessions de travail : à lire avant toute modification. Prime
 
 ## Reprendre dans un nouveau chat (lire en premier)
 
-État au 09/12/2026 : **v7.18 (`?v=32`)**, revue ergonomie et design. Voir « Mises à jour ».
+État au 09/12/2026 : **v7.18 (`?v=33`)**, revue ergonomie et design. Voir « Mises à jour ».
 
 1. Cloner `Goombana67/boites-apt` (dépôt public, branche `main`, publié tel quel par GitHub Pages, pas de compilation). Pousser avec `git -c push.negotiate=true push`.
 2. Pour situer le code : section « Fichiers » ci-dessous. Admin = `admin.html` + `js/admin.js` (onglets Commandes, Impressions, Stock, Photos, Saisie, Réglages). Client = `index.html` + `js/commande.js`. Suivi de commande (étapes, modèles de message) = `js/suivi.js`. Composition d'une boîte = `js/panier.js`. Aperçu du couvercle = `js/apercu.js`. Styles = `css/style.css` (commun + client) et `css/admin.css`.
-3. **Après chaque modification de CSS/JS : augmenter le numéro de version partout** (`sed -i 's/?v=32/?v=33/g' index.html admin.html js/*.js`), sinon les téléphones gardent l'ancienne version.
+3. **Après chaque modification de CSS/JS : augmenter le numéro de version partout** (`sed -i 's/?v=33/?v=34/g' index.html admin.html js/*.js`), sinon les téléphones gardent l'ancienne version.
 4. **Aperçu local sans toucher aux vraies données** : `python3 outils/maquette/rendu.py '[["imp","admin.html",390,844,"document.querySelector(\"[data-onglet=imprimer]\").click()"],["client","index.html",390,844,""]]'` → captures dans `outils/maquette/captures/`, liste des erreurs JS affichée. Données inventées dans `rendu.py` (3 commandes, imprimeurs Yoann/Florian/Bernard), Firebase remplacé par des faux modules. Pratique et économe pour vérifier une mise en page avant de publier.
 5. **Vérification en ligne** : page de commande vérifiable sans connexion. L'admin exige une connexion Google d'un admin : par le Chrome de Yoann (extension Claude, déjà connecté) ou par le navigateur intégré de l'appli si Yoann s'y est connecté. Les mots de passe restent à Yoann. Commandes de test : données inventées, à supprimer ensuite ; ne jamais toucher aux vraies commandes ni à l'article de stock réel.
 6. **Règles Firestore** : modifier `firestore.rules`, puis les publier dans la console Firebase (Firestore → Règles), en remplaçant le texte de l'éditeur, par exemple en JS : `document.querySelector('.cm-content').cmView.view.dispatch({changes:{from:0,to:view.state.doc.length,insert:TEXTE}})`, puis « Publier ». Yoann autorise à cliquer soi-même sur « Publier » (09/12/2026). Garder la console identique au fichier. **Publier les règles avant de pousser du code qui en dépend.** Attention à la limite de 1 000 expressions par requête (voir « 10 lignes maximum »).
@@ -221,7 +221,7 @@ Mémoire entre les sessions de travail : à lire avant toute modification. Prime
   - Admin : tous les onglets ouverts, 10 filtres cliqués, aucune erreur JavaScript ; Réglages affiche bien contenances et prix.
   - Commandes réelles BU4F, C5HJ, GX7H : identiques (produits, calibres, prix, statuts).
 
-- 09/12/2026 (v7.18, `?v=32`) : revue ergonomie et design (voir Décisions). Vérifié en local à 390 px et 1280 px, sans erreur JavaScript : parcours complet du client (Compose → boîte → couleurs → panier → modifier → quantité → retirer → coordonnées → ticket), fenêtre « Changer de taille », drapeau et sur-mesure ; admin : tous les onglets, commande dépliée, saisie au stand avec une ligne, formulaire de stock, Réglages.
+- 09/12/2026 (v7.18, `?v=32` puis `?v=33`) : revue ergonomie et design (voir Décisions). Vérifié en local à 390 px et 1280 px, sans erreur JavaScript : parcours complet du client (Compose → boîte → couleurs → panier → modifier → quantité → retirer → coordonnées → ticket), fenêtre « Changer de taille », drapeau et sur-mesure ; admin : tous les onglets, commande dépliée, saisie au stand avec une ligne, formulaire de stock, Réglages.
 
 ## Reste à faire
 

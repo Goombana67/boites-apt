@@ -317,8 +317,8 @@ body.admin { padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
 .pv.attente { color: var(--signal-fonce); font-weight: 600; }
 .pv .btn.lien, .btn.lien.annuler { min-height: 28px; font-size: .82rem; }
 .btn.lien.annuler.arme { color: var(--erreur); font-weight: 700; }
-.a-faire { font-size: .82rem; font-weight: 700; color: var(--signal-fonce); line-height: 1.2; }
-.commande.archivee .a-faire { display: none; }
+.prochaine { font-size: .82rem; font-weight: 700; color: var(--signal-fonce); line-height: 1.2; }
+.commande.archivee .prochaine { display: none; }
 .vue-compte { display: inline-grid; place-items: center; min-width: 20px; height: 20px; margin-left: 4px; padding: 0 5px; border-radius: 10px; background: var(--signal); color: var(--encre); font-size: .74rem; }
 .titre-reglages { font-size: 1.05rem; margin: 0 0 -4px; color: var(--caisse); }
 .sous-repli { border-top: 1px dashed var(--trait); padding-top: 10px; }
