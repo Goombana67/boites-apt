@@ -1,0 +1,42 @@
+# Aperçu local de l'admin et de la page de commande, sans Firebase, avec des données inventées.
+# Usage : python3 outils/maquette/rendu.py '[["nom","admin.html",390,844,"script JS optionnel"]]'
+# Captures dans outils/maquette/captures/ (non versionnées). Besoin : pip install playwright ; playwright install chromium.
+import json, sys, os, shutil, threading, http.server, functools
+from playwright.sync_api import sync_playwright
+ici = os.path.dirname(os.path.abspath(__file__))
+racine = os.path.abspath(os.path.join(ici, "..", ".."))
+sortie = os.path.join(ici, "captures"); os.makedirs(sortie, exist_ok=True)
+cat = json.load(open(f"{racine}/docs/catalogue-depart.json"))
+def L(prod, cal, q, b, e, st, imp, t=""):
+    return dict(produit=prod, calibre=cal, quantite=q, couleurBoite=b, couleurCouvercle=e, couvercle="Calibre + silhouette de munition", texteCouvercle=t, prixUnitaire=10, statut=st, imprimeur=imp)
+ts = lambda h: {"seconds": 1765230000 + h * 3600}
+cmds = [
+ dict(id="K7MX", numero="K7MX", creeLe=ts(5), client=dict(nom="Client Un", telephone="0600000001"), lignes=[L("Petite boîte","‌.308 Win / 7,62×51".replace("‌",""),2,"Vert foncé","Sable désert","En cours","Yoann","XENO"), L("Mini boîte",".22 LR",1,"Noir","Orange","À faire","Florian")], precisions="", totalConnu=25, aConfirmer=False, livree=False, payee=False, archivee=False, commentaireInterne="", source="site"),
+ dict(id="P2QR", numero="P2QR", creeLe=ts(3), client=dict(nom="Client Deux", telephone="0600000002"), lignes=[L("Boîte normale – gros calibre",".223 Rem / 5,56",1,"Sable désert","Vert foncé","À faire","Yoann"), L("Grande boîte","Calibre 12",1,"Bronze","Noir","À faire","")], precisions="", totalConnu=35, aConfirmer=True, livree=False, payee=False, archivee=False, commentaireInterne="", source="site"),
+ dict(id="Z9TT", numero="Z9TT", creeLe=ts(1), client=dict(nom="Client Trois", telephone=""), lignes=[L("Boîte normale – petit calibre","9 mm (9×19)",3,"Bleu","Blanc","Fait","Florian")], precisions="", totalConnu=30, aConfirmer=False, livree=True, payee=False, archivee=False, commentaireInterne="", source="saisie manuelle"),
+]
+D = dict(produits=cat["produits"], calibres=cat["calibres"], commandes=cmds, bibliotheque=[], stock=[], parametres_general={**cat["parametres"], "imprimeurs": ["Yoann", "Florian", "Bernard"], "commandesOuvertes": True, "messageAccueil": ""}, prive=[{"id": "reglages", "lienFichiers3D": "https://example.com"}])
+D["parametres"] = [dict(id="general", **D["parametres_general"])]
+H = functools.partial(http.server.SimpleHTTPRequestHandler, directory=racine)
+H.log_message = lambda *a: None
+srv = http.server.ThreadingHTTPServer(("127.0.0.1", 8765), H); threading.Thread(target=srv.serve_forever, daemon=True).start()
+def mod(route, f): route.fulfill(status=200, content_type="text/javascript", body=open(os.path.join(ici, f)).read())
+with sync_playwright() as p:
+    chrome = shutil.which("google-chrome")
+    nav = p.chromium.launch(executable_path=chrome, args=["--no-sandbox"]) if chrome else p.chromium.launch(args=["--no-sandbox"])
+    for (nom, url, w, h, script) in json.loads(sys.argv[1]):
+        ctx = nav.new_context(viewport={"width": w, "height": h}, device_scale_factor=2 if w < 500 else 1)
+        page = ctx.new_page()
+        page.add_init_script(f"window.__DONNEES = {json.dumps(D)};")
+        page.route("**/firebase-firestore.js", lambda r: mod(r, "fs.js"))
+        page.route("**/firebase-app.js", lambda r: mod(r, "app.js"))
+        page.route("**/firebase-auth.js", lambda r: mod(r, "auth.js"))
+        erreurs = []
+        page.on("pageerror", lambda e: erreurs.append(str(e)))
+        page.goto(f"http://127.0.0.1:8765/{url}"); page.wait_for_timeout(1200)
+        if script: page.evaluate(script); page.wait_for_timeout(700)
+        page.screenshot(path=os.path.join(sortie, f"{nom}.png"), full_page=False)
+        print(nom, "erreurs:", erreurs)
+        ctx.close()
+    nav.close()
+srv.shutdown()

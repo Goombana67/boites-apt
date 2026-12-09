@@ -2,6 +2,18 @@
 
 Mémoire entre les sessions de travail : à lire avant toute modification. Prime sur 02_specifications pour tout ce qui a été décidé depuis.
 
+## Reprendre dans un nouveau chat (lire en premier)
+
+État au 09/12/2026 : **v6 en ligne, tout fonctionne, validé par Yoann**. Rien en attente.
+
+1. Cloner `Goombana67/boites-apt` (dépôt public, branche `main`, publié tel quel par GitHub Pages, pas de compilation). Pousser avec `git -c push.negotiate=true push`.
+2. Pour situer le code : section « Fichiers » ci-dessous. Admin = `admin.html` + `js/admin.js` (onglets Commandes, Impressions, Stock, Photos, Saisie, Réglages). Client = `index.html` + `js/commande.js`. Composition d'une boîte = `js/panier.js`. Aperçu du couvercle = `js/apercu.js`. Styles = `css/style.css` (commun + client) et `css/admin.css`.
+3. **Après chaque modification de CSS/JS : augmenter le numéro de version partout** (`sed -i 's/?v=7/?v=8/g' index.html admin.html js/*.js`), sinon les téléphones gardent l'ancienne version.
+4. **Aperçu local sans toucher aux vraies données** : `python3 outils/maquette/rendu.py '[["imp","admin.html",390,844,"document.querySelector(\"[data-onglet=imprimer]\").click()"],["client","index.html",390,844,""]]'` → captures dans `outils/maquette/captures/`, liste des erreurs JS affichée. Données inventées dans `rendu.py` (3 commandes, imprimeurs Yoann/Florian/Bernard), Firebase remplacé par des faux modules. Pratique et économe pour vérifier une mise en page avant de publier.
+5. **Vérification en ligne** : page de commande vérifiable sans connexion. L'admin exige une connexion Google d'un admin : par le Chrome de Yoann (extension Claude, déjà connecté) ou par le navigateur intégré de l'appli si Yoann s'y est connecté. Les mots de passe restent à Yoann. Commandes de test : données inventées, à supprimer ensuite ; ne jamais toucher aux vraies commandes ni à l'article de stock réel.
+6. **Règles Firestore** : modifier `firestore.rules`, puis les publier dans la console Firebase (Firestore → Règles), en remplaçant le texte de l'éditeur, par exemple en JS : `document.querySelector('.cm-content').cmView.view.dispatch({changes:{from:0,to:view.state.doc.length,insert:TEXTE}})`, puis « Publier ». Garder la console identique au fichier. Attention à la limite de 1 000 expressions par requête (voir « 10 lignes maximum »).
+7. En fin de chat : mettre à jour ce fichier (Mises à jour, Décisions, Reste à faire) et pousser.
+
 ## En ligne
 
 - Page de commande : https://goombana67.github.io/boites-apt/
@@ -25,6 +37,7 @@ Mémoire entre les sessions de travail : à lire avant toute modification. Prime
 - `js/commun.js` : vocabulaire (statuts, couvercles), limites, prix, téléphone, visuels neutres.
 - `js/config.js` : configuration web Firebase (publique par conception, pas un secret).
 - `docs/catalogue-depart.json` : catalogue chargé le 08/12/2026, version 2 (référence ; la vérité est dans Firestore, modifiable dans l'admin).
+- `outils/maquette/` : aperçu local avec des données inventées (outil de travail, pas publié comme page).
 - `fonts/` : polices Barlow et Big Shoulders Stencil (licence OFL), hébergées avec le site.
 - `img/produits/` : photos des boîtes de Yoann et Florian (recadrées en carré 720 px, ~100 Ko, métadonnées et GPS retirés).
 
