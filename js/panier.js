@@ -3,8 +3,8 @@
 import {
   esc, euros, AUTRE, AUTRE_CALIBRE, COUVERCLE_STANDARD, FAMILLES, LIMITES,
   calibresPour, famillesDe, totalLignes, libelleTotal, pastille, apercuCouvercle, formeDuProduit, contenance, TAILLES,
-  estSurMesure, OBJET_LIGNE, calibresEnVente, estBoite, optionsContenance, nombresContenance, calibreSeul, choixDeLigne,
-} from "./commun.js?v=23";
+  estSurMesure, OBJET_LIGNE, groupesCalibres, calibresEnVente, estBoite, optionsContenance, nombresContenance, calibreSeul, choixDeLigne,
+} from "./commun.js?v=24";
 
 const OBJET = "__objet";
 const NB_MESURE_MAX = 500;
@@ -98,11 +98,9 @@ export function creerConfigurateur(form, catalogue, { onAjout, mode = "liste", l
       const liste = calsDe(p);
       const opt = (c) => { const n = nombresContenance(contenance(c, p.id)); return `<option value="${esc(c.nom)}">${esc(c.nom)}${n ? ` · ${esc(n)} cartouches` : ""}</option>`; };
       let html = `<option value="">Choisir le calibre…</option>`;
-      if (fam.length === 1) html += liste.map(opt).join("");
-      else for (const k of fam) {
-        const g = liste.filter((c) => c.categoriePrix === k);
-        if (g.length) html += `<optgroup label="${esc(FAMILLES[k] || k)}">${g.map(opt).join("")}</optgroup>`;
-      }
+      const groupes = groupesCalibres(liste);
+      if (groupes.length === 1) html += groupes[0][2].map(opt).join("");
+      else for (const [, lib, g] of groupes) html += `<optgroup label="${esc(lib)}">${g.map(opt).join("")}</optgroup>`;
       html += `<option value="${AUTRE_CALIBRE}">${AUTRE_CALIBRE}</option>`;
       if (surMesure(p)) html += `<option value="${OBJET}">Autre chose que des cartouches</option>`;
       const ancien = f.calibre.value;

@@ -1,5 +1,5 @@
 // Fonctions et vocabulaire communs aux deux pages.
-import { db, collection, doc, getDoc, getDocs } from "./firebase.js?v=23";
+import { db, collection, doc, getDoc, getDocs } from "./firebase.js?v=24";
 
 export const STATUTS = ["À faire", "En cours", "Fait"];
 // Marquage standard du couvercle (calibre + dessin de la munition) ; le client peut ajouter un texte.
@@ -95,11 +95,25 @@ export function photosDe(produit) {
 }
 
 // Teintes, pastilles et aperçu du couvercle : voir apercu.js (module sans dépendance).
-export { teinte, estPaillete, estBrillant, estClair, pastille, apercuCouvercle, formeDuProduit, etiquetteCalibre, definirTeintes } from "./apercu.js?v=23";
-import { definirTeintes, formeDuProduit as forme_ } from "./apercu.js?v=23";
+export { teinte, estPaillete, estBrillant, estClair, pastille, apercuCouvercle, formeDuProduit, etiquetteCalibre, definirTeintes } from "./apercu.js?v=24";
+import { definirTeintes, formeDuProduit as forme_ } from "./apercu.js?v=24";
 
 // Contenance d'une taille de boîte pour un calibre (texte, ex. « 50 » ou « 20 ou 25 »), ou "" si inconnue.
 export const TAILLES = [["mini", "Mini"], ["petite", "Petite"], ["normale", "Normale"], ["grande", "Grande"]];
+// Rangement des calibres dans les listes du client : armes de poing, percussion annulaire (.22, .17 HMR),
+// carabine, fusil de chasse ; dans chaque groupe, l'ordre du catalogue (du plus petit au plus gros).
+// Les familles de prix ne changent pas : la percussion annulaire reste dans la famille « petit ».
+const ANNULAIRE = /22 ?lr|wmr|hmr/i;
+export const GROUPES_CALIBRES = [
+  ["poing", "Armes de poing", (c) => c.categoriePrix === "petit" && !ANNULAIRE.test(c.nom)],
+  ["annulaire", "Percussion annulaire (.22 LR, .17 HMR…)", (c) => c.categoriePrix === "petit" && ANNULAIRE.test(c.nom)],
+  ["carabine", "Carabine", (c) => c.categoriePrix === "gros"],
+  ["chasse", "Fusil de chasse", (c) => c.categoriePrix === "chasse"],
+];
+export function groupesCalibres(liste) {
+  const tri = [...liste].sort((a, b) => (a.ordre ?? 999) - (b.ordre ?? 999) || String(a.nom).localeCompare(String(b.nom), "fr"));
+  return GROUPES_CALIBRES.map(([k, lib, f]) => [k, lib, tri.filter(f)]).filter(([, , l]) => l.length);
+}
 // Vraie boîte (mini, petite, normale, grande), par opposition au drapeau et au sur-mesure.
 export const estBoite = (id) => /^(mini|petite|normale|grande)/.test(id || "");
 // Calibres en vente pour un produit côté client : une boîte n'est proposée dans un calibre que si un modèle

@@ -123,29 +123,14 @@
  ],
  "calibres": [
   {
-   "id": "9-mm-9x19",
-   "nom": "9 mm (9×19)",
+   "id": "5-7x28",
+   "nom": "5,7×28",
    "categoriePrix": "petit",
    "actif": true,
    "ordre": 10,
    "capacites": {
-    "mini": "10, 15 ou 18",
-    "petite": "25 ou 50 (compacte)",
-    "normale": "50, 60, 72 ou 108 (double compacte)",
-    "grande": "100 ou 150"
-   }
-  },
-  {
-   "id": "380-acp",
-   "nom": ".380 ACP",
-   "categoriePrix": "petit",
-   "actif": true,
-   "ordre": 20,
-   "capacites": {
-    "mini": "18",
-    "petite": "25 ou 50 (compacte)",
     "normale": "50",
-    "grande": "150"
+    "grande": "100"
    }
   },
   {
@@ -153,7 +138,7 @@
    "nom": ".25 ACP",
    "categoriePrix": "petit",
    "actif": true,
-   "ordre": 22,
+   "ordre": 20,
    "capacites": {
     "petite": "25"
    }
@@ -163,9 +148,35 @@
    "nom": ".32 ACP",
    "categoriePrix": "petit",
    "actif": true,
-   "ordre": 24,
+   "ordre": 30,
    "capacites": {
     "petite": "25"
+   }
+  },
+  {
+   "id": "380-acp",
+   "nom": ".380 ACP",
+   "categoriePrix": "petit",
+   "actif": true,
+   "ordre": 40,
+   "capacites": {
+    "mini": "18",
+    "petite": "25 ou 50 (compacte)",
+    "normale": "50",
+    "grande": "150"
+   }
+  },
+  {
+   "id": "9-mm-9x19",
+   "nom": "9 mm (9×19)",
+   "categoriePrix": "petit",
+   "actif": true,
+   "ordre": 50,
+   "capacites": {
+    "mini": "10, 15 ou 18",
+    "petite": "25 ou 50 (compacte)",
+    "normale": "50, 60, 72 ou 108 (double compacte)",
+    "grande": "100 ou 150"
    }
   },
   {
@@ -173,7 +184,7 @@
    "nom": ".38 Super",
    "categoriePrix": "petit",
    "actif": true,
-   "ordre": 26,
+   "ordre": 60,
    "capacites": {
     "normale": "50",
     "grande": "100"
@@ -184,7 +195,7 @@
    "nom": ".38 TPC",
    "categoriePrix": "petit",
    "actif": true,
-   "ordre": 27,
+   "ordre": 70,
    "capacites": {
     "normale": "50"
    }
@@ -194,9 +205,21 @@
    "nom": ".357 SIG",
    "categoriePrix": "petit",
    "actif": true,
-   "ordre": 28,
+   "ordre": 80,
    "capacites": {
     "normale": "50"
+   }
+  },
+  {
+   "id": "357-magnum-38-special",
+   "nom": ".357 Magnum / .38 Special",
+   "categoriePrix": "petit",
+   "actif": true,
+   "ordre": 90,
+   "capacites": {
+    "petite": "25",
+    "normale": "50",
+    "grande": "100"
    }
   },
   {
@@ -204,7 +227,7 @@
    "nom": ".40 S&W",
    "categoriePrix": "petit",
    "actif": true,
-   "ordre": 30,
+   "ordre": 100,
    "capacites": {
     "petite": "25 ou 40 (compacte)",
     "normale": "50",
@@ -216,41 +239,7 @@
    "nom": "10 mm",
    "categoriePrix": "petit",
    "actif": true,
-   "ordre": 40,
-   "capacites": {
-    "petite": "25",
-    "normale": "50",
-    "grande": "100"
-   }
-  },
-  {
-   "id": "45-acp",
-   "nom": ".45 ACP",
-   "categoriePrix": "petit",
-   "actif": true,
-   "ordre": 50,
-   "capacites": {
-    "petite": "25",
-    "normale": "50",
-    "grande": "100"
-   }
-  },
-  {
-   "id": "45-colt",
-   "nom": ".45 Colt",
-   "categoriePrix": "petit",
-   "actif": true,
-   "ordre": 55,
-   "capacites": {
-    "normale": "50"
-   }
-  },
-  {
-   "id": "357-magnum-38-special",
-   "nom": ".357 Magnum / .38 Special",
-   "categoriePrix": "petit",
-   "actif": true,
-   "ordre": 60,
+   "ordre": 110,
    "capacites": {
     "petite": "25",
     "normale": "50",
@@ -262,7 +251,29 @@
    "nom": ".44 Magnum",
    "categoriePrix": "petit",
    "actif": true,
-   "ordre": 70,
+   "ordre": 120,
+   "capacites": {
+    "normale": "50"
+   }
+  },
+  {
+   "id": "45-acp",
+   "nom": ".45 ACP",
+   "categoriePrix": "petit",
+   "actif": true,
+   "ordre": 130,
+   "capacites": {
+    "petite": "25",
+    "normale": "50",
+    "grande": "100"
+   }
+  },
+  {
+   "id": "45-colt",
+   "nom": ".45 Colt",
+   "categoriePrix": "petit",
+   "actif": true,
+   "ordre": 140,
    "capacites": {
     "normale": "50"
    }
@@ -272,20 +283,9 @@
    "nom": ".454 Casull",
    "categoriePrix": "petit",
    "actif": true,
-   "ordre": 75,
+   "ordre": 150,
    "capacites": {
     "normale": "50"
-   }
-  },
-  {
-   "id": "5-7x28",
-   "nom": "5,7×28",
-   "categoriePrix": "petit",
-   "actif": true,
-   "ordre": 80,
-   "capacites": {
-    "normale": "50",
-    "grande": "100"
    }
   },
   {
@@ -293,7 +293,7 @@
    "nom": ".22 LR",
    "categoriePrix": "petit",
    "actif": true,
-   "ordre": 90,
+   "ordre": 160,
    "capacites": {
     "mini": "32",
     "petite": "25, 36 ou 49",
@@ -306,7 +306,7 @@
    "nom": ".22 WMR (.22 Mag)",
    "categoriePrix": "petit",
    "actif": true,
-   "ordre": 95,
+   "ordre": 170,
    "capacites": {
     "normale": "120"
    }
@@ -316,7 +316,7 @@
    "nom": ".17 HMR",
    "categoriePrix": "petit",
    "actif": true,
-   "ordre": 100,
+   "ordre": 180,
    "capacites": {
     "normale": "120"
    }
@@ -326,7 +326,7 @@
    "nom": ".17 Hornet",
    "categoriePrix": "gros",
    "actif": true,
-   "ordre": 105,
+   "ordre": 190,
    "capacites": {
     "normale": "105"
    }
@@ -336,7 +336,7 @@
    "nom": ".204 Ruger",
    "categoriePrix": "gros",
    "actif": true,
-   "ordre": 108,
+   "ordre": 200,
    "capacites": {
     "petite": "25",
     "normale": "50"
@@ -347,7 +347,7 @@
    "nom": ".223 Rem / 5,56",
    "categoriePrix": "gros",
    "actif": true,
-   "ordre": 110,
+   "ordre": 210,
    "capacites": {
     "mini": "10 ou 15",
     "petite": "25 ou 36",
@@ -360,7 +360,7 @@
    "nom": ".22 ARC",
    "categoriePrix": "gros",
    "actif": true,
-   "ordre": 112,
+   "ordre": 220,
    "capacites": {
     "normale": "50"
    }
@@ -370,7 +370,7 @@
    "nom": ".22-250",
    "categoriePrix": "gros",
    "actif": true,
-   "ordre": 120,
+   "ordre": 230,
    "capacites": {
     "normale": "50"
    }
@@ -380,7 +380,7 @@
    "nom": ".22 Creedmoor",
    "categoriePrix": "gros",
    "actif": true,
-   "ordre": 122,
+   "ordre": 240,
    "capacites": {
     "petite": "20 ou 25",
     "normale": "50",
@@ -392,7 +392,7 @@
    "nom": ".243 Win",
    "categoriePrix": "gros",
    "actif": true,
-   "ordre": 125,
+   "ordre": 250,
    "capacites": {
     "mini": "10",
     "normale": "50",
@@ -404,7 +404,7 @@
    "nom": "6 mm ARC",
    "categoriePrix": "gros",
    "actif": true,
-   "ordre": 127,
+   "ordre": 260,
    "capacites": {
     "normale": "50"
    }
@@ -414,7 +414,7 @@
    "nom": "6 mm Creedmoor",
    "categoriePrix": "gros",
    "actif": true,
-   "ordre": 128,
+   "ordre": 270,
    "capacites": {
     "petite": "20 ou 25",
     "normale": "50",
@@ -426,43 +426,9 @@
    "nom": ".25-06",
    "categoriePrix": "gros",
    "actif": true,
-   "ordre": 129,
+   "ordre": 280,
    "capacites": {
     "normale": "50"
-   }
-  },
-  {
-   "id": "300-blackout",
-   "nom": ".300 Blackout",
-   "categoriePrix": "gros",
-   "actif": true,
-   "ordre": 130,
-   "capacites": {
-    "mini": "10 ou 15",
-    "petite": "25",
-    "normale": "50",
-    "grande": "100"
-   }
-  },
-  {
-   "id": "8-6-blackout",
-   "nom": "8,6 Blackout",
-   "categoriePrix": "gros",
-   "actif": true,
-   "ordre": 135,
-   "capacites": {
-    "normale": "50"
-   }
-  },
-  {
-   "id": "7-62x39",
-   "nom": "7,62×39",
-   "categoriePrix": "gros",
-   "actif": true,
-   "ordre": 140,
-   "capacites": {
-    "normale": "50",
-    "grande": "100"
    }
   },
   {
@@ -470,34 +436,9 @@
    "nom": "6,5 Grendel",
    "categoriePrix": "gros",
    "actif": true,
-   "ordre": 145,
+   "ordre": 290,
    "capacites": {
     "mini": "10",
-    "normale": "50",
-    "grande": "100"
-   }
-  },
-  {
-   "id": "350-legend",
-   "nom": ".350 Legend",
-   "categoriePrix": "gros",
-   "actif": true,
-   "ordre": 147,
-   "capacites": {
-    "mini": "10 ou 15",
-    "petite": "25",
-    "normale": "50"
-   }
-  },
-  {
-   "id": "308-win-7-62x51",
-   "nom": ".308 Win / 7,62×51",
-   "categoriePrix": "gros",
-   "actif": true,
-   "ordre": 150,
-   "capacites": {
-    "mini": "10",
-    "petite": "20 ou 25",
     "normale": "50",
     "grande": "100"
    }
@@ -507,7 +448,7 @@
    "nom": "6,5 Creedmoor",
    "categoriePrix": "gros",
    "actif": true,
-   "ordre": 160,
+   "ordre": 300,
    "capacites": {
     "petite": "20 ou 25",
     "normale": "50",
@@ -515,47 +456,24 @@
    }
   },
   {
-   "id": "6-5-prc",
-   "nom": "6,5 PRC",
-   "categoriePrix": "gros",
-   "actif": true,
-   "ordre": 165,
-   "capacites": {
-    "petite": "16",
-    "normale": "36"
-   }
-  },
-  {
    "id": "6-5x55-se",
    "nom": "6,5×55 SE",
    "categoriePrix": "gros",
    "actif": true,
-   "ordre": 170,
+   "ordre": 310,
    "capacites": {
     "petite": "20"
    }
   },
   {
-   "id": "30-06-270",
-   "nom": ".30-06 / .270",
+   "id": "6-5-prc",
+   "nom": "6,5 PRC",
    "categoriePrix": "gros",
    "actif": true,
-   "ordre": 180,
+   "ordre": 320,
    "capacites": {
-    "mini": "10",
-    "petite": "20",
-    "normale": "50",
-    "grande": "100"
-   }
-  },
-  {
-   "id": "280-ackley-improved",
-   "nom": ".280 Ackley Improved",
-   "categoriePrix": "gros",
-   "actif": true,
-   "ordre": 185,
-   "capacites": {
-    "normale": "50"
+    "petite": "16",
+    "normale": "36"
    }
   },
   {
@@ -563,7 +481,17 @@
    "nom": "7 mm-08",
    "categoriePrix": "gros",
    "actif": true,
-   "ordre": 190,
+   "ordre": 330,
+   "capacites": {
+    "normale": "50"
+   }
+  },
+  {
+   "id": "280-ackley-improved",
+   "nom": ".280 Ackley Improved",
+   "categoriePrix": "gros",
+   "actif": true,
+   "ordre": 340,
    "capacites": {
     "normale": "50"
    }
@@ -573,7 +501,7 @@
    "nom": "7 mm PRC",
    "categoriePrix": "gros",
    "actif": true,
-   "ordre": 200,
+   "ordre": 350,
    "capacites": {
     "petite": "16",
     "normale": "36"
@@ -584,7 +512,7 @@
    "nom": "7 mm Rem Mag",
    "categoriePrix": "gros",
    "actif": true,
-   "ordre": 205,
+   "ordre": 360,
    "capacites": {
     "normale": "40"
    }
@@ -594,9 +522,71 @@
    "nom": "7 mm RUM",
    "categoriePrix": "gros",
    "actif": true,
-   "ordre": 207,
+   "ordre": 370,
    "capacites": {
     "normale": "36"
+   }
+  },
+  {
+   "id": "7-62x39",
+   "nom": "7,62×39",
+   "categoriePrix": "gros",
+   "actif": true,
+   "ordre": 380,
+   "capacites": {
+    "normale": "50",
+    "grande": "100"
+   }
+  },
+  {
+   "id": "300-blackout",
+   "nom": ".300 Blackout",
+   "categoriePrix": "gros",
+   "actif": true,
+   "ordre": 390,
+   "capacites": {
+    "mini": "10 ou 15",
+    "petite": "25",
+    "normale": "50",
+    "grande": "100"
+   }
+  },
+  {
+   "id": "30-30",
+   "nom": ".30-30",
+   "categoriePrix": "gros",
+   "actif": true,
+   "ordre": 400,
+   "capacites": {
+    "mini": "10",
+    "petite": "20 ou 25",
+    "normale": "50"
+   }
+  },
+  {
+   "id": "308-win-7-62x51",
+   "nom": ".308 Win / 7,62×51",
+   "categoriePrix": "gros",
+   "actif": true,
+   "ordre": 410,
+   "capacites": {
+    "mini": "10",
+    "petite": "20 ou 25",
+    "normale": "50",
+    "grande": "100"
+   }
+  },
+  {
+   "id": "30-06-270",
+   "nom": ".30-06 / .270",
+   "categoriePrix": "gros",
+   "actif": true,
+   "ordre": 420,
+   "capacites": {
+    "mini": "10",
+    "petite": "20",
+    "normale": "50",
+    "grande": "100"
    }
   },
   {
@@ -604,7 +594,7 @@
    "nom": ".300 Win Mag",
    "categoriePrix": "gros",
    "actif": true,
-   "ordre": 210,
+   "ordre": 430,
    "capacites": {
     "mini": "8",
     "petite": "16",
@@ -617,7 +607,7 @@
    "nom": ".300 PRC",
    "categoriePrix": "gros",
    "actif": true,
-   "ordre": 212,
+   "ordre": 440,
    "capacites": {
     "petite": "16",
     "normale": "36"
@@ -628,29 +618,9 @@
    "nom": ".300 RUM",
    "categoriePrix": "gros",
    "actif": true,
-   "ordre": 215,
+   "ordre": 450,
    "capacites": {
     "normale": "36"
-   }
-  },
-  {
-   "id": "338-arc",
-   "nom": ".338 ARC",
-   "categoriePrix": "gros",
-   "actif": true,
-   "ordre": 217,
-   "capacites": {
-    "normale": "50"
-   }
-  },
-  {
-   "id": "338-win-mag",
-   "nom": ".338 Win Mag",
-   "categoriePrix": "gros",
-   "actif": true,
-   "ordre": 220,
-   "capacites": {
-    "normale": "40"
    }
   },
   {
@@ -658,7 +628,7 @@
    "nom": "7,62×54R",
    "categoriePrix": "gros",
    "actif": true,
-   "ordre": 230,
+   "ordre": 460,
    "capacites": {
     "petite": "16",
     "normale": "36"
@@ -669,21 +639,39 @@
    "nom": ".303 British",
    "categoriePrix": "gros",
    "actif": true,
-   "ordre": 235,
+   "ordre": 470,
    "capacites": {
     "normale": "50"
    }
   },
   {
-   "id": "30-30",
-   "nom": ".30-30",
+   "id": "338-arc",
+   "nom": ".338 ARC",
    "categoriePrix": "gros",
    "actif": true,
-   "ordre": 240,
+   "ordre": 480,
    "capacites": {
-    "mini": "10",
-    "petite": "20 ou 25",
     "normale": "50"
+   }
+  },
+  {
+   "id": "8-6-blackout",
+   "nom": "8,6 Blackout",
+   "categoriePrix": "gros",
+   "actif": true,
+   "ordre": 490,
+   "capacites": {
+    "normale": "50"
+   }
+  },
+  {
+   "id": "338-win-mag",
+   "nom": ".338 Win Mag",
+   "categoriePrix": "gros",
+   "actif": true,
+   "ordre": 500,
+   "capacites": {
+    "normale": "40"
    }
   },
   {
@@ -691,8 +679,20 @@
    "nom": ".35 Whelen",
    "categoriePrix": "gros",
    "actif": true,
-   "ordre": 245,
+   "ordre": 510,
    "capacites": {
+    "normale": "50"
+   }
+  },
+  {
+   "id": "350-legend",
+   "nom": ".350 Legend",
+   "categoriePrix": "gros",
+   "actif": true,
+   "ordre": 520,
+   "capacites": {
+    "mini": "10 ou 15",
+    "petite": "25",
     "normale": "50"
    }
   },
@@ -701,7 +701,7 @@
    "nom": ".45-70",
    "categoriePrix": "gros",
    "actif": true,
-   "ordre": 250,
+   "ordre": 530,
    "capacites": {
     "normale": "36",
     "grande": "72"
@@ -712,7 +712,7 @@
    "nom": ".450 Bushmaster",
    "categoriePrix": "gros",
    "actif": true,
-   "ordre": 255,
+   "ordre": 540,
    "capacites": {
     "mini": "8",
     "normale": "40"
@@ -723,7 +723,7 @@
    "nom": "Calibre 12",
    "categoriePrix": "chasse",
    "actif": true,
-   "ordre": 260,
+   "ordre": 550,
    "capacites": {
     "grande": "15 ou 30"
    }
@@ -733,7 +733,7 @@
    "nom": "Calibre 16",
    "categoriePrix": "chasse",
    "actif": true,
-   "ordre": 270,
+   "ordre": 560,
    "capacites": {
     "grande": "15 ou 30"
    }
@@ -743,7 +743,7 @@
    "nom": "Calibre 20",
    "categoriePrix": "chasse",
    "actif": true,
-   "ordre": 280,
+   "ordre": 570,
    "capacites": {
     "grande": "15 ou 30"
    }
@@ -753,7 +753,7 @@
    "nom": "Calibre 28",
    "categoriePrix": "chasse",
    "actif": true,
-   "ordre": 285,
+   "ordre": 580,
    "capacites": {
     "grande": "28"
    }
@@ -763,7 +763,7 @@
    "nom": ".410",
    "categoriePrix": "chasse",
    "actif": true,
-   "ordre": 290,
+   "ordre": 590,
    "capacites": {
     "grande": "36 ou 72"
    }

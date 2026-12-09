@@ -1,9 +1,9 @@
 // Page de commande publique.
-import { db, doc, getDoc, writeBatch, serverTimestamp } from "./firebase.js?v=23";
-import { ntfy } from "./config.js?v=23";
-import { esc, chargerCatalogue, visuelProduit, photosDe, normTel, genNumero, totalLignes, libelleTotal, LIMITES, contenance, FAMILLES, chargerVitrine, estSurMesure, OBJET_LIGNE, famillesDe, calibresEnVente, estBoite, TAILLES, formeDuProduit, optionsContenance, calibreSeul } from "./commun.js?v=23";
-import { creerConfigurateur, rendrePanier, lignesPourEnvoi, descLigne, pastillesLigne } from "./panier.js?v=23";
-import { ETAPES } from "./suivi.js?v=23";
+import { db, doc, getDoc, writeBatch, serverTimestamp } from "./firebase.js?v=24";
+import { ntfy } from "./config.js?v=24";
+import { esc, chargerCatalogue, visuelProduit, photosDe, normTel, genNumero, totalLignes, libelleTotal, LIMITES, contenance, FAMILLES, chargerVitrine, estSurMesure, OBJET_LIGNE, famillesDe, calibresEnVente, estBoite, TAILLES, formeDuProduit, optionsContenance, calibreSeul, groupesCalibres } from "./commun.js?v=24";
+import { creerConfigurateur, rendrePanier, lignesPourEnvoi, descLigne, pastillesLigne } from "./panier.js?v=24";
+import { ETAPES } from "./suivi.js?v=24";
 
 const $ = (id) => document.getElementById(id);
 const CLE = "boites-apt-panier";
@@ -106,10 +106,8 @@ function preparerParCalibre(actifs) {
       <span class="pc-mesure-txt"><b>Sur mesure</b><span>autre nombre de cartouches</span></span>
       <span class="pc-prix">${esc(mesure.libellePrix || "Sur devis")}</span>
     </button>` : "";
-  $("pc-calibre").innerHTML = `<option value="">Choisis ton calibre…</option>` + Object.entries(FAMILLES).map(([fam, lib]) => {
-    const liste = proposes.filter((c) => c.categoriePrix === fam);
-    return liste.length ? `<optgroup label="${esc(lib)}">${liste.map((c) => `<option value="${esc(c.id)}">${esc(c.nom)}</option>`).join("")}</optgroup>` : "";
-  }).join("") + `<option value="__autre">Mon calibre n'est pas dans la liste</option>`;
+  $("pc-calibre").innerHTML = `<option value="">Choisis ton calibre…</option>` + groupesCalibres(proposes).map(([, lib, liste]) =>
+    `<optgroup label="${esc(lib)}">${liste.map((c) => `<option value="${esc(c.id)}">${esc(c.nom)}</option>`).join("")}</optgroup>`).join("") + `<option value="__autre">Mon calibre n'est pas dans la liste</option>`;
   $("par-calibre").hidden = false;
   $("ou-taille").hidden = false;
 
