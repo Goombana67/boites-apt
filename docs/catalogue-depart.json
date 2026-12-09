@@ -131,7 +131,7 @@
    "capacites": {
     "mini": "10 ou 18",
     "petite": "25",
-    "normale": "50",
+    "normale": "50, 60 ou 72",
     "grande": "100 ou 150"
    }
   },
@@ -156,7 +156,8 @@
    "ordre": 30,
    "capacites": {
     "petite": "25",
-    "normale": "50"
+    "normale": "50",
+    "grande": "100"
    }
   },
   {
@@ -167,7 +168,8 @@
    "ordre": 40,
    "capacites": {
     "petite": "25",
-    "normale": "50"
+    "normale": "50",
+    "grande": "100"
    }
   },
   {
@@ -178,7 +180,8 @@
    "ordre": 50,
    "capacites": {
     "petite": "25",
-    "normale": "50"
+    "normale": "50",
+    "grande": "100"
    }
   },
   {
@@ -222,8 +225,8 @@
    "ordre": 90,
    "capacites": {
     "mini": "32",
-    "petite": "25 à 49",
-    "normale": "120",
+    "petite": "25, 36 ou 49",
+    "normale": "105, 112 ou 120",
     "grande": "300"
    }
   },

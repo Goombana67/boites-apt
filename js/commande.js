@@ -1,9 +1,9 @@
 // Page de commande publique.
-import { db, doc, getDoc, writeBatch, serverTimestamp } from "./firebase.js?v=21";
-import { ntfy } from "./config.js?v=21";
-import { esc, chargerCatalogue, visuelProduit, photosDe, normTel, genNumero, totalLignes, libelleTotal, LIMITES, calibresPour, contenance, FAMILLES, chargerVitrine, estSurMesure, OBJET_LIGNE, famillesDe } from "./commun.js?v=21";
-import { creerConfigurateur, rendrePanier, lignesPourEnvoi, descLigne, pastillesLigne } from "./panier.js?v=21";
-import { ETAPES } from "./suivi.js?v=21";
+import { db, doc, getDoc, writeBatch, serverTimestamp } from "./firebase.js?v=22";
+import { ntfy } from "./config.js?v=22";
+import { esc, chargerCatalogue, visuelProduit, photosDe, normTel, genNumero, totalLignes, libelleTotal, LIMITES, contenance, FAMILLES, chargerVitrine, estSurMesure, OBJET_LIGNE, famillesDe, calibresEnVente, estBoite, TAILLES, formeDuProduit } from "./commun.js?v=22";
+import { creerConfigurateur, rendrePanier, lignesPourEnvoi, descLigne, pastillesLigne } from "./panier.js?v=22";
+import { ETAPES } from "./suivi.js?v=22";
 
 const $ = (id) => document.getElementById(id);
 const CLE = "boites-apt-panier";
@@ -35,7 +35,7 @@ async function demarrer() {
   });
   // Contenance de chaque taille, tous calibres confondus (ex. « 10 à 32 cartouches selon le calibre »).
   const fourchette = (x) => {
-    const n = calibresPour(x, catalogue.calibres).flatMap((c) => (contenance(c, x.id).match(/\d+/g) || []).map(Number));
+    const n = calibresEnVente(x, catalogue.calibres).flatMap((c) => (contenance(c, x.id).match(/\d+/g) || []).map(Number));
     if (!n.length) return "";
     const a = Math.min(...n), b = Math.max(...n);
     return a === b ? `${a} cartouches` : `${a} à ${b} cartouches selon le calibre`;
@@ -94,8 +94,10 @@ async function demarrer() {
 // et un appui ouvre la bonne boîte avec le calibre déjà choisi.
 function preparerParCalibre(actifs) {
   // Seules les vraies boîtes (pas le drapeau ni le sur-mesure), comme pour les contenances.
-  const boites = actifs.filter((p) => /^(mini|petite|normale|grande)/.test(p.id) && calibresPour(p, catalogue.calibres).length);
-  const proposes = catalogue.calibres.filter((c) => c.actif !== false && boites.some((p) => calibresPour(p, catalogue.calibres).some((x) => x.id === c.id)));
+  // Une taille n'est proposée dans un calibre que si un modèle existe (contenance connue) ; sinon : sur mesure.
+  const enVente = (p) => calibresEnVente(p, catalogue.calibres);
+  const boites = actifs.filter((p) => estBoite(p.id) && enVente(p).length);
+  const proposes = catalogue.calibres.filter((c) => c.actif !== false && boites.some((p) => enVente(p).some((x) => x.id === c.id)));
   if (!proposes.length) return;
   const mesure = actifs.find((p) => estSurMesure(p.id));
   // Tuile « Sur mesure » : pour un autre nombre de cartouches, que le client devra indiquer.
@@ -119,15 +121,21 @@ function preparerParCalibre(actifs) {
       return;
     }
     const cal = catalogue.calibres.find((c) => c.id === v);
-    const options = boites.filter((p) => calibresPour(p, catalogue.calibres).some((c) => c.id === cal.id));
+    const options = boites.filter((p) => enVente(p).some((c) => c.id === cal.id));
+    // Tailles vendues ailleurs mais sans modèle pour ce calibre : on le dit, et on renvoie vers le sur-mesure.
+    const tailles = new Set(options.map((p) => formeDuProduit(p.id)));
+    const manquent = TAILLES.filter(([k]) => !tailles.has(k) && boites.some((p) => formeDuProduit(p.id) === k)).map(([, l]) => l);
+    const nomCal = esc(cal.nom.split(" / ")[0]);
+    const noteMesure = manquent.length && mesure
+      ? `<p class="pc-note pc-manque">${manquent.length > 1 ? `${manquent.slice(0, -1).join(", ")} et ${manquent.at(-1)}` : manquent[0]} : pas de modèle tout prêt en ${nomCal}, mais c'est faisable <strong>sur mesure</strong>. Touche « Sur mesure » et indique ton nombre de cartouches.</p>` : "";
     zone.innerHTML = `<p class="pc-note">Combien de cartouches veux-tu ranger ? Touche la boîte qui te va.</p>
       <div class="pc-choix">${options.map((p) => {
         const n = contenance(cal, p.id);
         return `<button type="button" class="pc-taille" data-produit="${esc(p.id)}">
-          <span class="pc-nb">${n ? esc(n) : "?"}</span><span class="pc-unite">${n ? "cartouches" : "contenance à confirmer"}</span>
+          <span class="pc-nb${n.length > 10 ? " long" : ""}">${n ? esc(n) : "?"}</span><span class="pc-unite">${n ? "cartouches" : "contenance à confirmer"}</span>
           <span class="pc-nom">${esc(p.nom.replace(/ –.*$/, ""))}</span><span class="pc-prix">${esc(p.libellePrix || "")}</span>
         </button>`;
-      }).join("")}${tuileMesure()}</div>`;
+      }).join("")}${tuileMesure()}</div>${noteMesure}`;
   });
   $("pc-tailles").addEventListener("click", (e) => {
     const b = e.target.closest("[data-produit]");

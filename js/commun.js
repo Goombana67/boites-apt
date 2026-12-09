@@ -1,5 +1,5 @@
 // Fonctions et vocabulaire communs aux deux pages.
-import { db, collection, doc, getDoc, getDocs } from "./firebase.js?v=21";
+import { db, collection, doc, getDoc, getDocs } from "./firebase.js?v=22";
 
 export const STATUTS = ["À faire", "En cours", "Fait"];
 // Marquage standard du couvercle (calibre + dessin de la munition) ; le client peut ajouter un texte.
@@ -95,11 +95,19 @@ export function photosDe(produit) {
 }
 
 // Teintes, pastilles et aperçu du couvercle : voir apercu.js (module sans dépendance).
-export { teinte, estPaillete, estBrillant, estClair, pastille, apercuCouvercle, formeDuProduit, etiquetteCalibre, definirTeintes } from "./apercu.js?v=21";
-import { definirTeintes, formeDuProduit as forme_ } from "./apercu.js?v=21";
+export { teinte, estPaillete, estBrillant, estClair, pastille, apercuCouvercle, formeDuProduit, etiquetteCalibre, definirTeintes } from "./apercu.js?v=22";
+import { definirTeintes, formeDuProduit as forme_ } from "./apercu.js?v=22";
 
 // Contenance d'une taille de boîte pour un calibre (texte, ex. « 50 » ou « 20 ou 25 »), ou "" si inconnue.
 export const TAILLES = [["mini", "Mini"], ["petite", "Petite"], ["normale", "Normale"], ["grande", "Grande"]];
+// Vraie boîte (mini, petite, normale, grande), par opposition au drapeau et au sur-mesure.
+export const estBoite = (id) => /^(mini|petite|normale|grande)/.test(id || "");
+// Calibres en vente pour un produit côté client : une boîte n'est proposée dans un calibre que si un modèle
+// existe pour cette taille (contenance connue) ; sinon le client passe par le sur-mesure.
+export function calibresEnVente(produit, calibres) {
+  const liste = calibresPour(produit, calibres);
+  return estBoite(produit.id) ? liste.filter((c) => contenance(c, produit.id)) : liste;
+}
 export function contenance(calibre, produitId) {
   // Seules les vraies boîtes ont une contenance (pas le drapeau ni le sur-mesure).
   if (!/^(mini|petite|normale|grande)/.test(produitId || "")) return "";

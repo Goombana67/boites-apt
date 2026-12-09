@@ -3,8 +3,8 @@
 import {
   esc, euros, AUTRE, AUTRE_CALIBRE, COUVERCLE_STANDARD, FAMILLES, LIMITES,
   calibresPour, famillesDe, totalLignes, libelleTotal, pastille, apercuCouvercle, formeDuProduit, contenance, TAILLES,
-  estSurMesure, OBJET_LIGNE,
-} from "./commun.js?v=21";
+  estSurMesure, OBJET_LIGNE, calibresEnVente, estBoite,
+} from "./commun.js?v=22";
 
 const OBJET = "__objet";
 const NB_MESURE_MAX = 500;
@@ -31,6 +31,7 @@ export function creerConfigurateur(form, catalogue, { onAjout, mode = "liste", l
       <select name="produit"></select></label>
     <label class="champ" data-bloc="calibre">Calibre
       <select name="calibre"></select></label>
+    <p class="aide" data-bloc="aide-calibre" hidden>Ton calibre n'y est pas ? Cette taille n'existe pas encore pour lui : choisis une autre taille, ou la boîte sur mesure.</p>
     <p class="avis-taille" role="status" hidden></p>
     <p class="contenance" data-contenance hidden></p>
     <label class="champ" data-autre="calibre" hidden>Quel calibre ?
@@ -75,7 +76,9 @@ export function creerConfigurateur(form, catalogue, { onAjout, mode = "liste", l
   // Boîte sur mesure : tous les calibres, et un nombre de cartouches obligatoire (ou « autre chose » décrit dans Précisions).
   const surMesure = (p) => !!p && estSurMesure(p.id);
   const famsDe = (p) => (surMesure(p) ? Object.keys(FAMILLES) : famillesDe(p));
-  const calsDe = (p) => (surMesure(p) ? catalogue.calibres.filter((c) => c.actif !== false) : calibresPour(p, catalogue.calibres));
+  // Page de commande : seulement les calibres qui ont un modèle dans cette taille. Saisie de l'admin : tous.
+  const enVente = (p) => (mode === "fixe" ? calibresEnVente(p, catalogue.calibres) : calibresPour(p, catalogue.calibres));
+  const calsDe = (p) => (surMesure(p) ? catalogue.calibres.filter((c) => c.actif !== false) : enVente(p));
 
   function remplirProduits() {
     f.produit.innerHTML = produits().map((p) => `<option value="${esc(p.id)}">${esc(p.nom)} — ${esc(p.libellePrix || "")}</option>`).join("");
@@ -119,6 +122,7 @@ export function creerConfigurateur(form, catalogue, { onAjout, mode = "liste", l
     const mesure = surMesure(p);
     $('[data-bloc="nombre"]').hidden = !(mesure && f.calibre.value && f.calibre.value !== OBJET);
     $('[data-bloc="objet"]').hidden = !(mesure && f.calibre.value === OBJET);
+    $('[data-bloc="aide-calibre"]').hidden = !(mode === "fixe" && estBoite(p.id) && !f.calibre.value);
     $('[data-autre="calibre"]').hidden = !(fam.length && f.calibre.value === AUTRE_CALIBRE);
     for (const n of ["couleurBoite", "couleurCouvercle"]) {
       $(`[data-autre="${n}"]`).hidden = !(perso && radio(n) === AUTRE);
@@ -165,7 +169,7 @@ export function creerConfigurateur(form, catalogue, { onAjout, mode = "liste", l
 
   // Produit en vente d'une taille donnée qui propose ce calibre (ex. normale petit / gros calibre).
   function produitPourTaille(taille, calObj) {
-    return produits().find((x) => formeDuProduit(x.id) === taille && calibresPour(x, catalogue.calibres).some((c) => c.id === calObj.id));
+    return produits().find((x) => formeDuProduit(x.id) === taille && enVente(x).some((c) => c.id === calObj.id));
   }
   function lireLigne() {
     return {
