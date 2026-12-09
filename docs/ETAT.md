@@ -4,11 +4,11 @@ Mémoire entre les sessions de travail : à lire avant toute modification. Prime
 
 ## Reprendre dans un nouveau chat (lire en premier)
 
-État au 09/12/2026 : **v7 en ligne (suivi des commandes, `?v=11`)**, testée en ligne. Rien en attente.
+État au 09/12/2026 : **v7.1 en ligne (`?v=12`)**, testée en ligne. Rien en attente.
 
 1. Cloner `Goombana67/boites-apt` (dépôt public, branche `main`, publié tel quel par GitHub Pages, pas de compilation). Pousser avec `git -c push.negotiate=true push`.
 2. Pour situer le code : section « Fichiers » ci-dessous. Admin = `admin.html` + `js/admin.js` (onglets Commandes, Impressions, Stock, Photos, Saisie, Réglages). Client = `index.html` + `js/commande.js`. Suivi de commande (étapes, modèles de message) = `js/suivi.js`. Composition d'une boîte = `js/panier.js`. Aperçu du couvercle = `js/apercu.js`. Styles = `css/style.css` (commun + client) et `css/admin.css`.
-3. **Après chaque modification de CSS/JS : augmenter le numéro de version partout** (`sed -i 's/?v=11/?v=12/g' index.html admin.html js/*.js`), sinon les téléphones gardent l'ancienne version.
+3. **Après chaque modification de CSS/JS : augmenter le numéro de version partout** (`sed -i 's/?v=12/?v=13/g' index.html admin.html js/*.js`), sinon les téléphones gardent l'ancienne version.
 4. **Aperçu local sans toucher aux vraies données** : `python3 outils/maquette/rendu.py '[["imp","admin.html",390,844,"document.querySelector(\"[data-onglet=imprimer]\").click()"],["client","index.html",390,844,""]]'` → captures dans `outils/maquette/captures/`, liste des erreurs JS affichée. Données inventées dans `rendu.py` (3 commandes, imprimeurs Yoann/Florian/Bernard), Firebase remplacé par des faux modules. Pratique et économe pour vérifier une mise en page avant de publier.
 5. **Vérification en ligne** : page de commande vérifiable sans connexion. L'admin exige une connexion Google d'un admin : par le Chrome de Yoann (extension Claude, déjà connecté) ou par le navigateur intégré de l'appli si Yoann s'y est connecté. Les mots de passe restent à Yoann. Commandes de test : données inventées, à supprimer ensuite ; ne jamais toucher aux vraies commandes ni à l'article de stock réel.
 6. **Règles Firestore** : modifier `firestore.rules`, puis les publier dans la console Firebase (Firestore → Règles), en remplaçant le texte de l'éditeur, par exemple en JS : `document.querySelector('.cm-content').cmView.view.dispatch({changes:{from:0,to:view.state.doc.length,insert:TEXTE}})`, puis « Publier ». Yoann autorise à cliquer soi-même sur « Publier » (09/12/2026). Garder la console identique au fichier. **Publier les règles avant de pousser du code qui en dépend.** Attention à la limite de 1 000 expressions par requête (voir « 10 lignes maximum »).
@@ -84,6 +84,15 @@ Mémoire entre les sessions de travail : à lire avant toute modification. Prime
   - Admin : bloc « Suivi client » dans chaque commande ; cocher ouvre une fenêtre avec le message prêt (modifiable) et les boutons SMS (lien `sms:`), E-mail (lien `mailto:`), Copier, « Déjà prévenu » ; l'envoi est noté (qui, quand, comment), annulable. Tuile et filtre « Clients à prévenir » (réceptionnée ou terminée sans message, ou toutes les boîtes faites mais pas marquée terminée). « Nouvelle » = ni réceptionnée ni attribuée ni démarrée.
   - Modèles de message éditables dans Réglages (stockés dans `prive/reglages.modeles`, repères {nom} {numero} {detail} {total} {lien} ; vide = texte d'origine).
   - **Envoi manuel plutôt qu'automatique** : sans serveur (offre gratuite), un service d'e-mail appelé depuis le navigateur exposerait sa clé dans le code public ; les liens sms:/mailto: font l'envoi en un appui depuis le téléphone, sans compte ni coût.
+- **Compose ta boîte (v7.1, 09/12/2026, demande de Yoann)** : en tête de l'étape 1, le client choisit son calibre (liste par famille, + « Mon calibre n'est pas dans la liste ») ; s'affichent les tailles qui le prennent avec leur contenance et leur prix (vraies boîtes seulement : mini, petite, normale, grande) ; un appui ouvre la bonne boîte avec le calibre déjà choisi. Code : `preparerParCalibre` dans `js/commande.js`. L'encart « Suivre ma commande » est en bas de la page (demande de Yoann).
+- **Volets de l'admin (v7.1)** : un parcours unique, chaque commande au bon endroit.
+  - Nouvelles : ni réceptionnée, ni attribuée, ni démarrée.
+  - En fabrication : prise en compte, au moins une boîte pas faite, pas marquée terminée.
+  - Clients à prévenir : voir Suivi.
+  - À livrer : prête (marquée terminée ou toutes les boîtes faites) et pas livrée.
+  - À encaisser : pas payée et (prête ou déjà livrée) ; le montant des commandes en fabrication s'affiche à part (« à venir »).
+  - Finies : livrées et payées ; sorties de la vue par défaut « En cours » (à archiver quand on veut).
+  - Sur chaque commande, les puces « À livrer » / « À encaisser » n'apparaissent que si elles s'appliquent (plus de « Pas livrée / Pas payée » partout).
 - **Lien des fichiers 3D** : stocké dans `prive/reglages` (admins seulement), pas dans le dépôt public ; modifiable dans Réglages ; bouton « Fichiers 3D (Drive) » dans À imprimer.
 
 ## Tests réalisés le 08/12/2026 (en ligne, affichage 390 px de large)
@@ -110,6 +119,8 @@ Mémoire entre les sessions de travail : à lire avant toute modification. Prime
 - 09/12/2026 (v6.2, `?v=9`) : appui sur une vignette d'exemple = visionneuse plein écran (balise `dialog`, photos à faire glisser, compteur, « Fermer » ou appui sur le fond) ; pointillés entre les vignettes et l'aperçu du couvercle. Vérifié en local à 390 px, sans erreur.
 
 - 09/12/2026 (v7, `?v=10` puis `?v=11`) : suivi des commandes (voir Décisions). Règles publiées avant le code. Testé en ligne (Chrome de Yoann, largeur PC : la fenêtre n'a pas pu être réduite ; mise en page téléphone vérifiée en local à 390 px) : commande avec e-mail → numéro, suivi « Envoyée » ; admin : Réceptionnée + fenêtre de message (SMS, e-mail, copie, de vive voix) + « prévenu » noté ; ligne En cours → suivi « En cours » ; tout fait → bouton « Tout est fait : marquer terminée », « À prévenir » ; Terminée → suivi « Terminée » vu par le lien direct. Visiteur : lecture d'une fiche OK ; liste, modification, suppression, création seule, étape « prete », lecture de commande, champ inconnu, e-mail invalide, `receptionnee:true` : refusés. Bug trouvé et corrigé en `?v=11` : comparaison sensible à l'ordre des champs → réécritures en boucle et fiche d'une commande supprimée recréée. Fiches de suivi des 3 vraies commandes créées automatiquement (commandes elles-mêmes inchangées). Commandes et fiches de test supprimées.
+
+- 09/12/2026 (v7.1, `?v=12`) : « Compose ta boîte » par calibre, suivi en bas de page, volets de l'admin redéfinis. Vérifié en local (390 px, aucune erreur) puis en ligne : 28 calibres en 3 familles, 9 mm → 4 tailles avec contenance, appui → Petite boîte ouverte avec le calibre choisi ; admin avec les vraies commandes : BU4F seule dans À livrer et À encaisser (15 €, 145 € à venir), C5HJ et GX7H en fabrication. Aucune donnée modifiée, aucune commande de test.
 
 ## Données importées
 
