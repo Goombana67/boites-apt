@@ -1,0 +1,109 @@
+# Barème Boîtes APT : prix d'après le poids de plastique d'une boîte complète Layer51
+# (un couvercle + loquet, un fond, un insert), relevé plateau par plateau sur MakerWorld le 09/12/2026.
+# Seuils (g) : < 105 → 5 € ; < 185 → 10 € ; < 265 → 15 € ; < 345 → 20 € ; < 450 → 25 € ; sinon 30 €.
+# Repères vérifiés : 9 mm normale 144 g → 10 € ; .22 LR normale 159 g → 10 €.
+import json, sys
+
+def prix(g):
+    for seuil, p in ((105, 5), (185, 10), (265, 15), (345, 20), (450, 25)):
+        if g < seuil: return p
+    return 30
+
+# calibre id -> taille -> liste d'options (nombre, note, poids en g)
+T = {
+ "5-7x28": {"normale": [(50, "", 167)], "grande": [(100, "", 289)]},
+ "25-acp": {"petite": [(25, "", 90)]},
+ "32-acp": {"petite": [(25, "", 85)]},
+ "380-acp": {"mini": [(18, "", 63)], "petite": [(25, "", 88), (50, "compacte", 105)], "normale": [(50, "", 145)], "grande": [(150, "", 271)]},
+ "9-mm-9x19": {"mini": [(10, "", 63), (15, "", 68), (18, "", 63)], "petite": [(25, "", 89), (50, "compacte", 109)],
+               "normale": [(50, "", 144), (60, "", 146), (72, "", 146), (108, "double compacte", 207)], "grande": [(100, "", 281), (150, "", 273)]},
+ "38-super": {"normale": [(50, "", 143)], "grande": [(100, "", 267)]},
+ "38-tpc": {"normale": [(50, "", 146)]},
+ "357-sig": {"normale": [(50, "", 143)]},
+ "357-magnum-38-special": {"petite": [(25, "", 115)], "normale": [(50, "", 193)], "grande": [(100, "", 350)]},
+ "40-s-w": {"petite": [(25, "", 93), (40, "compacte", 110)], "normale": [(50, "", 153)], "grande": [(100, "", 293)]},
+ "10-mm": {"petite": [(25, "", 92)], "normale": [(50, "", 162)], "grande": [(100, "", 303)]},
+ "44-magnum": {"normale": [(50, "", 184)]},
+ "45-acp": {"petite": [(25, "", 88)], "normale": [(50, "", 155)], "grande": [(100, "", 291)]},
+ "45-colt": {"normale": [(50, "", 181)]},
+ "454-casull": {"normale": [(50, "", 201)]},
+ "22-lr": {"mini": [(32, "", 67)], "petite": [(25, "", 90), (36, "", 90), (49, "", 90)],
+           "normale": [(50, "compacte", 113), (60, "compacte", 115), (78, "compacte", 117), (105, "", 156), (112, "", 158), (120, "", 159)],
+           "grande": [(300, "", 319)]},
+ "22-wmr-22-mag": {"normale": [(120, "", 201)]},
+ "17-hmr": {"normale": [(120, "", 186)]},
+ "17-hornet": {"normale": [(105, "", 183)]},
+ "204-ruger": {"petite": [(25, "", 146)], "normale": [(50, "", 223)]},
+ "223-rem-5-56": {"mini": [(10, "", 124), (15, "", 124)], "petite": [(25, "", 144), (36, "", 144)],
+                  "normale": [(50, "", 225), (60, "", 222)], "grande": [(100, "", 409), (152, "", 413)]},
+ "22-arc": {"normale": [(50, "", 210)]},
+ "22-250": {"normale": [(50, "", 227)]},
+ "22-creedmoor": {"petite": [(20, "", 153), (25, "", 153)], "normale": [(50, "", 237)], "grande": [(100, "", 426)]},
+ "243-win": {"mini": [(10, "", 113)], "normale": [(50, "", 241)], "grande": [(100, "", 429)]},
+ "6-mm-arc": {"normale": [(50, "", 210)]},
+ "6-mm-creedmoor": {"petite": [(20, "", 153), (25, "", 153)], "normale": [(50, "", 237)], "grande": [(100, "", 426)]},
+ "25-06": {"normale": [(50, "", 267)]},
+ "6-5-grendel": {"mini": [(10, "", 99)], "normale": [(50, "", 213)], "grande": [(100, "", 382)]},
+ "6-5-creedmoor": {"petite": [(20, "", 153), (25, "", 153)], "normale": [(50, "", 237)], "grande": [(100, "", 426)]},
+ "6-5x55-se": {"petite": [(20, "", 151)]},  # absent de Layer51 : estimé comme la MINI .308
+ "6-5-prc": {"petite": [(16, "", 167)], "normale": [(36, "", 249)]},
+ "7-mm-08": {"normale": [(50, "", 240)]},
+ "280-ackley-improved": {"normale": [(50, "", 271)]},
+ "7-mm-prc": {"petite": [(16, "", 186)], "normale": [(36, "", 313)]},
+ "7-mm-rem-mag": {"normale": [(40, "", 304)]},
+ "7-mm-rum": {"normale": [(36, "", 336)]},
+ "7-62x39": {"normale": [(50, "", 217)], "grande": [(100, "", 391)]},
+ "300-blackout": {"mini": [(10, "", 119), (15, "", 119)], "petite": [(25, "", 136)], "normale": [(50, "", 216)], "grande": [(100, "", 389)]},
+ "30-30": {"mini": [(10, "", 109)], "petite": [(20, "", 154), (25, "", 154)], "normale": [(50, "", 239)]},
+ "308-win-7-62x51": {"mini": [(10, "", 113)], "petite": [(20, "", 151), (25, "", 151)], "normale": [(50, "", 238)], "grande": [(100, "", 409)]},
+ "30-06-270": {"mini": [(10, "", 139)], "petite": [(20, "", 191)], "normale": [(50, "", 286)], "grande": [(100, "", 487)]},
+ "300-win-mag": {"mini": [(8, "", 142)], "petite": [(16, "", 190)], "normale": [(40, "", 318)], "grande": [(80, "", 551)]},
+ "300-prc": {"petite": [(16, "", 189)], "normale": [(36, "", 317)]},
+ "300-rum": {"normale": [(36, "", 336)]},
+ "7-62x54r": {"petite": [(16, "", 168)], "normale": [(36, "", 248)]},
+ "303-british": {"normale": [(50, "", 273)]},
+ "338-arc": {"normale": [(50, "", 202)]},
+ "8-6-blackout": {"normale": [(50, "", 226)]},
+ "338-win-mag": {"normale": [(40, "", 309)]},
+ "35-whelen": {"normale": [(50, "", 282)]},
+ "350-legend": {"mini": [(10, "", 131), (15, "", 131)], "petite": [(25, "", 150)], "normale": [(50, "", 232)]},
+ "45-70": {"normale": [(36, "", 288)], "grande": [(72, "", 536)]},
+ "450-bushmaster": {"mini": [(8, "", 102)], "normale": [(40, "", 258)]},
+ "calibre-12": {"grande": [(15, "", 201), (30, "", 329)]},
+ "calibre-16": {"grande": [(15, "", 201), (30, "", 329)]},
+ "calibre-20": {"grande": [(15, "", 201), (30, "", 329)]},
+ "calibre-28": {"grande": [(28, "", 204)]},
+ "410": {"grande": [(36, "", 210), (72, "", 370)]},
+}
+
+def texte(opts, defaut):
+    parts = []
+    for n, note, g in opts:
+        p = prix(g)
+        dedans = [x for x in (note, f"{p} €" if p != defaut else "") if x]
+        parts.append(f"{n} ({', '.join(dedans)})" if dedans else str(n))
+    return parts[0] if len(parts) == 1 else ", ".join(parts[:-1]) + " ou " + parts[-1]
+
+sortie = {}
+for cid, tailles in T.items():
+    cap, px = {}, {}
+    for t, opts in tailles.items():
+        prixs = [prix(g) for _, _, g in opts]
+        defaut = max(set(prixs), key=lambda v: (prixs.count(v), -v))  # le plus fréquent, à égalité le moins cher
+        px[t] = defaut
+        cap[t] = texte(opts, defaut)
+    sortie[cid] = {"capacites": cap, "prix": px}
+
+if __name__ == "__main__":
+    if len(sys.argv) > 1 and sys.argv[1] == "json":
+        print(json.dumps(sortie, ensure_ascii=False))
+    else:
+        compte = {}
+        for cid, tailles in T.items():
+            for t, opts in tailles.items():
+                for n, note, g in opts:
+                    p = prix(g); compte[p] = compte.get(p, 0) + 1
+                    print(f"{cid:24} {t:8} {n:>4} {note:16} {g:4} g → {p:2} €")
+        print("Répartition :", dict(sorted(compte.items())))
+        print("--- textes ---")
+        for cid, v in sortie.items(): print(cid, v)
