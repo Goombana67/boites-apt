@@ -186,7 +186,7 @@
    "capacites": {
     "mini": "10, 15 ou 18",
     "petite": "25 ou 50 (compacte)",
-    "normale": "50, 60, 72 ou 108 (double compacte)",
+    "normale": "50, 60 ou 72",
     "grande": "100 ou 150"
    },
    "prix": {
@@ -348,7 +348,7 @@
     "mini": "32",
     "petite": "25, 36, 49, 50 (compacte), 60 (compacte) ou 78 (compacte)",
     "normale": "105, 112 ou 120",
-    "grande": "210, 224, 240, 300 ou 316"
+    "grande": "300"
    },
    "prix": {
     "normale": 10,
