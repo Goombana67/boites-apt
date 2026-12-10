@@ -1,5 +1,10 @@
 // Fonctions et vocabulaire communs aux deux pages.
-import { db, collection, doc, getDoc, getDocs } from "./firebase.js?v=34";
+import { srcPhoto } from "./images.js?v=35";
+export { srcPhoto, reduireImage } from "./images.js?v=35";
+
+// Accès Firestore branché par la page : SDK léger (lite) pour la commande, SDK complet pour l'admin.
+let FS = null;
+export function brancherFirestore(fs) { FS = fs; }
 
 export const STATUTS = ["À faire", "En cours", "Fait"];
 // Marquage standard du couvercle (calibre + dessin de la munition) ; le client peut ajouter un texte.
@@ -63,18 +68,23 @@ export function genNumero() {
 }
 
 export async function chargerCatalogue() {
+  const { db, collection, doc, getDoc, getDocs } = FS;
   const [p, c, g] = await Promise.all([
     getDocs(collection(db, "produits")),
     getDocs(collection(db, "calibres")),
     getDoc(doc(db, "parametres", "general")),
   ]);
+  return construireCatalogue(p.docs, c.docs, g.exists() ? g.data() : null);
+}
+// Catalogue à partir de documents déjà lus (l'admin les reçoit en temps réel, sans les relire).
+export function construireCatalogue(docsProduits, docsCalibres, general) {
   const tri = (a, b) => (a.ordre ?? 999) - (b.ordre ?? 999) || String(a.nom).localeCompare(String(b.nom), "fr");
-  const parametres = { ...PARAMETRES_DEFAUT, ...(g.exists() ? g.data() : {}) };
+  const parametres = { ...PARAMETRES_DEFAUT, ...(general || {}) };
   definirTeintes(parametres.teintes);
   return {
     parametres,
-    produits: p.docs.map((d) => ({ id: d.id, ...d.data() })).sort(tri),
-    calibres: c.docs.map((d) => ({ id: d.id, ...d.data() })).sort(tri),
+    produits: docsProduits.map((d) => ({ id: d.id, ...d.data() })).sort(tri),
+    calibres: docsCalibres.map((d) => ({ id: d.id, ...d.data() })).sort(tri),
   };
 }
 
@@ -95,8 +105,8 @@ export function photosDe(produit) {
 }
 
 // Teintes, pastilles et aperçu du couvercle : voir apercu.js (module sans dépendance).
-export { teinte, estPaillete, estBrillant, estClair, pastille, apercuCouvercle, formeDuProduit, etiquetteCalibre, definirTeintes } from "./apercu.js?v=34";
-import { definirTeintes, formeDuProduit as forme_ } from "./apercu.js?v=34";
+export { teinte, estPaillete, estBrillant, estClair, pastille, apercuCouvercle, formeDuProduit, etiquetteCalibre, definirTeintes } from "./apercu.js?v=35";
+import { definirTeintes, formeDuProduit as forme_ } from "./apercu.js?v=35";
 
 // Contenance d'une taille de boîte pour un calibre (texte, ex. « 50 » ou « 20 ou 25 »), ou "" si inconnue.
 export const TAILLES = [["mini", "Mini"], ["petite", "Petite"], ["normale", "Normale"], ["grande", "Grande"]];
@@ -193,26 +203,6 @@ export function contenance(calibre, produitId) {
   return (calibre && calibre.capacites && calibre.capacites[t]) || "";
 }
 
-// Réduit une photo dans le navigateur : côté max en pixels, JPEG sous un poids max (Ko).
-export async function reduireImage(fichier, cote = 800, poidsKo = 150) {
-  const url = URL.createObjectURL(fichier);
-  const img = await new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = ko; i.src = url; });
-  URL.revokeObjectURL(url);
-  for (let essai = 0; essai < 6; essai++) {
-    const r = Math.min(1, cote / Math.max(img.width, img.height));
-    const cv = document.createElement("canvas");
-    cv.width = Math.round(img.width * r);
-    cv.height = Math.round(img.height * r);
-    cv.getContext("2d").drawImage(img, 0, 0, cv.width, cv.height);
-    for (const q of [0.82, 0.72, 0.62, 0.52]) {
-      const data = cv.toDataURL("image/jpeg", q);
-      if (data.length * 0.75 < poidsKo * 1024) return data;
-    }
-    cote = Math.round(cote * 0.8);
-  }
-  throw new Error("photo trop lourde");
-}
-
 // Visuel neutre : une boîte stylisée avec un libellé sur le couvercle.
 export function visuelBoite(libelle, couleur = "#4b5320") {
   const t = esc(libelle).slice(0, 18);
@@ -234,9 +224,9 @@ export function visuelDrapeau() {
 // Visuel d'un produit : ses photos (défilables si plusieurs), sinon une illustration neutre.
 export function visuelProduit(p) {
   const ph = photosDe(p);
-  if (ph.length === 1) return `<img src="${esc(ph[0])}" alt="${esc(p.nom)}" loading="lazy">`;
+  if (ph.length === 1) return `<img ${srcPhoto(ph[0], true)} alt="${esc(p.nom)}" loading="lazy">`;
   if (ph.length > 1) {
-    return `<span class="galerie">${ph.map((u, i) => `<img src="${esc(u)}" alt="${esc(p.nom)} – photo ${i + 1}" loading="lazy">`).join("")}</span>` +
+    return `<span class="galerie">${ph.map((u, i) => `<img ${srcPhoto(u, true)} alt="${esc(p.nom)} – photo ${i + 1}" loading="lazy">`).join("")}</span>` +
       `<span class="galerie-points" aria-hidden="true">${ph.map(() => "<i></i>").join("")}</span>`;
   }
   if (p.id === "drapeau") return visuelDrapeau();
@@ -256,9 +246,10 @@ export function vitrineParDefaut(produits) {
 }
 export async function chargerVitrine(produits) {
   try {
+    const { db, collection, getDocs } = FS;
     const s = await getDocs(collection(db, "vitrine"));
     const liste = s.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => (a.ordre ?? 0) - (b.ordre ?? 0));
     if (liste.length) return liste;
   } catch (e) { console.error(e); }
-  return vitrineParDefaut(produits);
+  return produits ? vitrineParDefaut(produits) : null;
 }

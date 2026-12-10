@@ -23,6 +23,11 @@ cmds.append(dict(id="F4DE", numero="F4DE", creeLe=ts(0), client=dict(nom="Client
 suivis = [dict(id="K7MX", etape="en-cours", lignes=[dict(produit="Petite boîte", calibre=".308 Win", quantite=2, statut="En cours"), dict(produit="Mini boîte", calibre=".22 LR", quantite=1, statut="Fait")])]
 D = dict(produits=cat["produits"], calibres=cat["calibres"], commandes=cmds, suivi=suivis, bibliotheque=[dict(id="ph1", miniature="img/produits/normale-308.jpg", produit="Boîte normale – gros calibre", calibre=".308 Win", couleurBoite="Vert foncé", couleurCouvercle="Blanc", ajouteLe=ts(2)), dict(id="ph2", miniature="img/produits/petite-357.jpg", produit="Petite boîte", calibre=".357 Magnum", couleurBoite="Sable désert", couleurCouvercle="Vert foncé", ajouteLe=ts(1))], stock=[], parametres_general={**cat["parametres"], "imprimeurs": ["Yoann", "Florian", "Bernard"], "commandesOuvertes": True, "messageAccueil": ""}, prive=[{"id": "reglages", "lienFichiers3D": "https://example.com"}])
 D["parametres"] = [dict(id="general", **D["parametres_general"])]
+# Photo enregistrée dans Firestore (« fs:demo », collection images) : vérifie le chargement différé des photos.
+import base64
+_b64 = lambda f: "data:image/jpeg;base64," + base64.b64encode(open(f"{racine}/{f}", "rb").read()).decode()
+D["images"] = [dict(id="demo", photo=_b64("img/produits/normale-308.jpg")), dict(id="demo-mini", photo=_b64("img/produits/mini/normale-308.jpg"))]
+D["produits"] = [dict(x, photos=["fs:demo"] + list(x.get("photos") or [])) if i == 0 else x for i, x in enumerate(D["produits"])]
 H = functools.partial(http.server.SimpleHTTPRequestHandler, directory=racine)
 H.log_message = lambda *a: None
 srv = http.server.ThreadingHTTPServer(("127.0.0.1", 8765), H); threading.Thread(target=srv.serve_forever, daemon=True).start()
@@ -35,6 +40,7 @@ with sync_playwright() as p:
         page = ctx.new_page()
         page.add_init_script(f"window.__DONNEES = {json.dumps(D)};")
         page.route("**/firebase-firestore.js", lambda r: mod(r, "fs.js"))
+        page.route("**/firebase-firestore-lite.js", lambda r: mod(r, "fs.js"))
         page.route("**/firebase-app.js", lambda r: mod(r, "app.js"))
         page.route("**/firebase-auth.js", lambda r: mod(r, "auth.js"))
         erreurs = []

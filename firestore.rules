@@ -102,6 +102,13 @@ service cloud.firestore {
       allow write: if estAdmin();
     }
 
+    // Photos du catalogue et du bandeau (photo complète « ID » et miniature « ID-mini ») :
+    // lecture une par une pour tous (pas de liste), écriture réservée aux admins.
+    match /images/{id} {
+      allow get: if true;
+      allow list, write: if estAdmin();
+    }
+
     // Réservé aux admins : banque de photos, stock et réglages privés (lien des fichiers 3D).
     match /bibliotheque/{id} {
       allow read, write: if estAdmin();

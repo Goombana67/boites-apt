@@ -4,17 +4,25 @@ import {
   getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut,
 } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
 import {
-  app, db, collection, doc, getDoc, setDoc, updateDoc, deleteDoc, onSnapshot, query, orderBy, serverTimestamp,
-  runTransaction, writeBatch, increment,
-} from "./firebase.js?v=34";
+  app, db, collection, doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc, onSnapshot, query, orderBy, serverTimestamp,
+  runTransaction, writeBatch, increment, getDocFromCache, viderCacheLocal,
+} from "./firebase.js?v=35";
 import {
-  esc, euros, fmtTel, normTel, genNumero, totalLignes, dateFr, chargerCatalogue, visuelProduit,
+  esc, euros, fmtTel, normTel, genNumero, totalLignes, dateFr, construireCatalogue, brancherFirestore, visuelProduit, srcPhoto,
   famillesDe, photosDe, pastille, reduireImage, vitrineParDefaut, VITRINE_MAX, apercuCouvercle, formeDuProduit, contenance, TAILLES, calibreSeul, choixDeLigne, nombresContenance, STATUTS, PARAMETRES_DEFAUT, LIMITES, FAMILLES,
-} from "./commun.js?v=34";
-import { creerConfigurateur, rendrePanier, lignesPourEnvoi, detailLigne, pastillesLigne } from "./panier.js?v=34";
-import { ETAPES, etapeDe, libelleEtape, suiviPublic, lienSuivi, MODELES_DEFAUT, remplirModele } from "./suivi.js?v=34";
+} from "./commun.js?v=35";
+import { creerConfigurateur, rendrePanier, lignesPourEnvoi, detailLigne, pastillesLigne } from "./panier.js?v=35";
+import { activerImages, enregistrerImage, supprimerImage, estRef } from "./images.js?v=35";
+import { ETAPES, etapeDe, libelleEtape, suiviPublic, lienSuivi, MODELES_DEFAUT, remplirModele } from "./suivi.js?v=35";
 
 const $ = (id) => document.getElementById(id);
+// Fichiers du site gardés sur le téléphone (voir sw.js) : ouverture rapide, même avec peu de réseau.
+if ("serviceWorker" in navigator && location.hostname.endsWith("github.io")) {
+  addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch((e) => console.warn("sw", e)));
+}
+const FS = { db, collection, doc, getDoc, getDocs, writeBatch };
+brancherFirestore(FS);
+activerImages(async (id) => { const s = await getDoc(doc(db, "images", id)); return s.exists() ? s.data().photo : null; });
 const auth = getAuth(app);
 auth.languageCode = "fr";
 
@@ -68,7 +76,8 @@ $("connexion").onclick = async () => {
     if (e.code !== "auth/popup-closed-by-user" && e.code !== "auth/cancelled-popup-request") montrerErreurConnexion("Connexion impossible : " + (e.code || e.message));
   }
 };
-$("deconnexion").onclick = () => signOut(auth);
+// Déconnexion : on efface aussi les données gardées sur ce téléphone (commandes, clients), puis on recharge.
+$("deconnexion").onclick = async () => { await signOut(auth); await viderCacheLocal(); location.reload(); };
 getRedirectResult(auth).catch((e) => montrerErreurConnexion("Connexion impossible : " + (e.code || e.message)));
 
 function montrerErreurConnexion(msg) {
@@ -87,8 +96,13 @@ onAuthStateChanged(auth, async (user) => {
   $("compte").textContent = user ? `Salut ${(user.displayName || user.email).split(" ")[0]}` : "";
   if (!user) { $("ecran-connexion").hidden = false; return; }
   let autorise = false;
-  try { autorise = user.emailVerified && (await getDoc(doc(db, "admins", user.email.toLowerCase()))).exists(); }
-  catch { autorise = false; }
+  // Déjà vérifié sur ce téléphone : on ouvre tout de suite (les règles Firestore protègent quand même chaque lecture).
+  const refAdmin = doc(db, "admins", (user.email || "").toLowerCase());
+  try { autorise = user.emailVerified && (await getDocFromCache(refAdmin)).exists(); } catch { autorise = false; }
+  if (!autorise) {
+    try { autorise = user.emailVerified && (await getDoc(refAdmin)).exists(); }
+    catch { autorise = false; }
+  }
   if (!autorise) {
     $("ecran-connexion").hidden = false;
     montrerErreurConnexion(`Le compte ${user.email} n'est pas autorisé. Connecte-toi avec le compte de Yoann ou de Florian.`);
@@ -148,16 +162,19 @@ function demarrerEspace() {
     vitrineChargee = true;
     rendreVitrine();
   }, erreur("du bandeau")));
-  desabonnements.push(onSnapshot(collection(db, "produits"), () => rechargerCatalogue()));
-  desabonnements.push(onSnapshot(collection(db, "calibres"), () => rechargerCatalogue()));
-  desabonnements.push(onSnapshot(doc(db, "parametres", "general"), () => rechargerCatalogue()));
+  // Le catalogue est construit à partir de ces trois abonnements : pas de seconde lecture des mêmes documents.
+  desabonnements.push(onSnapshot(collection(db, "produits"), (s) => { sources.produits = s.docs; rechargerCatalogue(); }, erreur("du catalogue")));
+  desabonnements.push(onSnapshot(collection(db, "calibres"), (s) => { sources.calibres = s.docs; rechargerCatalogue(); }, erreur("des calibres")));
+  desabonnements.push(onSnapshot(doc(db, "parametres", "general"), (s) => { sources.general = s.exists() ? s.data() : {}; rechargerCatalogue(); }, erreur("des paramètres")));
 }
 
+const sources = { produits: null, calibres: null, general: null };
 let minuteurCatalogue;
 function rechargerCatalogue() {
+  if (!sources.produits || !sources.calibres || !sources.general) return;
   clearTimeout(minuteurCatalogue);
   minuteurCatalogue = setTimeout(async () => {
-    catalogue = await chargerCatalogue();
+    catalogue = construireCatalogue(sources.produits, sources.calibres, sources.general);
     rendreTout();
     rendreCatalogue();
     rendreReglages();
@@ -868,7 +885,7 @@ function rendreCatalogue() {
         </div>
         <label class="champ ordre">Position dans la liste<input data-champ="ordre" type="number" value="${p.ordre ?? ""}"></label>
         <div class="photos-admin">
-          ${photosDe(p).map((u, i) => `<span class="vignette"><img src="${esc(u)}" alt=""><button type="button" class="btn petit danger" data-retirer-photo="${i}" aria-label="Retirer la photo ${i + 1}">✕</button></span>`).join("")}
+          ${photosDe(p).map((u, i) => `<span class="vignette"><img ${srcPhoto(u, true)} alt=""><button type="button" class="btn petit danger" data-retirer-photo="${i}" aria-label="Retirer la photo ${i + 1}">✕</button></span>`).join("")}
           ${photosDe(p).length < 5 ? `<label class="btn petit">Ajouter une photo<input type="file" accept="image/*" data-photo hidden></label>${photos.length ? `<button type="button" class="btn petit" data-banque-produit>Choisir dans nos photos</button>` : ""}` : ""}
         </div>
       </div>`).join("");
@@ -896,7 +913,11 @@ $("admin-produits").addEventListener("change", async (e) => {
     const fichier = e.target.files[0];
     if (!fichier) return;
     toast("Préparation de la photo…");
-    return action(async () => updateDoc(doc(db, "produits", id), { photos: [...photosDe(p), await reduireImage(fichier)].slice(0, 5), photosSources: [...sourcesDe(p), ""].slice(0, 5), photo: "" }), "Photo ajoutée");
+    return action(async () => {
+      const ref = await enregistrerImage(FS, await reduireImage(fichier));
+      const q = catalogue.produits.find((x) => x.id === id) || p;
+      await updateDoc(doc(db, "produits", id), { photos: [...photosDe(q), ref].slice(0, 5), photosSources: [...sourcesDe(q), ""].slice(0, 5), photo: "" });
+    }, "Photo ajoutée");
   }
   if (e.target.matches("[data-famille]")) {
     const fam = [...fiche.querySelectorAll("[data-famille]:checked")].map((x) => x.dataset.famille);
@@ -918,8 +939,20 @@ $("admin-produits").addEventListener("click", (e) => {
   const id = b.closest("[data-produit]").dataset.produit;
   const p = catalogue.produits.find((x) => x.id === id);
   const i = Number(b.dataset.retirerPhoto);
-  doubleAppui(b, "Retirer ?", () => action(() => updateDoc(doc(db, "produits", id), { photos: photosDe(p).filter((_, j) => j !== i), photosSources: sourcesDe(p).filter((_, j) => j !== i), photo: "" }), "Photo retirée"));
+  doubleAppui(b, "Retirer ?", () => action(async () => {
+    const retiree = photosDe(p)[i];
+    await updateDoc(doc(db, "produits", id), { photos: photosDe(p).filter((_, j) => j !== i), photosSources: sourcesDe(p).filter((_, j) => j !== i), photo: "" });
+    await libererPhoto(retiree, id);
+  }, "Photo retirée"));
 });
+// Photos enregistrées dans la collection « images » : une photo retirée est effacée de Firestore
+// si plus aucun produit (hors celui d'où on la retire) ni le bandeau ne l'utilise.
+async function libererPhoto(u, ignorerProduit = "", ignorerBandeau = false) {
+  if (!estRef(u)) return;
+  const utilisee = catalogue.produits.some((p) => p.id !== ignorerProduit && photosDe(p).includes(u))
+    || (!ignorerBandeau && vitrine.some((v) => v.photo === u));
+  if (!utilisee) try { await supprimerImage(FS, u); } catch (e) { console.error(e); }
+}
 
 /* ---------- Banque de photos → photo d'un produit ---------- */
 // photosSources : tableau aligné sur photos, id de la photo de la banque d'origine ("" = ajout direct).
@@ -942,7 +975,7 @@ async function ajouterAuProduit(id, pid) {
   toast("Préparation de la photo…");
   return action(async () => {
     // Mêmes réglages qu'un ajout direct : 800 px, 150 Ko max.
-    const photo = await photoDeLaBanque(pid, 800, 150);
+    const photo = await enregistrerImage(FS, await photoDeLaBanque(pid, 800, 150));
     const q = produit();
     const maj = { photos: [...photosDe(q), photo].slice(0, 5), photosSources: [...sourcesDe(q), pid].slice(0, 5), photo: "" };
     await updateDoc(doc(db, "produits", id), maj);
@@ -1276,7 +1309,7 @@ function rendreVitrine() {
   $("vitrine-boutons").hidden = liste.length >= VITRINE_MAX;
   $("vitrine-banque").hidden = !photos.length;
   $("vitrine-admin").innerHTML = liste.length ? liste.map((v, i) => `<figure class="vignette-vitrine" data-i="${i}">
-      <img src="${esc(v.photo)}" alt="Photo ${i + 1} du bandeau">
+      <img ${srcPhoto(v.photo, true)} alt="Photo ${i + 1} du bandeau">
       <figcaption>
         <button type="button" class="btn petit" data-vit="gauche" ${i === 0 ? "disabled" : ""} aria-label="Déplacer à gauche">←</button>
         <button type="button" class="btn petit" data-vit="droite" ${i === liste.length - 1 ? "disabled" : ""} aria-label="Déplacer à droite">→</button>
@@ -1294,7 +1327,9 @@ async function enregistrerVitrine(nouvelle) {
     const ref = v.id ? doc(db, "vitrine", v.id) : doc(collection(db, "vitrine"));
     lot.set(ref, { photo: v.photo, legende: v.legende || "", ordre, ...(v.source ? { source: v.source } : {}) });
   });
+  const retirees = vitrine.filter((v) => !gardes.has(v.id) && !nouvelle.some((n) => n.photo === v.photo)).map((v) => v.photo);
   await lot.commit();
+  for (const u of retirees) await libererPhoto(u, "", true);
 }
 $("vitrine-admin").addEventListener("click", (e) => {
   const b = e.target.closest("[data-vit]");
@@ -1317,7 +1352,7 @@ $("vitrine-fichiers").addEventListener("change", async (e) => {
   toast("Réduction des photos…");
   try {
     // 480 px et 60 Ko max : le bandeau les affiche en petit, la page reste légère sur téléphone.
-    for (const f of fichiers.slice(0, place)) liste.push({ photo: await reduireImage(f, 480, 60), legende: "Boîte imprimée" });
+    for (const f of fichiers.slice(0, place)) liste.push({ photo: await enregistrerImage(FS, await reduireImage(f, 480, 60)), legende: "Boîte imprimée" });
   } catch (err) { console.error(err); return toast("Une photo n'a pas pu être lue.", true); }
   action(() => enregistrerVitrine(liste), fichiers.length > 1 ? "Photos ajoutées" : "Photo ajoutée");
 });
@@ -1339,7 +1374,7 @@ async function ajouterAuBandeau(id) {
   if (liste.length >= VITRINE_MAX) { toast(`${VITRINE_MAX} photos maximum dans le bandeau.`, true); return false; }
   toast("Préparation de la photo…");
   return action(async () => {
-    const photo = await photoDeLaBanque(id, 480, 60);
+    const photo = await enregistrerImage(FS, await photoDeLaBanque(id, 480, 60));
     liste.push({ photo, legende: [p.produit, p.calibre].filter(Boolean).join(" · ") || "Boîte imprimée", source: id });
     await enregistrerVitrine(liste);
   }, "Ajoutée au bandeau");
