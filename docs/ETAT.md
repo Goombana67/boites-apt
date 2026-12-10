@@ -4,11 +4,11 @@ Mémoire entre les sessions de travail : à lire avant toute modification. Prime
 
 ## Reprendre dans un nouveau chat (lire en premier)
 
-État au 10/12/2026 : **v7.19 (`?v=34`), 60 calibres (9 mm 108 et .22 LR Grande autres que 300 retirés le 10/12), barème v7 : la taille suit la coque Layer51, pas le poids**. Voir « Décisions » (barème v7) et « Mises à jour ».
+État au 10/12/2026 : **v7.20 (`?v=36`), chargement accéléré (photos dans la collection `images`, voir « Chargement rapide »), 60 calibres (9 mm 108 et .22 LR Grande autres que 300 retirés le 10/12), barème v7 : la taille suit la coque Layer51, pas le poids**. Voir « Décisions » (barème v7) et « Mises à jour ».
 
 1. Cloner `Goombana67/boites-apt` (dépôt public, branche `main`, publié tel quel par GitHub Pages, pas de compilation). Pousser avec `git -c push.negotiate=true push`.
 2. Pour situer le code : section « Fichiers » ci-dessous. Admin = `admin.html` + `js/admin.js` (onglets Commandes, Impressions, Stock, Photos, Saisie, Réglages). Client = `index.html` + `js/commande.js`. Suivi de commande (étapes, modèles de message) = `js/suivi.js`. Composition d'une boîte = `js/panier.js`. Aperçu du couvercle = `js/apercu.js`. Styles = `css/style.css` (commun + client) et `css/admin.css`.
-3. **Après chaque modification de CSS/JS : augmenter le numéro de version partout** (`sed -i 's/?v=34/?v=35/g' index.html admin.html js/*.js`), sinon les téléphones gardent l'ancienne version.
+3. **Après chaque modification de CSS/JS : augmenter le numéro de version partout** (`sed -i 's/?v=36/?v=37/g' index.html admin.html js/*.js`), sinon les téléphones gardent l'ancienne version.
 4. **Aperçu local sans toucher aux vraies données** : `python3 outils/maquette/rendu.py '[["imp","admin.html",390,844,"document.querySelector(\"[data-onglet=imprimer]\").click()"],["client","index.html",390,844,""]]'` → captures dans `outils/maquette/captures/`, liste des erreurs JS affichée. Données inventées dans `rendu.py` (3 commandes, imprimeurs Yoann/Florian/Bernard), Firebase remplacé par des faux modules. Pratique et économe pour vérifier une mise en page avant de publier.
 5. **Vérification en ligne** : page de commande vérifiable sans connexion. L'admin exige une connexion Google d'un admin : par le Chrome de Yoann (extension Claude, déjà connecté) ou par le navigateur intégré de l'appli si Yoann s'y est connecté. Les mots de passe restent à Yoann. Commandes de test : données inventées, à supprimer ensuite ; ne jamais toucher aux vraies commandes ni à l'article de stock réel.
 6. **Règles Firestore** : modifier `firestore.rules`, puis les publier dans la console Firebase (Firestore → Règles), en remplaçant le texte de l'éditeur, par exemple en JS : `document.querySelector('.cm-content').cmView.view.dispatch({changes:{from:0,to:view.state.doc.length,insert:TEXTE}})`, puis « Publier ». Yoann autorise à cliquer soi-même sur « Publier » (09/12/2026). Garder la console identique au fichier. **Publier les règles avant de pousser du code qui en dépend.** Attention à la limite de 1 000 expressions par requête (voir « 10 lignes maximum »).
@@ -36,6 +36,10 @@ Mémoire entre les sessions de travail : à lire avant toute modification. Prime
 - `js/panier.js` : composition d'une ligne et panier (partagé par la commande et la saisie manuelle).
 - `js/commun.js` : vocabulaire (statuts, couvercles), limites, prix, téléphone, visuels neutres.
 - `js/config.js` : configuration web Firebase (publique par conception, pas un secret).
+- `js/firebase.js` : SDK complet (admin, avec cache local) ; `js/firebase-lite.js` : SDK léger (page de commande). Même version, à changer ensemble (plus `firebase-auth` dans `js/admin.js`).
+- `js/images.js` : photos (`srcPhoto`, chargement à l'affichage, cache, `enregistrerImage`, `supprimerImage`, `reduireImage`).
+- `sw.js` : service worker (fichiers du site gardés sur le téléphone).
+- `img/produits/mini/` : miniatures 320 px des photos du site (à refaire si une photo de `img/produits/` change).
 - `docs/catalogue-depart.json` : catalogue chargé le 08/12/2026, version 2 (référence ; la vérité est dans Firestore, modifiable dans l'admin).
 - `outils/maquette/` : aperçu local avec des données inventées (outil de travail, pas publié comme page).
 - `fonts/` : polices Barlow et Big Shoulders Stencil (licence OFL), hébergées avec le site.
@@ -167,6 +171,18 @@ Mémoire entre les sessions de travail : à lire avant toute modification. Prime
 - **Modèles retirés (10/12, Yoann)** : 9 mm Normale 108 (double compacte) supprimée (Normale 9 mm : 50, 60 ou 72) ; .22 LR Grande : seul le modèle de 300 cartouches a été trouvé, les inserts 210, 224, 240 et 316 sont retirés (Grande .22 LR : 300, 20 €). Aucune commande ni aucun article de stock ne les utilisait. Retrait aussi dans `outils/bareme-prix.py` (fin du fichier) et `docs/catalogue-depart.json`.
 - **Lien des fichiers 3D** : stocké dans `prive/reglages` (admins seulement), pas dans le dépôt public ; modifiable dans Réglages ; bouton « Fichiers 3D (Drive) » dans À imprimer.
 
+## Chargement rapide (10/12/2026, `?v=35` puis `?v=36`)
+
+Constat (Yoann) : page de commande et admin lentes sur téléphone, parfois plusieurs dizaines de secondes sans rien afficher, surtout au stand (peu de réseau). Mesure : les photos ajoutées depuis l'admin étaient enregistrées **dans** les fiches produits et du bandeau (texte base64) ; la page devait télécharger 1,24 Mo (produits) + 0,57 Mo (bandeau) avant d'afficher le catalogue, plus le SDK Firestore complet (714 Ko) ; l'admin téléchargeait en plus les produits deux fois (≈ 3,4 Mo à chaque ouverture, et 1,2 Mo à chaque modification d'un produit).
+- **Photos dans la collection `images`** : `images/ID` = photo complète (telle qu'ajoutée), `images/ID-mini` = miniature 360 px (≈ 15-30 Ko). Les produits (`photos`) et le bandeau (`vitrine.photo`) contiennent la référence `fs:ID` ; les chemins `img/…` restent possibles (miniature `img/produits/mini/…`), une ancienne photo `data:` s'affiche encore. Règle : lecture une par une pour tous, liste et écriture admins. Migration faite le 10/12 : 15 photos (10 produits + 7 bandeau, 2 en commun). Produits : 1 238 Ko → 3 Ko ; bandeau : 570 Ko → 1 Ko.
+- **Vignettes = miniatures** ; la photo complète n'est chargée qu'à l'agrandissement (visionneuse). Les photos ne sont demandées qu'à l'approche de l'écran, puis gardées dans le cache du navigateur (`boites-apt-images-2`, documents immuables : nouvelle photo = nouvel ID ; changer le nom du cache si des documents existants sont réécrits).
+- **Admin** : ajout de photo → `enregistrerImage` ; photo retirée d'un produit ou du bandeau → documents `images` effacés si plus rien ne l'utilise (testé).
+- **Page de commande** : SDK Firestore « lite » (158 Ko au lieu de 714, requêtes simples au lieu du canal temps réel) ; bandeau demandé en même temps que le catalogue. Mesuré en ligne (fibre) : catalogue reçu en ≈ 0,2 s au lieu de ≈ 6 s.
+- **Admin** : catalogue construit depuis les abonnements temps réel (plus de seconde lecture) ; **cache local Firestore** (IndexedDB) : à la réouverture, tout s'affiche aussitôt depuis le téléphone puis se met à jour (mesuré : commandes affichées en < 0,8 s). Contrôle admin d'abord dans le cache. **La déconnexion efface ce cache** (données clients sur le téléphone).
+- **Service worker** (`sw.js`, actif seulement sur github.io) : pages HTML réseau d'abord (copie gardée si pas de réponse en 4 s), fichiers `?v=N`, polices et SDK Firebase gardés, photos `img/` gardées puis rafraîchies. Firestore, connexion Google et ntfy jamais interceptés. Une nouvelle version = nouveau `?v=N`, donc pas de vieux fichier.
+- Préconnexions (Firestore, gstatic) et `modulepreload` de tous les modules dans `index.html` et `admin.html` : les scripts arrivent ensemble au lieu d'en cascade. **Si un module est ajouté, l'ajouter aussi à cette liste.**
+- Maquette locale : `fs.js` imite aussi le SDK lite et le cache ; `rendu.py` contient une photo `fs:demo`.
+
 ## Tests réalisés le 08/12/2026 (en ligne, affichage 390 px de large)
 
 - Commande de 3 lignes depuis la page publique : numéro affiché, téléphone invalide refusé.
@@ -250,7 +266,11 @@ Mémoire entre les sessions de travail : à lire avant toute modification. Prime
   - 10/12 : 6,5×55 SE Normale 50 et 6,5×47 Lapua Normale 50 écrits ; 172 choix en ligne, 60 calibres ; « Compose ta boîte » : 6,5×47 Lapua → Normale 15 € (50), bouton « Ajouter au panier 15 € » ; 6,5×55 SE → Petite 10 € (20) et Normale 15 € (50).
   - 10/12 : 9 mm Normale 108 et .22 LR Grande 210/224/240/316 retirés (Firestore, admin, Chrome de Yoann). Vérifié en ligne : « Compose ta boîte » 9 mm → Normale 10 € (50, 60, 72) ; .22 LR → Grande 20 € (300). Commandes et stock non concernés.
 
+- 10/12/2026 (v7.20, `?v=35` puis `?v=36`) : chargement rapide (voir section dédiée). Règle `images` publiée (par Yoann, 11h26) avant la migration. Testé en ligne : page de commande à 375 px (catalogue, bandeau, miniatures, visionneuse en photo complète, aucune erreur) ; commande de test R67R envoyée (SDK lite) ; visiteur : lecture des commandes et liste des `images` refusées, fiche de suivi lisible ; admin (Chrome de Yoann, largeur PC) : R67R affichée, ligne passée En cours → suivi « en-cours » ; photo de test ajoutée au drapeau (documents `images` créés) puis retirée (documents effacés) ; R67R et sa fiche supprimées. Non refait cette fois : essais d'écriture en visiteur (bloqués par l'outil) — règles `produits`, `vitrine`, `commandes` inchangées depuis leurs tests.
+
 ## Reste à faire
+
+- Essayer depuis un téléphone au stand (peu de réseau) : première ouverture, puis deuxième (doit être quasi immédiate).
 
 - Vérifier la v6 en ligne (onglet Impressions sur téléphone : « Je m'en occupe », « Démarrer », « Terminé »), puis supprimer toute commande de test.
 - Essayer le bouton SMS depuis un vrai téléphone (le message doit arriver pré-rempli ; sur certains iPhone anciens, le texte peut ne pas se remplir : utiliser « Copier »).
