@@ -4,11 +4,11 @@ Mémoire entre les sessions de travail : à lire avant toute modification. Prime
 
 ## Reprendre dans un nouveau chat (lire en premier)
 
-État au 10/12/2026 : **v7.20 (`?v=36`), chargement accéléré (photos dans la collection `images`, voir « Chargement rapide »), 60 calibres (9 mm 108 et .22 LR Grande autres que 300 retirés le 10/12), barème v7 : la taille suit la coque Layer51, pas le poids**. Voir « Décisions » (barème v7) et « Mises à jour ».
+État au 10/12/2026 : **v7.21 (`?v=37`), page de commande sans SDK au démarrage, chargement accéléré (photos dans la collection `images`, voir « Chargement rapide »), 60 calibres (9 mm 108 et .22 LR Grande autres que 300 retirés le 10/12), barème v7 : la taille suit la coque Layer51, pas le poids**. Voir « Décisions » (barème v7) et « Mises à jour ».
 
 1. Cloner `Goombana67/boites-apt` (dépôt public, branche `main`, publié tel quel par GitHub Pages, pas de compilation). Pousser avec `git -c push.negotiate=true push`.
 2. Pour situer le code : section « Fichiers » ci-dessous. Admin = `admin.html` + `js/admin.js` (onglets Commandes, Impressions, Stock, Photos, Saisie, Réglages). Client = `index.html` + `js/commande.js`. Suivi de commande (étapes, modèles de message) = `js/suivi.js`. Composition d'une boîte = `js/panier.js`. Aperçu du couvercle = `js/apercu.js`. Styles = `css/style.css` (commun + client) et `css/admin.css`.
-3. **Après chaque modification de CSS/JS : augmenter le numéro de version partout** (`sed -i 's/?v=36/?v=37/g' index.html admin.html js/*.js`), sinon les téléphones gardent l'ancienne version.
+3. **Après chaque modification de CSS/JS : augmenter le numéro de version partout** (`sed -i 's/?v=37/?v=38/g' index.html admin.html js/*.js sw.js`, **sw.js compris**), sinon les téléphones gardent l'ancienne version.
 4. **Aperçu local sans toucher aux vraies données** : `python3 outils/maquette/rendu.py '[["imp","admin.html",390,844,"document.querySelector(\"[data-onglet=imprimer]\").click()"],["client","index.html",390,844,""]]'` → captures dans `outils/maquette/captures/`, liste des erreurs JS affichée. Données inventées dans `rendu.py` (3 commandes, imprimeurs Yoann/Florian/Bernard), Firebase remplacé par des faux modules. Pratique et économe pour vérifier une mise en page avant de publier.
 5. **Vérification en ligne** : page de commande vérifiable sans connexion. L'admin exige une connexion Google d'un admin : par le Chrome de Yoann (extension Claude, déjà connecté) ou par le navigateur intégré de l'appli si Yoann s'y est connecté. Les mots de passe restent à Yoann. Commandes de test : données inventées, à supprimer ensuite ; ne jamais toucher aux vraies commandes ni à l'article de stock réel.
 6. **Règles Firestore** : modifier `firestore.rules`, puis les publier dans la console Firebase (Firestore → Règles), en remplaçant le texte de l'éditeur, par exemple en JS : `document.querySelector('.cm-content').cmView.view.dispatch({changes:{from:0,to:view.state.doc.length,insert:TEXTE}})`, puis « Publier ». Yoann autorise à cliquer soi-même sur « Publier » (09/12/2026). Garder la console identique au fichier. **Publier les règles avant de pousser du code qui en dépend.** Attention à la limite de 1 000 expressions par requête (voir « 10 lignes maximum »).
@@ -37,6 +37,7 @@ Mémoire entre les sessions de travail : à lire avant toute modification. Prime
 - `js/commun.js` : vocabulaire (statuts, couvercles), limites, prix, téléphone, visuels neutres.
 - `js/config.js` : configuration web Firebase (publique par conception, pas un secret).
 - `js/firebase.js` : SDK complet (admin, avec cache local) ; `js/firebase-lite.js` : SDK léger (page de commande). Même version, à changer ensemble (plus `firebase-auth` dans `js/admin.js`).
+- `js/firestore-rest.js` : lectures de la page de commande sans SDK (API web Firestore) ; `FS_LECTURE` imite getDocs/getDoc pour commun.js. Le petit script en tête d'`index.html` lance ces lectures dès le début (projet et clé recopiés de `js/config.js` : à changer ensemble).
 - `js/images.js` : photos (`srcPhoto`, chargement à l'affichage, cache, `enregistrerImage`, `supprimerImage`, `reduireImage`).
 - `sw.js` : service worker (fichiers du site gardés sur le téléphone).
 - `img/produits/mini/` : miniatures 320 px des photos du site (à refaire si une photo de `img/produits/` change).
@@ -181,7 +182,14 @@ Constat (Yoann) : page de commande et admin lentes sur téléphone, parfois plus
 - **Admin** : catalogue construit depuis les abonnements temps réel (plus de seconde lecture) ; **cache local Firestore** (IndexedDB) : à la réouverture, tout s'affiche aussitôt depuis le téléphone puis se met à jour (mesuré : commandes affichées en < 0,8 s). Contrôle admin d'abord dans le cache. **La déconnexion efface ce cache** (données clients sur le téléphone).
 - **Service worker** (`sw.js`, actif seulement sur github.io) : pages HTML réseau d'abord (copie gardée si pas de réponse en 4 s), fichiers `?v=N`, polices et SDK Firebase gardés, photos `img/` gardées puis rafraîchies. Firestore, connexion Google et ntfy jamais interceptés. Une nouvelle version = nouveau `?v=N`, donc pas de vieux fichier.
 - Préconnexions (Firestore, gstatic) et `modulepreload` de tous les modules dans `index.html` et `admin.html` : les scripts arrivent ensemble au lieu d'en cascade. **Si un module est ajouté, l'ajouter aussi à cette liste.**
-- Maquette locale : `fs.js` imite aussi le SDK lite et le cache ; `rendu.py` contient une photo `fs:demo`.
+- Maquette locale : `fs.js` imite aussi le SDK lite et le cache ; `rendu.py` contient une photo `fs:demo` et imite l'API web Firestore (lectures de la page de commande).
+
+**Deuxième passe (v7.21, `?v=37`), pour un réseau très faible :**
+- **Plus de SDK Firebase au démarrage de la page de commande** : catalogue, bandeau, photos et suivi lus par l'API web de Firestore (`js/firestore-rest.js`, mêmes règles). Le SDK lite (~75 Ko compressés + une connexion à gstatic) n'est téléchargé que pour envoyer une commande, et commence en arrière-plan dès que le visiteur touche la page de commande (`precharger`). S'il n'arrive pas à l'envoi : message « connexion trop faible », rien n'est perdu.
+- **Lecture du catalogue lancée par un petit script en tête d'`index.html`**, avant même les scripts : les données arrivent pendant le téléchargement du code (mesuré : requêtes parties à 0,18 s, reçues à 0,26 s, fibre).
+- **Service worker** : à l'installation, tous les fichiers de la page de commande (scripts, styles, polices, miniatures, SDK lite) sont mis de côté → 2e visite servie depuis le téléphone (vérifié : 18 fichiers sur 19). Catalogue : réseau d'abord ; **si le réseau ne répond pas en 3 s, dernière copie reçue** (prix éventuellement d'une visite précédente : changement de prix rare, accepté). Pages HTML : copie si pas de réponse en 2,5 s. Les fichiers d'une ancienne version `?v=` sont retirés du cache.
+- **Miniatures plus légères** : photos du site 280 px (10-14 Ko), photos Firestore 300 px / 16 Ko max (10-15 Ko, refaites le 10/12 ; cache `boites-apt-images-3`).
+- Écarté volontairement : recoupe des polices (gain 10 %, risque de caractère manquant) ; minification / regroupement des scripts (gain ~10 Ko compressés, mais ajoute une étape de construction à ne jamais oublier).
 
 ## Tests réalisés le 08/12/2026 (en ligne, affichage 390 px de large)
 
@@ -267,6 +275,8 @@ Constat (Yoann) : page de commande et admin lentes sur téléphone, parfois plus
   - 10/12 : 9 mm Normale 108 et .22 LR Grande 210/224/240/316 retirés (Firestore, admin, Chrome de Yoann). Vérifié en ligne : « Compose ta boîte » 9 mm → Normale 10 € (50, 60, 72) ; .22 LR → Grande 20 € (300). Commandes et stock non concernés.
 
 - 10/12/2026 (v7.20, `?v=35` puis `?v=36`) : chargement rapide (voir section dédiée). Règle `images` publiée (par Yoann, 11h26) avant la migration. Testé en ligne : page de commande à 375 px (catalogue, bandeau, miniatures, visionneuse en photo complète, aucune erreur) ; commande de test R67R envoyée (SDK lite) ; visiteur : lecture des commandes et liste des `images` refusées, fiche de suivi lisible ; admin (Chrome de Yoann, largeur PC) : R67R affichée, ligne passée En cours → suivi « en-cours » ; photo de test ajoutée au drapeau (documents `images` créés) puis retirée (documents effacés) ; R67R et sa fiche supprimées. Non refait cette fois : essais d'écriture en visiteur (bloqués par l'outil) — règles `produits`, `vitrine`, `commandes` inchangées depuis leurs tests.
+
+- 10/12/2026 (v7.21, `?v=37`) : deuxième passe réseau faible (voir « Chargement rapide »). Testé en ligne à 375 px, cache vidé : aucun fichier gstatic au démarrage, catalogue affiché ; commande de test J7FX (SDK chargé au premier appui) ; suivi J7FX trouvé, ZZZZ « aucune commande » ; 2e visite servie par le service worker. Miniatures Firestore refaites (15). J7FX et sa fiche supprimées depuis l'admin ; vraies commandes BU4F, C5HJ, GX7H intactes. Essais d'écriture en visiteur toujours bloqués par l'outil (règles inchangées).
 
 ## Reste à faire
 
