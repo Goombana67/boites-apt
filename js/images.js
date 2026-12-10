@@ -2,14 +2,14 @@
 // Une photo est :
 //  - un chemin du site (« img/produits/x.jpg ») : sa miniature est « img/produits/mini/x.jpg » ;
 //  - une référence « fs:ID » vers la collection Firestore « images » : photo complète dans images/ID,
-//    miniature (360 px) dans images/ID-mini. Ces documents ne changent jamais (nouvelle photo = nouvel ID) ;
+//    miniature (300 px, 16 Ko max) dans images/ID-mini. Ces documents ne changent jamais (nouvelle photo = nouvel ID) ;
 //  - une ancienne photo intégrée (« data:… »), affichée telle quelle.
 // Les photos « fs: » ne sont téléchargées que lorsqu'elles apparaissent à l'écran, puis gardées
 // dans le cache du navigateur : à la visite suivante, elles s'affichent sans réseau.
 
 const VIDE = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
 const PREFIXE = "fs:";
-const CACHE = "boites-apt-images-2";
+const CACHE = "boites-apt-images-3";
 const echap = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
 export const estRef = (u) => typeof u === "string" && u.startsWith(PREFIXE);
@@ -25,7 +25,7 @@ export function srcPhoto(u, mini = false) {
 let lireDoc = null; // (id) => Promise<string|null> : data URL du document images/id
 const enCours = new Map(); // clé → Promise<string|null> (adresse à mettre dans src)
 
-// Anciennes versions du cache de photos : effacées (miniatures agrandies le 10/12/2026).
+// Anciennes versions du cache de photos : effacées (miniatures refaites le 10/12/2026).
 try { if ("caches" in self) caches.keys().then((ks) => ks.filter((k) => k.startsWith("boites-apt-images-") && k !== CACHE).forEach((k) => caches.delete(k))); } catch { /* sans conséquence */ }
 async function depuisCache(cle) {
   try {
@@ -76,11 +76,12 @@ function charger(img) {
   });
 }
 
-// À appeler une fois par page : surveille les <img data-fs> ajoutées et les charge quand elles approchent de l'écran.
+// À appeler une fois par page : surveille les <img data-fs> ajoutées et les charge quand elles approchent de l'écran
+// (peu de marge sur les côtés : avec peu de réseau, les photos visibles du bandeau passent d'abord).
 export function activerImages(lecteur) {
   lireDoc = lecteur;
   const io = "IntersectionObserver" in window
-    ? new IntersectionObserver((entrees) => entrees.forEach((e) => { if (e.isIntersecting) { io.unobserve(e.target); charger(e.target); } }), { rootMargin: "400px 400px" })
+    ? new IntersectionObserver((entrees) => entrees.forEach((e) => { if (e.isIntersecting) { io.unobserve(e.target); charger(e.target); } }), { rootMargin: "300px 40px" })
     : null;
   const voir = (racine) => {
     const imgs = racine.matches?.("img[data-fs]") ? [racine] : [...(racine.querySelectorAll?.("img[data-fs]") || [])];
@@ -118,7 +119,7 @@ export async function reduireImage(source, cote = 800, poidsKo = 150) {
 // Enregistre une photo (data URL déjà réduite) et sa miniature dans « images ». Renvoie la référence « fs:ID ».
 // fs = { db, collection, doc, writeBatch } du SDK Firestore de la page.
 export async function enregistrerImage(fs, data) {
-  const mini = await reduireImage(data, 360, 32);
+  const mini = await reduireImage(data, 300, 16);
   const ref = fs.doc(fs.collection(fs.db, "images"));
   const lot = fs.writeBatch(fs.db);
   lot.set(ref, { photo: data });

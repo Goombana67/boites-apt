@@ -3,25 +3,34 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <script>
+    // Lecture du catalogue lancée tout de suite, pendant que les scripts se téléchargent (reprise par js/firestore-rest.js).
+    // Mêmes valeurs publiques que js/config.js (projet et clé web Firebase) : à changer ensemble.
+    (function () {
+      if (!window.fetch || !window.Promise) return;
+      var b = "https://firestore.googleapis.com/v1/projects/boites-apt/databases/(default)/documents/", k = "key=AIzaSyDQP4p-nGJ9QwbCSJdS_2OQQbNhex7Cle0";
+      var lire = function (u) { return fetch(u).then(function (r) { if (r.status === 404) return null; if (!r.ok) throw new Error(r.status); return r.json(); }); };
+      var l = window.__lectures = {};
+      ["produits", "calibres", "vitrine"].forEach(function (c) { l[c] = lire(b + c + "?pageSize=300&" + k); l[c].catch(function () {}); });
+      l["parametres/general"] = lire(b + "parametres/general?" + k); l["parametres/general"].catch(function () {});
+    })();
+  </script>
   <title>Boîtes APT — Commande de boîtes à munitions</title>
   <meta name="description" content="Boîtes à munitions imprimées en 3D pour les licenciés de l'APT Obernai. Retrait et paiement au stand.">
   <meta name="theme-color" content="#2f5a2c">
   <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
   <link rel="preload" href="fonts/big-shoulders-stencil-display-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="css/style.css?v=36">
-  <!-- Chargement rapide : connexions ouvertes et scripts demandés tous ensemble dès le début (au lieu d'un par un). -->
+  <link rel="stylesheet" href="css/style.css?v=37">
+  <!-- Chargement rapide : connexion ouverte et scripts demandés tous ensemble dès le début (au lieu d'un par un). -->
   <link rel="preconnect" href="https://firestore.googleapis.com" crossorigin>
-  <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
-  <link rel="modulepreload" href="js/commande.js?v=36">
-  <link rel="modulepreload" href="js/firebase-lite.js?v=36">
-  <link rel="modulepreload" href="js/config.js?v=36">
-  <link rel="modulepreload" href="js/images.js?v=36">
-  <link rel="modulepreload" href="js/commun.js?v=36">
-  <link rel="modulepreload" href="js/apercu.js?v=36">
-  <link rel="modulepreload" href="js/panier.js?v=36">
-  <link rel="modulepreload" href="js/suivi.js?v=36">
-  <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js">
-  <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore-lite.js">
+  <link rel="modulepreload" href="js/commande.js?v=37">
+  <link rel="modulepreload" href="js/firestore-rest.js?v=37">
+  <link rel="modulepreload" href="js/config.js?v=37">
+  <link rel="modulepreload" href="js/images.js?v=37">
+  <link rel="modulepreload" href="js/commun.js?v=37">
+  <link rel="modulepreload" href="js/apercu.js?v=37">
+  <link rel="modulepreload" href="js/panier.js?v=37">
+  <link rel="modulepreload" href="js/suivi.js?v=37">
 </head>
 <body class="client">
   <header class="bandeau">
@@ -116,6 +125,6 @@
 
   <footer class="pied">Boîtes APT · stand de tir APT Obernai</footer>
 
-  <script type="module" src="js/commande.js?v=36"></script>
+  <script type="module" src="js/commande.js?v=37"></script>
 </body>
 </html>

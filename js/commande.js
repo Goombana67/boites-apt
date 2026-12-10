@@ -1,18 +1,23 @@
 // Page de commande publique.
-import { db, collection, doc, getDoc, getDocs, writeBatch, serverTimestamp } from "./firebase-lite.js?v=36";
-import { ntfy } from "./config.js?v=36";
-import { activerImages, srcPhoto } from "./images.js?v=36";
-import { brancherFirestore, esc, chargerCatalogue, visuelProduit, photosDe, normTel, genNumero, totalLignes, libelleTotal, LIMITES, contenance, FAMILLES, chargerVitrine, vitrineParDefaut, estSurMesure, OBJET_LIGNE, famillesDe, calibresEnVente, estBoite, TAILLES, formeDuProduit, optionsContenance, calibreSeul, groupesCalibres, prixBoite, fourchettePrix, euros } from "./commun.js?v=36";
-import { creerConfigurateur, rendrePanier, lignesPourEnvoi, detailLigne, pastillesLigne } from "./panier.js?v=36";
-import { ETAPES } from "./suivi.js?v=36";
+import { FS_LECTURE, lireDocument } from "./firestore-rest.js?v=37";
+import { ntfy } from "./config.js?v=37";
+import { activerImages, srcPhoto } from "./images.js?v=37";
+import { brancherFirestore, esc, chargerCatalogue, visuelProduit, photosDe, normTel, genNumero, totalLignes, libelleTotal, LIMITES, contenance, FAMILLES, chargerVitrine, vitrineParDefaut, estSurMesure, OBJET_LIGNE, famillesDe, calibresEnVente, estBoite, TAILLES, formeDuProduit, optionsContenance, calibreSeul, groupesCalibres, prixBoite, fourchettePrix, euros } from "./commun.js?v=37";
+import { creerConfigurateur, rendrePanier, lignesPourEnvoi, detailLigne, pastillesLigne } from "./panier.js?v=37";
+import { ETAPES } from "./suivi.js?v=37";
 
 const $ = (id) => document.getElementById(id);
 // Fichiers du site gardés sur le téléphone (voir sw.js) : ouverture rapide, même avec peu de réseau.
 if ("serviceWorker" in navigator && location.hostname.endsWith("github.io")) {
   addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch((e) => console.warn("sw", e)));
 }
-brancherFirestore({ db, collection, doc, getDoc, getDocs });
-activerImages(async (id) => { const s = await getDoc(doc(db, "images", id)); return s.exists() ? s.data().photo : null; });
+// Lectures sans SDK (affichage immédiat) ; le SDK Firebase n'est téléchargé que pour envoyer une commande,
+// et commence à se charger en arrière-plan dès que le visiteur compose sa boîte.
+brancherFirestore(FS_LECTURE);
+activerImages(async (id) => (await lireDocument(`images/${id}`))?.photo ?? null);
+let sdk = null;
+const chargerSdk = () => (sdk ??= import("./firebase-lite.js?v=37").catch((e) => { sdk = null; throw e; }));
+const precharger = () => { chargerSdk().catch(() => { /* réessayé à l'envoi */ }); };
 const CLE = "boites-apt-panier";
 let lignes = [];
 try { lignes = JSON.parse(sessionStorage.getItem(CLE) || "[]"); } catch { lignes = []; }
@@ -35,6 +40,10 @@ async function demarrer() {
   if (p.messageAccueil) { $("message-accueil").textContent = p.messageAccueil; $("message-accueil").hidden = false; }
   if (p.commandesOuvertes === false) { $("ferme").hidden = false; return; }
   $("ouvert").hidden = false;
+  // Le SDK d'envoi se télécharge dès que le visiteur commence à composer (bien avant qu'il ait fini de remplir).
+  if (lignes.length) precharger();
+  $("ouvert").addEventListener("pointerdown", precharger, { once: true, passive: true });
+  $("ouvert").addEventListener("focusin", precharger, { once: true });
 
   const actifs = catalogue.produits.filter((x) => x.actif !== false);
   // Vitrine : les photos de boîtes déjà imprimées, en tête de page.
@@ -278,6 +287,14 @@ $("coordonnees").addEventListener("submit", async (e) => {
 
   bouton.disabled = true;
   bouton.textContent = "Envoi en cours…";
+  let db, doc, writeBatch, serverTimestamp;
+  try { ({ db, doc, writeBatch, serverTimestamp } = await chargerSdk()); }
+  catch (err) {
+    console.error(err);
+    bouton.disabled = false;
+    bouton.textContent = "Envoyer ma commande";
+    return alerteCoord("La commande n'est pas partie : la connexion est trop faible. Vérifie ton réseau et touche de nouveau « Envoyer ma commande ».");
+  }
 
   const envoi = lignesPourEnvoi(lignes);
   const { connu, aConfirmer } = totalLignes(envoi);
@@ -382,7 +399,7 @@ async function montrerSuivi(saisie) {
   }
   zone.innerHTML = `<p class="note">Recherche…</p>`;
   let s;
-  try { s = await getDoc(doc(db, "suivi", numero)); }
+  try { const d = await lireDocument(`suivi/${numero}`); s = { exists: () => d !== null, data: () => d }; }
   catch (err) { console.error(err); zone.innerHTML = `<p class="suivi-erreur">Le suivi ne s'est pas chargé. Vérifie ta connexion et réessaie.</p>`; return; }
   if (!s.exists()) {
     zone.innerHTML = `<p class="suivi-erreur">Aucune commande ${esc(numero)}. Vérifie le numéro (il n'y a jamais de 0, O, 1, I ni L). Si tu as commandé au stand, demande à Yoann ou Florian.</p>`;

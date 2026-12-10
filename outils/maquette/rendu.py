@@ -32,6 +32,26 @@ H = functools.partial(http.server.SimpleHTTPRequestHandler, directory=racine)
 H.log_message = lambda *a: None
 srv = http.server.ThreadingHTTPServer(("127.0.0.1", 8765), H); threading.Thread(target=srv.serve_forever, daemon=True).start()
 def mod(route, f): route.fulfill(status=200, content_type="text/javascript", body=open(os.path.join(ici, f)).read())
+# Faux Firestore REST (lectures de la page de commande, js/firestore-rest.js) à partir des mêmes données inventées.
+def _val(v):
+    if v is None: return {"nullValue": None}
+    if isinstance(v, bool): return {"booleanValue": v}
+    if isinstance(v, int): return {"integerValue": str(v)}
+    if isinstance(v, float): return {"doubleValue": v}
+    if isinstance(v, str): return {"stringValue": v}
+    if isinstance(v, list): return {"arrayValue": {"values": [_val(x) for x in v]}}
+    if isinstance(v, dict): return {"mapValue": {"fields": {k: _val(x) for k, x in v.items()}}}
+    return {"stringValue": str(v)}
+def _docrest(col, x): return {"name": f"projects/p/databases/(default)/documents/{col}/{x.get('id', '')}", "fields": {k: _val(v) for k, v in x.items() if k != "id"}}
+def rest(route):
+    from urllib.parse import urlparse, unquote
+    chemin = unquote(urlparse(route.request.url).path).split("/documents/", 1)[1].split("/")
+    entete = {"Access-Control-Allow-Origin": "*"}
+    if len(chemin) == 1:
+        return route.fulfill(status=200, content_type="application/json", headers=entete, body=json.dumps({"documents": [_docrest(chemin[0], x) for x in D.get(chemin[0], [])]}))
+    x = next((y for y in D.get(chemin[0], []) if y.get("id") == chemin[1]), None)
+    if x is None: return route.fulfill(status=404, content_type="application/json", headers=entete, body="{}")
+    route.fulfill(status=200, content_type="application/json", headers=entete, body=json.dumps(_docrest(chemin[0], x)))
 with sync_playwright() as p:
     chrome = shutil.which("google-chrome")
     nav = p.chromium.launch(executable_path=chrome, args=["--no-sandbox"]) if chrome else p.chromium.launch(args=["--no-sandbox"])
@@ -41,6 +61,7 @@ with sync_playwright() as p:
         page.add_init_script(f"window.__DONNEES = {json.dumps(D)};")
         page.route("**/firebase-firestore.js", lambda r: mod(r, "fs.js"))
         page.route("**/firebase-firestore-lite.js", lambda r: mod(r, "fs.js"))
+        page.route("https://firestore.googleapis.com/**", rest)
         page.route("**/firebase-app.js", lambda r: mod(r, "app.js"))
         page.route("**/firebase-auth.js", lambda r: mod(r, "auth.js"))
         erreurs = []
