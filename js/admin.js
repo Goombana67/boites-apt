@@ -6,14 +6,14 @@ import {
 import {
   app, db, collection, doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc, onSnapshot, query, orderBy, serverTimestamp,
   runTransaction, writeBatch, increment, getDocFromCache, viderCacheLocal,
-} from "./firebase.js?v=35";
+} from "./firebase.js?v=36";
 import {
   esc, euros, fmtTel, normTel, genNumero, totalLignes, dateFr, construireCatalogue, brancherFirestore, visuelProduit, srcPhoto,
   famillesDe, photosDe, pastille, reduireImage, vitrineParDefaut, VITRINE_MAX, apercuCouvercle, formeDuProduit, contenance, TAILLES, calibreSeul, choixDeLigne, nombresContenance, STATUTS, PARAMETRES_DEFAUT, LIMITES, FAMILLES,
-} from "./commun.js?v=35";
-import { creerConfigurateur, rendrePanier, lignesPourEnvoi, detailLigne, pastillesLigne } from "./panier.js?v=35";
-import { activerImages, enregistrerImage, supprimerImage, estRef } from "./images.js?v=35";
-import { ETAPES, etapeDe, libelleEtape, suiviPublic, lienSuivi, MODELES_DEFAUT, remplirModele } from "./suivi.js?v=35";
+} from "./commun.js?v=36";
+import { creerConfigurateur, rendrePanier, lignesPourEnvoi, detailLigne, pastillesLigne } from "./panier.js?v=36";
+import { activerImages, enregistrerImage, supprimerImage, estRef } from "./images.js?v=36";
+import { ETAPES, etapeDe, libelleEtape, suiviPublic, lienSuivi, MODELES_DEFAUT, remplirModele } from "./suivi.js?v=36";
 
 const $ = (id) => document.getElementById(id);
 // Fichiers du site gardés sur le téléphone (voir sw.js) : ouverture rapide, même avec peu de réseau.

@@ -1,10 +1,10 @@
 // Page de commande publique.
-import { db, collection, doc, getDoc, getDocs, writeBatch, serverTimestamp } from "./firebase-lite.js?v=35";
-import { ntfy } from "./config.js?v=35";
-import { activerImages, srcPhoto } from "./images.js?v=35";
-import { brancherFirestore, esc, chargerCatalogue, visuelProduit, photosDe, normTel, genNumero, totalLignes, libelleTotal, LIMITES, contenance, FAMILLES, chargerVitrine, vitrineParDefaut, estSurMesure, OBJET_LIGNE, famillesDe, calibresEnVente, estBoite, TAILLES, formeDuProduit, optionsContenance, calibreSeul, groupesCalibres, prixBoite, fourchettePrix, euros } from "./commun.js?v=35";
-import { creerConfigurateur, rendrePanier, lignesPourEnvoi, detailLigne, pastillesLigne } from "./panier.js?v=35";
-import { ETAPES } from "./suivi.js?v=35";
+import { db, collection, doc, getDoc, getDocs, writeBatch, serverTimestamp } from "./firebase-lite.js?v=36";
+import { ntfy } from "./config.js?v=36";
+import { activerImages, srcPhoto } from "./images.js?v=36";
+import { brancherFirestore, esc, chargerCatalogue, visuelProduit, photosDe, normTel, genNumero, totalLignes, libelleTotal, LIMITES, contenance, FAMILLES, chargerVitrine, vitrineParDefaut, estSurMesure, OBJET_LIGNE, famillesDe, calibresEnVente, estBoite, TAILLES, formeDuProduit, optionsContenance, calibreSeul, groupesCalibres, prixBoite, fourchettePrix, euros } from "./commun.js?v=36";
+import { creerConfigurateur, rendrePanier, lignesPourEnvoi, detailLigne, pastillesLigne } from "./panier.js?v=36";
+import { ETAPES } from "./suivi.js?v=36";
 
 const $ = (id) => document.getElementById(id);
 // Fichiers du site gardés sur le téléphone (voir sw.js) : ouverture rapide, même avec peu de réseau.

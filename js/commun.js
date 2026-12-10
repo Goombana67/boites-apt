@@ -1,6 +1,6 @@
 // Fonctions et vocabulaire communs aux deux pages.
-import { srcPhoto } from "./images.js?v=35";
-export { srcPhoto, reduireImage } from "./images.js?v=35";
+import { srcPhoto } from "./images.js?v=36";
+export { srcPhoto, reduireImage } from "./images.js?v=36";
 
 // Accès Firestore branché par la page : SDK léger (lite) pour la commande, SDK complet pour l'admin.
 let FS = null;
@@ -105,8 +105,8 @@ export function photosDe(produit) {
 }
 
 // Teintes, pastilles et aperçu du couvercle : voir apercu.js (module sans dépendance).
-export { teinte, estPaillete, estBrillant, estClair, pastille, apercuCouvercle, formeDuProduit, etiquetteCalibre, definirTeintes } from "./apercu.js?v=35";
-import { definirTeintes, formeDuProduit as forme_ } from "./apercu.js?v=35";
+export { teinte, estPaillete, estBrillant, estClair, pastille, apercuCouvercle, formeDuProduit, etiquetteCalibre, definirTeintes } from "./apercu.js?v=36";
+import { definirTeintes, formeDuProduit as forme_ } from "./apercu.js?v=36";
 
 // Contenance d'une taille de boîte pour un calibre (texte, ex. « 50 » ou « 20 ou 25 »), ou "" si inconnue.
 export const TAILLES = [["mini", "Mini"], ["petite", "Petite"], ["normale", "Normale"], ["grande", "Grande"]];
