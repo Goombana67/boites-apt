@@ -26,7 +26,7 @@ D["parametres"] = [dict(id="general", **D["parametres_general"])]
 # Photo enregistrée dans Firestore (« fs:demo », collection images) : vérifie le chargement différé des photos.
 import base64
 _b64 = lambda f: "data:image/jpeg;base64," + base64.b64encode(open(f"{racine}/{f}", "rb").read()).decode()
-D["images"] = [dict(id="demo", photo=_b64("img/produits/normale-308.jpg")), dict(id="demo-mini", photo=_b64("img/produits/mini/normale-308.jpg"))]
+D["images"] = [dict(id="demo", photo=_b64("img/produits/normale-308.jpg")), dict(id="demo-mini", photo=_b64("img/produits/mini/normale-308.jpg")), dict(id="demo-micro", photo=_b64("img/produits/micro/normale-308.jpg"))]
 D["produits"] = [dict(x, photos=["fs:demo"] + list(x.get("photos") or [])) if i == 0 else x for i, x in enumerate(D["produits"])]
 H = functools.partial(http.server.SimpleHTTPRequestHandler, directory=racine)
 H.log_message = lambda *a: None

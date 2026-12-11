@@ -1,6 +1,6 @@
 // Fonctions et vocabulaire communs aux deux pages.
-import { srcPhoto } from "./images.js?v=38";
-export { srcPhoto, reduireImage } from "./images.js?v=38";
+import { srcPhoto } from "./images.js?v=39";
+export { srcPhoto, reduireImage } from "./images.js?v=39";
 
 // Accès Firestore branché par la page : SDK léger (lite) pour la commande, SDK complet pour l'admin.
 let FS = null;
@@ -105,8 +105,8 @@ export function photosDe(produit) {
 }
 
 // Teintes, pastilles et aperçu du couvercle : voir apercu.js (module sans dépendance).
-export { teinte, estPaillete, estBrillant, estClair, pastille, apercuCouvercle, formeDuProduit, etiquetteCalibre, definirTeintes } from "./apercu.js?v=38";
-import { definirTeintes, formeDuProduit as forme_ } from "./apercu.js?v=38";
+export { teinte, estPaillete, estBrillant, estClair, pastille, apercuCouvercle, formeDuProduit, etiquetteCalibre, definirTeintes } from "./apercu.js?v=39";
+import { definirTeintes, formeDuProduit as forme_ } from "./apercu.js?v=39";
 
 // Contenance d'une taille de boîte pour un calibre (texte, ex. « 50 » ou « 20 ou 25 »), ou "" si inconnue.
 export const TAILLES = [["mini", "Mini"], ["petite", "Petite"], ["normale", "Normale"], ["grande", "Grande"]];
@@ -224,9 +224,9 @@ export function visuelDrapeau() {
 // Visuel d'un produit : ses photos (défilables si plusieurs), sinon une illustration neutre.
 export function visuelProduit(p) {
   const ph = photosDe(p);
-  if (ph.length === 1) return `<img ${srcPhoto(ph[0], true)} alt="${esc(p.nom)}" loading="lazy">`;
+  if (ph.length === 1) return `<img ${srcPhoto(ph[0], "micro")} alt="${esc(p.nom)}" loading="lazy">`;
   if (ph.length > 1) {
-    return `<span class="galerie">${ph.map((u, i) => `<img ${srcPhoto(u, true)} alt="${esc(p.nom)} – photo ${i + 1}" loading="lazy">`).join("")}</span>` +
+    return `<span class="galerie">${ph.map((u, i) => `<img ${srcPhoto(u, "micro")} alt="${esc(p.nom)} – photo ${i + 1}" loading="lazy">`).join("")}</span>` +
       `<span class="galerie-points" aria-hidden="true">${ph.map(() => "<i></i>").join("")}</span>`;
   }
   if (p.id === "drapeau") return visuelDrapeau();

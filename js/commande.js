@@ -1,10 +1,10 @@
 // Page de commande publique.
-import { FS_LECTURE, lireDocument } from "./firestore-rest.js?v=38";
-import { ntfy } from "./config.js?v=38";
-import { activerImages, srcPhoto } from "./images.js?v=38";
-import { brancherFirestore, esc, chargerCatalogue, visuelProduit, photosDe, normTel, genNumero, totalLignes, libelleTotal, LIMITES, contenance, FAMILLES, chargerVitrine, vitrineParDefaut, estSurMesure, OBJET_LIGNE, famillesDe, calibresEnVente, estBoite, TAILLES, formeDuProduit, optionsContenance, calibreSeul, groupesCalibres, prixBoite, fourchettePrix, euros } from "./commun.js?v=38";
-import { creerConfigurateur, rendrePanier, lignesPourEnvoi, detailLigne, pastillesLigne } from "./panier.js?v=38";
-import { ETAPES } from "./suivi.js?v=38";
+import { FS_LECTURE, lireDocument } from "./firestore-rest.js?v=39";
+import { ntfy } from "./config.js?v=39";
+import { activerImages, srcPhoto } from "./images.js?v=39";
+import { brancherFirestore, esc, chargerCatalogue, visuelProduit, photosDe, normTel, genNumero, totalLignes, libelleTotal, LIMITES, contenance, FAMILLES, chargerVitrine, vitrineParDefaut, estSurMesure, OBJET_LIGNE, famillesDe, calibresEnVente, estBoite, TAILLES, formeDuProduit, optionsContenance, calibreSeul, groupesCalibres, prixBoite, fourchettePrix, euros } from "./commun.js?v=39";
+import { creerConfigurateur, rendrePanier, lignesPourEnvoi, detailLigne, pastillesLigne } from "./panier.js?v=39";
+import { ETAPES } from "./suivi.js?v=39";
 
 const $ = (id) => document.getElementById(id);
 // Fichiers du site gardés sur le téléphone (voir sw.js) : ouverture rapide, même avec peu de réseau.
@@ -16,7 +16,7 @@ if ("serviceWorker" in navigator && location.hostname.endsWith("github.io")) {
 brancherFirestore(FS_LECTURE);
 activerImages(async (id) => (await lireDocument(`images/${id}`))?.photo ?? null);
 let sdk = null;
-const chargerSdk = () => (sdk ??= import("./firebase-lite.js?v=38").catch((e) => { sdk = null; throw e; }));
+const chargerSdk = () => (sdk ??= import("./firebase-lite.js?v=39").catch((e) => { sdk = null; throw e; }));
 const precharger = () => { chargerSdk().catch(() => { /* réessayé à l'envoi */ }); };
 const CLE = "boites-apt-panier";
 let lignes = [];
@@ -190,7 +190,7 @@ function afficherVitrine(vitrine) {
     const plus = photos.length > VITRINE_MAX && i === VITRINE_MAX - 1;
     return `<button type="button" class="vitrine-photo${plus ? " vitrine-plus" : ""}" data-i="${i}"
       aria-label="${plus ? `Voir toutes les photos (${photos.length})` : `Agrandir : ${esc(p.alt)}`}">
-      <img ${srcPhoto(p.u, true)} alt="">${plus ? `<span class="vitrine-plus-texte" aria-hidden="true"><b>+${reste}</b>photos</span>` : ""}</button>`;
+      <img ${srcPhoto(p.u, "micro")} alt="">${plus ? `<span class="vitrine-plus-texte" aria-hidden="true"><b>+${reste}</b>photos</span>` : ""}</button>`;
   }).join("");
   $("vitrine").hidden = !photos.length;
   $("vitrine").onclick = (e) => {

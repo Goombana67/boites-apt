@@ -10,18 +10,18 @@
 // - Envoi de commande, connexion Google, admin (temps réel), ntfy : jamais interceptés (toujours en direct).
 // Dès l'installation, les fichiers de la page de commande sont mis de côté : la 2e visite s'ouvre sans réseau.
 const VERSION = "boites-apt-site-1";
-const ACTUELLE = new URL("js/commande.js?v=38", self.location).searchParams.get("v");
+const ACTUELLE = new URL("js/commande.js?v=39", self.location).searchParams.get("v");
 const SDK = "https://www.gstatic.com/firebasejs/13.4.0/";
 const PRECHARGES = [
   "./",
-  "css/style.css?v=38",
-  "js/commande.js?v=38", "js/firestore-rest.js?v=38", "js/config.js?v=38", "js/images.js?v=38", "js/commun.js?v=38",
-  "js/apercu.js?v=38", "js/panier.js?v=38", "js/suivi.js?v=38", "js/firebase-lite.js?v=38",
+  "css/style.css?v=39",
+  "js/commande.js?v=39", "js/firestore-rest.js?v=39", "js/config.js?v=39", "js/images.js?v=39", "js/commun.js?v=39",
+  "js/apercu.js?v=39", "js/panier.js?v=39", "js/suivi.js?v=39", "js/firebase-lite.js?v=39",
   "fonts/barlow-latin-400-normal.woff2", "fonts/barlow-latin-600-normal.woff2", "fonts/barlow-latin-700-normal.woff2",
   "fonts/big-shoulders-stencil-display-latin-700-normal.woff2", "fonts/big-shoulders-stencil-display-latin-800-normal.woff2",
   "img/favicon.svg",
-  "img/produits/mini/grande-12ga.jpg", "img/produits/mini/mini-308.jpg", "img/produits/mini/normale-22lr.jpg",
-  "img/produits/mini/normale-308.jpg", "img/produits/mini/petite-223.jpg", "img/produits/mini/petite-357.jpg",
+  "img/produits/micro/grande-12ga.jpg", "img/produits/micro/mini-308.jpg", "img/produits/micro/normale-22lr.jpg",
+  "img/produits/micro/normale-308.jpg", "img/produits/micro/petite-223.jpg", "img/produits/micro/petite-357.jpg",
   `${SDK}firebase-app.js`, `${SDK}firebase-firestore-lite.js`,
 ];
 

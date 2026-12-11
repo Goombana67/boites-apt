@@ -1,8 +1,8 @@
 // Photos du site, sans dépendance à Firebase (le lecteur de documents est branché par chaque page).
 // Une photo est :
-//  - un chemin du site (« img/produits/x.jpg ») : sa miniature est « img/produits/mini/x.jpg » ;
+//  - un chemin du site (« img/produits/x.jpg ») : miniature « img/produits/mini/x.jpg », vignette « img/produits/micro/x.jpg » ;
 //  - une référence « fs:ID » vers la collection Firestore « images » : photo complète dans images/ID,
-//    miniature (300 px, 16 Ko max) dans images/ID-mini. Ces documents ne changent jamais (nouvelle photo = nouvel ID) ;
+//    miniature (300 px, 16 Ko max) dans images/ID-mini, vignette (180 px, 7 Ko max) dans images/ID-micro. Ces documents ne changent jamais (nouvelle photo = nouvel ID) ;
 //  - une ancienne photo intégrée (« data:… »), affichée telle quelle.
 // Les photos « fs: » ne sont téléchargées que lorsqu'elles apparaissent à l'écran, puis gardées
 // dans le cache du navigateur : à la visite suivante, elles s'affichent sans réseau.
@@ -15,10 +15,13 @@ const echap = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": 
 export const estRef = (u) => typeof u === "string" && u.startsWith(PREFIXE);
 export const idRef = (u) => (estRef(u) ? u.slice(PREFIXE.length) : "");
 
-// Attributs « src » d'une balise <img> pour une photo (mini = vignette, sinon photo complète).
-export function srcPhoto(u, mini = false) {
-  if (estRef(u)) return `src="${VIDE}" data-fs="${echap(idRef(u))}"${mini ? ' data-fs-mini=""' : ""}`;
-  if (mini && /^img\/produits\/[^/]+\.jpg$/.test(u || "")) return `src="${echap(u.replace("img/produits/", "img/produits/mini/"))}"`;
+// Attributs « src » d'une balise <img> pour une photo, selon la taille affichée :
+// "micro" = petites vignettes (≈ 80 px : tailles, bandeau), true ou "mini" = miniature (≈ 100-130 px : exemples, galerie),
+// rien = photo complète (visionneuse).
+export function srcPhoto(u, taille = false) {
+  const t = taille === true ? "mini" : taille || "";
+  if (estRef(u)) return `src="${VIDE}" data-fs="${echap(idRef(u))}"${t ? ` data-fs-taille="${t}"` : ""}`;
+  if (t && /^img\/produits\/[^/]+\.jpg$/.test(u || "")) return `src="${echap(u.replace("img/produits/", `img/produits/${t}/`))}"`;
   return `src="${echap(u || "")}"`;
 }
 
@@ -51,9 +54,11 @@ async function telecharger(cle) {
     return URL.createObjectURL(blob);
   } catch { return data; }
 }
-// Adresse affichable d'une image Firestore (cache d'abord, puis réseau ; la miniature retombe sur la photo complète).
-export function adresseImage(id, mini = false) {
-  const cle = mini ? `${id}-mini` : id;
+// Adresse affichable d'une image Firestore (cache d'abord, puis réseau).
+// Taille absente : la vignette retombe sur la miniature, la miniature sur la photo complète.
+const PLUS_GRANDE = { micro: "mini", mini: "" };
+export function adresseImage(id, taille = "") {
+  const cle = taille ? `${id}-${taille}` : id;
   if (!enCours.has(cle)) {
     enCours.set(cle, (async () => {
       const locale = await depuisCache(cle);
@@ -62,7 +67,7 @@ export function adresseImage(id, mini = false) {
         const u = await telecharger(cle);
         if (u) return u;
       } catch (e) { console.error(e); }
-      return mini ? adresseImage(id, false) : null;
+      return taille ? adresseImage(id, PLUS_GRANDE[taille] ?? "") : null;
     })().then((u) => { if (!u) enCours.delete(cle); return u; }));
   }
   return enCours.get(cle);
@@ -71,7 +76,7 @@ export function adresseImage(id, mini = false) {
 function charger(img) {
   if (img.dataset.fsCharge) return;
   img.dataset.fsCharge = "1";
-  adresseImage(img.dataset.fs, img.hasAttribute("data-fs-mini")).then((u) => {
+  adresseImage(img.dataset.fs, img.dataset.fsTaille || "").then((u) => {
     if (u) img.src = u; else delete img.dataset.fsCharge;
   });
 }
@@ -116,23 +121,26 @@ export async function reduireImage(source, cote = 800, poidsKo = 150) {
   throw new Error("photo trop lourde");
 }
 
-// Enregistre une photo (data URL déjà réduite) et sa miniature dans « images ». Renvoie la référence « fs:ID ».
+// Enregistre une photo (data URL déjà réduite), sa miniature et sa vignette dans « images ». Renvoie la référence « fs:ID ».
 // fs = { db, collection, doc, writeBatch } du SDK Firestore de la page.
 export async function enregistrerImage(fs, data) {
   const mini = await reduireImage(data, 300, 16);
+  const micro = await reduireImage(data, 180, 7);
   const ref = fs.doc(fs.collection(fs.db, "images"));
   const lot = fs.writeBatch(fs.db);
   lot.set(ref, { photo: data });
   lot.set(fs.doc(fs.db, "images", `${ref.id}-mini`), { photo: mini });
+  lot.set(fs.doc(fs.db, "images", `${ref.id}-micro`), { photo: micro });
   await lot.commit();
   return PREFIXE + ref.id;
 }
-// Supprime une photo « fs: » (et sa miniature). Sans effet pour les autres photos.
+// Supprime une photo « fs: » (avec sa miniature et sa vignette). Sans effet pour les autres photos.
 export async function supprimerImage(fs, u) {
   if (!estRef(u)) return;
   const id = idRef(u);
   const lot = fs.writeBatch(fs.db);
   lot.delete(fs.doc(fs.db, "images", id));
   lot.delete(fs.doc(fs.db, "images", `${id}-mini`));
+  lot.delete(fs.doc(fs.db, "images", `${id}-micro`));
   await lot.commit();
 }
