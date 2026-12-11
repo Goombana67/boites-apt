@@ -10,13 +10,13 @@
 // - Envoi de commande, connexion Google, admin (temps réel), ntfy : jamais interceptés (toujours en direct).
 // Dès l'installation, les fichiers de la page de commande sont mis de côté : la 2e visite s'ouvre sans réseau.
 const VERSION = "boites-apt-site-1";
-const ACTUELLE = new URL("js/commande.js?v=37", self.location).searchParams.get("v");
+const ACTUELLE = new URL("js/commande.js?v=38", self.location).searchParams.get("v");
 const SDK = "https://www.gstatic.com/firebasejs/13.4.0/";
 const PRECHARGES = [
   "./",
-  "css/style.css?v=37",
-  "js/commande.js?v=37", "js/firestore-rest.js?v=37", "js/config.js?v=37", "js/images.js?v=37", "js/commun.js?v=37",
-  "js/apercu.js?v=37", "js/panier.js?v=37", "js/suivi.js?v=37", "js/firebase-lite.js?v=37",
+  "css/style.css?v=38",
+  "js/commande.js?v=38", "js/firestore-rest.js?v=38", "js/config.js?v=38", "js/images.js?v=38", "js/commun.js?v=38",
+  "js/apercu.js?v=38", "js/panier.js?v=38", "js/suivi.js?v=38", "js/firebase-lite.js?v=38",
   "fonts/barlow-latin-400-normal.woff2", "fonts/barlow-latin-600-normal.woff2", "fonts/barlow-latin-700-normal.woff2",
   "fonts/big-shoulders-stencil-display-latin-700-normal.woff2", "fonts/big-shoulders-stencil-display-latin-800-normal.woff2",
   "img/favicon.svg",

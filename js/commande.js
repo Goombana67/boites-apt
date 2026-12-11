@@ -1,10 +1,10 @@
 // Page de commande publique.
-import { FS_LECTURE, lireDocument } from "./firestore-rest.js?v=37";
-import { ntfy } from "./config.js?v=37";
-import { activerImages, srcPhoto } from "./images.js?v=37";
-import { brancherFirestore, esc, chargerCatalogue, visuelProduit, photosDe, normTel, genNumero, totalLignes, libelleTotal, LIMITES, contenance, FAMILLES, chargerVitrine, vitrineParDefaut, estSurMesure, OBJET_LIGNE, famillesDe, calibresEnVente, estBoite, TAILLES, formeDuProduit, optionsContenance, calibreSeul, groupesCalibres, prixBoite, fourchettePrix, euros } from "./commun.js?v=37";
-import { creerConfigurateur, rendrePanier, lignesPourEnvoi, detailLigne, pastillesLigne } from "./panier.js?v=37";
-import { ETAPES } from "./suivi.js?v=37";
+import { FS_LECTURE, lireDocument } from "./firestore-rest.js?v=38";
+import { ntfy } from "./config.js?v=38";
+import { activerImages, srcPhoto } from "./images.js?v=38";
+import { brancherFirestore, esc, chargerCatalogue, visuelProduit, photosDe, normTel, genNumero, totalLignes, libelleTotal, LIMITES, contenance, FAMILLES, chargerVitrine, vitrineParDefaut, estSurMesure, OBJET_LIGNE, famillesDe, calibresEnVente, estBoite, TAILLES, formeDuProduit, optionsContenance, calibreSeul, groupesCalibres, prixBoite, fourchettePrix, euros } from "./commun.js?v=38";
+import { creerConfigurateur, rendrePanier, lignesPourEnvoi, detailLigne, pastillesLigne } from "./panier.js?v=38";
+import { ETAPES } from "./suivi.js?v=38";
 
 const $ = (id) => document.getElementById(id);
 // Fichiers du site gardés sur le téléphone (voir sw.js) : ouverture rapide, même avec peu de réseau.
@@ -16,7 +16,7 @@ if ("serviceWorker" in navigator && location.hostname.endsWith("github.io")) {
 brancherFirestore(FS_LECTURE);
 activerImages(async (id) => (await lireDocument(`images/${id}`))?.photo ?? null);
 let sdk = null;
-const chargerSdk = () => (sdk ??= import("./firebase-lite.js?v=37").catch((e) => { sdk = null; throw e; }));
+const chargerSdk = () => (sdk ??= import("./firebase-lite.js?v=38").catch((e) => { sdk = null; throw e; }));
 const precharger = () => { chargerSdk().catch(() => { /* réessayé à l'envoi */ }); };
 const CLE = "boites-apt-panier";
 let lignes = [];
@@ -47,10 +47,7 @@ async function demarrer() {
 
   const actifs = catalogue.produits.filter((x) => x.actif !== false);
   // Vitrine : les photos de boîtes déjà imprimées, en tête de page.
-  vitrineDemandee.then((v) => v || vitrineParDefaut(catalogue.produits)).then((vitrine) => {
-    $("vitrine").innerHTML = vitrine.map((v) => `<img ${srcPhoto(v.photo, true)} alt="${esc(v.legende || "Boîte imprimée")}" loading="lazy">`).join("");
-    $("vitrine").hidden = !vitrine.length;
-  });
+  vitrineDemandee.then((v) => v || vitrineParDefaut(catalogue.produits)).then(afficherVitrine);
   // Contenance de chaque taille, tous calibres confondus (ex. « 10 à 32 cartouches selon le calibre »).
   const fourchette = (x) => {
     // Nombres de cartouches seulement (pas les prix ni les notes entre parenthèses).
@@ -180,6 +177,47 @@ function preparerParCalibre(actifs) {
     const choix = b.dataset.choix || "";
     ouvrirTaille(b.dataset.produit, { calibre: cal ? (choix ? `${cal.nom} · ${choix}` : cal.nom) : "", quantite: 1 });
   });
+}
+
+// Bandeau : 4 photos au plus sont chargées ; s'il y en a davantage, la 4e affiche « +N » et ouvre la galerie,
+// qui ne charge les autres miniatures qu'à son ouverture. Toucher une photo l'agrandit (photo complète).
+const VITRINE_MAX = 4;
+function afficherVitrine(vitrine) {
+  const photos = vitrine.map((v, i) => ({ u: v.photo, alt: v.legende || `Boîte imprimée ${i + 1}` }));
+  const reste = photos.length - VITRINE_MAX + 1;
+  const visibles = photos.length > VITRINE_MAX ? photos.slice(0, VITRINE_MAX) : photos;
+  $("vitrine").innerHTML = visibles.map((p, i) => {
+    const plus = photos.length > VITRINE_MAX && i === VITRINE_MAX - 1;
+    return `<button type="button" class="vitrine-photo${plus ? " vitrine-plus" : ""}" data-i="${i}"
+      aria-label="${plus ? `Voir toutes les photos (${photos.length})` : `Agrandir : ${esc(p.alt)}`}">
+      <img ${srcPhoto(p.u, true)} alt="">${plus ? `<span class="vitrine-plus-texte" aria-hidden="true"><b>+${reste}</b>photos</span>` : ""}</button>`;
+  }).join("");
+  $("vitrine").hidden = !photos.length;
+  $("vitrine").onclick = (e) => {
+    const b = e.target.closest(".vitrine-photo");
+    if (!b) return;
+    if (b.classList.contains("vitrine-plus")) return ouvrirGalerie(photos);
+    agrandir(photos, Number(b.dataset.i));
+  };
+}
+
+function ouvrirGalerie(photos) {
+  const d = document.createElement("dialog");
+  d.className = "galerie-client";
+  d.setAttribute("aria-label", "Nos boîtes imprimées");
+  d.innerHTML = `<div class="galerie-client-tete">
+      <div><h2>Nos boîtes imprimées</h2><p>${photos.length} photos · touche une photo pour l'agrandir</p></div>
+      <button type="button" class="galerie-client-fermer" aria-label="Fermer la galerie">✕</button>
+    </div>
+    <div class="galerie-client-grille" tabindex="-1" autofocus>${photos.map((p, i) => `<button type="button" data-i="${i}" aria-label="Agrandir : ${esc(p.alt)}"><img ${srcPhoto(p.u, true)} alt=""></button>`).join("")}</div>`;
+  document.body.append(d);
+  d.addEventListener("close", () => d.remove());
+  d.addEventListener("click", (e) => {
+    if (e.target === d || e.target.closest(".galerie-client-fermer")) return d.close();
+    const b = e.target.closest("[data-i]");
+    if (b) agrandir(photos, Number(b.dataset.i));
+  });
+  d.showModal();
 }
 
 // Visionneuse : les photos d'exemple en grand (photo complète, les vignettes ne montrent que la miniature),
