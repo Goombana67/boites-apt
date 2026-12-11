@@ -7,21 +7,21 @@
   <meta name="robots" content="noindex">
   <meta name="theme-color" content="#1f3d1d">
   <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="css/style.css?v=39">
-  <link rel="stylesheet" href="css/admin.css?v=39">
+  <link rel="stylesheet" href="css/style.css?v=40">
+  <link rel="stylesheet" href="css/admin.css?v=40">
   <link rel="preload" href="fonts/big-shoulders-stencil-display-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin>
   <!-- Chargement rapide : connexions ouvertes et scripts demandés tous ensemble dès le début (au lieu d'un par un). -->
   <link rel="preconnect" href="https://firestore.googleapis.com" crossorigin>
   <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
   <link rel="preconnect" href="https://boites-apt.firebaseapp.com">
-  <link rel="modulepreload" href="js/admin.js?v=39">
-  <link rel="modulepreload" href="js/firebase.js?v=39">
-  <link rel="modulepreload" href="js/config.js?v=39">
-  <link rel="modulepreload" href="js/images.js?v=39">
-  <link rel="modulepreload" href="js/commun.js?v=39">
-  <link rel="modulepreload" href="js/apercu.js?v=39">
-  <link rel="modulepreload" href="js/panier.js?v=39">
-  <link rel="modulepreload" href="js/suivi.js?v=39">
+  <link rel="modulepreload" href="js/admin.js?v=40">
+  <link rel="modulepreload" href="js/firebase.js?v=40">
+  <link rel="modulepreload" href="js/config.js?v=40">
+  <link rel="modulepreload" href="js/images.js?v=40">
+  <link rel="modulepreload" href="js/commun.js?v=40">
+  <link rel="modulepreload" href="js/apercu.js?v=40">
+  <link rel="modulepreload" href="js/panier.js?v=40">
+  <link rel="modulepreload" href="js/suivi.js?v=40">
   <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js">
   <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js">
   <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js">
@@ -160,7 +160,7 @@
 
         <details class="bloc repli" id="repli-vitrine">
           <summary>Photos du bandeau</summary>
-          <p class="aide">Les photos en haut de la page de commande, dans cet ordre (12 maximum). Les 4 premières s'affichent tout de suite ; s'il y en a plus, la 4e porte « +N photos » et ouvre la galerie de toutes les photos. Réduites automatiquement. ← → pour déplacer, ✕ deux fois pour retirer.</p>
+          <p class="aide">Les photos en haut de la page de commande, dans cet ordre (12 maximum). Les 4 premières s'affichent tout de suite ; s'il y en a plus, la 4e porte « +N photos » et ouvre la galerie de toutes les photos. Réduites automatiquement (vignettes légères, photo nette quand on l’agrandit). ← → pour déplacer, ✕ deux fois pour retirer.</p>
           <p class="aide" id="vitrine-defaut" hidden>Pour l'instant, ce sont les photos des boîtes du catalogue. Dès que tu ajoutes ou retires une photo, cette liste devient la tienne.</p>
           <div id="vitrine-admin" class="vitrine-admin"></div>
           <div class="vitrine-boutons" id="vitrine-boutons">
@@ -211,6 +211,6 @@
   <div id="visionneuse" class="visionneuse" hidden role="dialog" aria-modal="true" aria-label="Photo"></div>
   <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 
-  <script type="module" src="js/admin.js?v=39"></script>
+  <script type="module" src="js/admin.js?v=40"></script>
 </body>
 </html>

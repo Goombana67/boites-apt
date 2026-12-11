@@ -6,14 +6,14 @@ import {
 import {
   app, db, collection, doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc, onSnapshot, query, orderBy, serverTimestamp,
   runTransaction, writeBatch, increment, getDocFromCache, viderCacheLocal,
-} from "./firebase.js?v=39";
+} from "./firebase.js?v=40";
 import {
   esc, euros, fmtTel, normTel, genNumero, totalLignes, dateFr, construireCatalogue, brancherFirestore, visuelProduit, srcPhoto,
   famillesDe, photosDe, pastille, reduireImage, vitrineParDefaut, VITRINE_MAX, apercuCouvercle, formeDuProduit, contenance, TAILLES, calibreSeul, choixDeLigne, nombresContenance, STATUTS, PARAMETRES_DEFAUT, LIMITES, FAMILLES,
-} from "./commun.js?v=39";
-import { creerConfigurateur, rendrePanier, lignesPourEnvoi, detailLigne, pastillesLigne } from "./panier.js?v=39";
-import { activerImages, enregistrerImage, supprimerImage, estRef } from "./images.js?v=39";
-import { ETAPES, etapeDe, libelleEtape, suiviPublic, lienSuivi, MODELES_DEFAUT, remplirModele } from "./suivi.js?v=39";
+} from "./commun.js?v=40";
+import { creerConfigurateur, rendrePanier, lignesPourEnvoi, detailLigne, pastillesLigne } from "./panier.js?v=40";
+import { activerImages, enregistrerImage, supprimerImage, estRef, PHOTO_COTE, PHOTO_KO } from "./images.js?v=40";
+import { ETAPES, etapeDe, libelleEtape, suiviPublic, lienSuivi, MODELES_DEFAUT, remplirModele } from "./suivi.js?v=40";
 
 const $ = (id) => document.getElementById(id);
 // Fichiers du site gardés sur le téléphone (voir sw.js) : ouverture rapide, même avec peu de réseau.
@@ -914,7 +914,7 @@ $("admin-produits").addEventListener("change", async (e) => {
     if (!fichier) return;
     toast("Préparation de la photo…");
     return action(async () => {
-      const ref = await enregistrerImage(FS, await reduireImage(fichier));
+      const ref = await enregistrerImage(FS, await reduireImage(fichier, PHOTO_COTE, PHOTO_KO));
       const q = catalogue.produits.find((x) => x.id === id) || p;
       await updateDoc(doc(db, "produits", id), { photos: [...photosDe(q), ref].slice(0, 5), photosSources: [...sourcesDe(q), ""].slice(0, 5), photo: "" });
     }, "Photo ajoutée");
@@ -975,7 +975,7 @@ async function ajouterAuProduit(id, pid) {
   toast("Préparation de la photo…");
   return action(async () => {
     // Mêmes réglages qu'un ajout direct : 800 px, 150 Ko max.
-    const photo = await enregistrerImage(FS, await photoDeLaBanque(pid, 800, 150));
+    const photo = await enregistrerImage(FS, await photoDeLaBanque(pid, PHOTO_COTE, PHOTO_KO));
     const q = produit();
     const maj = { photos: [...photosDe(q), photo].slice(0, 5), photosSources: [...sourcesDe(q), pid].slice(0, 5), photo: "" };
     await updateDoc(doc(db, "produits", id), maj);
@@ -1352,7 +1352,7 @@ $("vitrine-fichiers").addEventListener("change", async (e) => {
   toast("Réduction des photos…");
   try {
     // 480 px et 60 Ko max : le bandeau les affiche en petit, la page reste légère sur téléphone.
-    for (const f of fichiers.slice(0, place)) liste.push({ photo: await enregistrerImage(FS, await reduireImage(f, 480, 60)), legende: "Boîte imprimée" });
+    for (const f of fichiers.slice(0, place)) liste.push({ photo: await enregistrerImage(FS, await reduireImage(f, PHOTO_COTE, PHOTO_KO)), legende: "Boîte imprimée" });
   } catch (err) { console.error(err); return toast("Une photo n'a pas pu être lue.", true); }
   action(() => enregistrerVitrine(liste), fichiers.length > 1 ? "Photos ajoutées" : "Photo ajoutée");
 });
@@ -1374,7 +1374,7 @@ async function ajouterAuBandeau(id) {
   if (liste.length >= VITRINE_MAX) { toast(`${VITRINE_MAX} photos maximum dans le bandeau.`, true); return false; }
   toast("Préparation de la photo…");
   return action(async () => {
-    const photo = await enregistrerImage(FS, await photoDeLaBanque(id, 480, 60));
+    const photo = await enregistrerImage(FS, await photoDeLaBanque(id, PHOTO_COTE, PHOTO_KO));
     liste.push({ photo, legende: [p.produit, p.calibre].filter(Boolean).join(" · ") || "Boîte imprimée", source: id });
     await enregistrerVitrine(liste);
   }, "Ajoutée au bandeau");

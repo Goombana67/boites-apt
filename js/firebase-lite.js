@@ -5,7 +5,7 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebas
 import {
   getFirestore, collection, doc, getDoc, getDocs, writeBatch, serverTimestamp,
 } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore-lite.js";
-import { firebaseConfig } from "./config.js?v=39";
+import { firebaseConfig } from "./config.js?v=40";
 
 export const app = initializeApp(firebaseConfig);
 export const db = getFirestore(app);

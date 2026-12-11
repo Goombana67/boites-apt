@@ -3,7 +3,7 @@
 // Les lectures du catalogue sont lancées dès le début de la page (petit script dans index.html, window.__lectures),
 // en même temps que le téléchargement des scripts ; ce module reprend ces lectures déjà en route.
 // Les écritures (envoi d'une commande) passent toujours par le SDK officiel, chargé seulement quand il sert.
-import { firebaseConfig } from "./config.js?v=39";
+import { firebaseConfig } from "./config.js?v=40";
 
 const BASE = `https://firestore.googleapis.com/v1/projects/${firebaseConfig.projectId}/databases/(default)/documents/`;
 const CLE = `key=${encodeURIComponent(firebaseConfig.apiKey)}`;

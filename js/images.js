@@ -9,7 +9,11 @@
 
 const VIDE = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
 const PREFIXE = "fs:";
-const CACHE = "boites-apt-images-3";
+const CACHE = "boites-apt-images-4";
+// Photo complète (agrandissement) : assez fine pour un écran de téléphone en plein écran.
+// Les vignettes (micro, mini) restent légères : seule la photo agrandie est lourde, et seulement quand on l'ouvre.
+export const PHOTO_COTE = 1200;
+export const PHOTO_KO = 220;
 const echap = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
 export const estRef = (u) => typeof u === "string" && u.startsWith(PREFIXE);
@@ -28,7 +32,7 @@ export function srcPhoto(u, taille = false) {
 let lireDoc = null; // (id) => Promise<string|null> : data URL du document images/id
 const enCours = new Map(); // clé → Promise<string|null> (adresse à mettre dans src)
 
-// Anciennes versions du cache de photos : effacées (miniatures refaites le 10/12/2026).
+// Anciennes versions du cache de photos : effacées (photos complètes refaites en 1200 px le 11/12/2026).
 try { if ("caches" in self) caches.keys().then((ks) => ks.filter((k) => k.startsWith("boites-apt-images-") && k !== CACHE).forEach((k) => caches.delete(k))); } catch { /* sans conséquence */ }
 async function depuisCache(cle) {
   try {
@@ -73,10 +77,26 @@ export function adresseImage(id, taille = "") {
   return enCours.get(cle);
 }
 
+// Aperçu déjà sur le téléphone (miniature ou vignette vue juste avant), sans rien télécharger.
+async function apercuLocal(id) {
+  for (const t of ["mini", "micro"]) {
+    const cle = `${id}-${t}`;
+    const p = enCours.get(cle);
+    if (p) { const u = await p; if (u) return u; }
+    const u = await depuisCache(cle);
+    if (u) return u;
+  }
+  return null;
+}
 function charger(img) {
   if (img.dataset.fsCharge) return;
   img.dataset.fsCharge = "1";
-  adresseImage(img.dataset.fs, img.dataset.fsTaille || "").then((u) => {
+  const taille = img.dataset.fsTaille || "";
+  let fini = false;
+  // Photo agrandie : on montre tout de suite la miniature déjà chargée, remplacée par la photo nette dès qu'elle arrive.
+  if (!taille) apercuLocal(img.dataset.fs).then((u) => { if (u && !fini) img.src = u; });
+  adresseImage(img.dataset.fs, taille).then((u) => {
+    fini = true;
     if (u) img.src = u; else delete img.dataset.fsCharge;
   });
 }
@@ -101,7 +121,7 @@ export function activerImages(lecteur) {
 }
 
 // Réduit une image (fichier ou data URL) : côté max en pixels, JPEG sous un poids max (Ko).
-export async function reduireImage(source, cote = 800, poidsKo = 150) {
+export async function reduireImage(source, cote = PHOTO_COTE, poidsKo = PHOTO_KO) {
   const fichier = typeof source === "string" ? await (await fetch(source)).blob() : source;
   const url = URL.createObjectURL(fichier);
   const img = await new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = ko; i.src = url; });

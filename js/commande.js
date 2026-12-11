@@ -1,10 +1,10 @@
 // Page de commande publique.
-import { FS_LECTURE, lireDocument } from "./firestore-rest.js?v=39";
-import { ntfy } from "./config.js?v=39";
-import { activerImages, srcPhoto } from "./images.js?v=39";
-import { brancherFirestore, esc, chargerCatalogue, visuelProduit, photosDe, normTel, genNumero, totalLignes, libelleTotal, LIMITES, contenance, FAMILLES, chargerVitrine, vitrineParDefaut, estSurMesure, OBJET_LIGNE, famillesDe, calibresEnVente, estBoite, TAILLES, formeDuProduit, optionsContenance, calibreSeul, groupesCalibres, prixBoite, fourchettePrix, euros } from "./commun.js?v=39";
-import { creerConfigurateur, rendrePanier, lignesPourEnvoi, detailLigne, pastillesLigne } from "./panier.js?v=39";
-import { ETAPES } from "./suivi.js?v=39";
+import { FS_LECTURE, lireDocument } from "./firestore-rest.js?v=40";
+import { ntfy } from "./config.js?v=40";
+import { activerImages, srcPhoto } from "./images.js?v=40";
+import { brancherFirestore, esc, chargerCatalogue, visuelProduit, photosDe, normTel, genNumero, totalLignes, libelleTotal, LIMITES, contenance, FAMILLES, chargerVitrine, vitrineParDefaut, estSurMesure, OBJET_LIGNE, famillesDe, calibresEnVente, estBoite, TAILLES, formeDuProduit, optionsContenance, calibreSeul, groupesCalibres, prixBoite, fourchettePrix, euros } from "./commun.js?v=40";
+import { creerConfigurateur, rendrePanier, lignesPourEnvoi, detailLigne, pastillesLigne } from "./panier.js?v=40";
+import { ETAPES } from "./suivi.js?v=40";
 
 const $ = (id) => document.getElementById(id);
 // Fichiers du site gardés sur le téléphone (voir sw.js) : ouverture rapide, même avec peu de réseau.
@@ -16,7 +16,7 @@ if ("serviceWorker" in navigator && location.hostname.endsWith("github.io")) {
 brancherFirestore(FS_LECTURE);
 activerImages(async (id) => (await lireDocument(`images/${id}`))?.photo ?? null);
 let sdk = null;
-const chargerSdk = () => (sdk ??= import("./firebase-lite.js?v=39").catch((e) => { sdk = null; throw e; }));
+const chargerSdk = () => (sdk ??= import("./firebase-lite.js?v=40").catch((e) => { sdk = null; throw e; }));
 const precharger = () => { chargerSdk().catch(() => { /* réessayé à l'envoi */ }); };
 const CLE = "boites-apt-panier";
 let lignes = [];
