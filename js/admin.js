@@ -6,14 +6,14 @@ import {
 import {
   app, db, collection, doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc, onSnapshot, query, orderBy, serverTimestamp,
   runTransaction, writeBatch, increment, getDocFromCache, viderCacheLocal,
-} from "./firebase.js?v=40";
+} from "./firebase.js?v=41";
 import {
   esc, euros, fmtTel, normTel, genNumero, totalLignes, dateFr, construireCatalogue, brancherFirestore, visuelProduit, srcPhoto,
   famillesDe, photosDe, pastille, reduireImage, vitrineParDefaut, VITRINE_MAX, apercuCouvercle, formeDuProduit, contenance, TAILLES, calibreSeul, choixDeLigne, nombresContenance, STATUTS, PARAMETRES_DEFAUT, LIMITES, FAMILLES,
-} from "./commun.js?v=40";
-import { creerConfigurateur, rendrePanier, lignesPourEnvoi, detailLigne, pastillesLigne } from "./panier.js?v=40";
-import { activerImages, enregistrerImage, supprimerImage, estRef, PHOTO_COTE, PHOTO_KO } from "./images.js?v=40";
-import { ETAPES, etapeDe, libelleEtape, suiviPublic, lienSuivi, MODELES_DEFAUT, remplirModele } from "./suivi.js?v=40";
+} from "./commun.js?v=41";
+import { creerConfigurateur, rendrePanier, lignesPourEnvoi, detailLigne, pastillesLigne } from "./panier.js?v=41";
+import { activerImages, enregistrerImage, supprimerImage, estRef, PHOTO_COTE, PHOTO_KO } from "./images.js?v=41";
+import { ETAPES, etapeDe, libelleEtape, suiviPublic, lienSuivi, MODELES_DEFAUT, remplirModele } from "./suivi.js?v=41";
 
 const $ = (id) => document.getElementById(id);
 // Fichiers du site gardés sur le téléphone (voir sw.js) : ouverture rapide, même avec peu de réseau.
@@ -62,7 +62,17 @@ function doubleAppui(bouton, libelleConfirm, fn) {
   bouton.textContent = libelleConfirm;
   setTimeout(() => { bouton.dataset.arme = ""; bouton.classList.remove("arme"); bouton.textContent = libelle; }, 4000);
 }
-const saisieEnCours = (zone) => zone.contains(document.activeElement) && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName);
+// Une liste n'est pas redessinée pendant une saisie, ni pendant qu'un doigt ou la souris appuie : sinon le bouton
+// touché pouvait être remplacé entre l'appui et le relâché, et l'appui était perdu (ex. commentaire tapé puis un bouton).
+let appuiEnCours = false, finAppui = 0;
+const saisieEnCours = (zone) => appuiEnCours || (zone.contains(document.activeElement) && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName));
+document.addEventListener("pointerdown", () => {
+  appuiEnCours = true;
+  clearTimeout(finAppui);
+  finAppui = setTimeout(relacher, 2000); // filet de sécurité si le relâché n'arrive jamais
+}, true);
+for (const ev of ["pointerup", "pointercancel"]) document.addEventListener(ev, () => { clearTimeout(finAppui); finAppui = setTimeout(relacher, 0); }, true);
+function relacher() { appuiEnCours = false; rendreEnAttente(); }
 
 /* ---------- Connexion ---------- */
 const fournisseur = new GoogleAuthProvider();
@@ -360,11 +370,13 @@ function rendreCommandes(force = false) {
   $("compteur").textContent = `${f.length} commande${f.length > 1 ? "s" : ""}`;
   liste.innerHTML = f.length ? f.map(htmlCommande).join("") : `<p class="vide bloc">Aucune commande ici.</p>`;
 }
-document.addEventListener("focusout", () => setTimeout(() => {
+// Listes mises en attente pendant une saisie ou un appui : redessinées dès que c'est fini.
+function rendreEnAttente() {
   if ($("liste-commandes").dataset.attente === "1" && !saisieEnCours($("liste-commandes"))) rendreCommandes();
   if ($("a-imprimer").dataset.attente === "1" && !saisieEnCours($("a-imprimer"))) rendreAImprimer();
-  if (!saisieEnCours($("stock-liste"))) rendreStock();
-}, 50));
+  if ($("stock-liste").dataset.attente === "1" && !saisieEnCours($("stock-liste"))) rendreStock();
+}
+document.addEventListener("focusout", () => setTimeout(rendreEnAttente, 50));
 $("liste-commandes").addEventListener("toggle", (e) => {
   const d = e.target.closest("details.commande");
   if (d) d.open ? ouvertes.add(d.dataset.id) : ouvertes.delete(d.dataset.id);
@@ -651,7 +663,8 @@ function rendreStock() {
     .sort((a, b) => (b.quantite > 0) - (a.quantite > 0) || String(a.produit).localeCompare(b.produit, "fr") || String(a.calibre).localeCompare(b.calibre, "fr"));
   const total = stock.reduce((n, a) => n + (a.quantite || 0), 0);
   $("stock-compteur").textContent = stock.length ? `${total} boîte${total > 1 ? "s" : ""} en stock` : "";
-  if (saisieEnCours(zone)) return;
+  if (saisieEnCours(zone)) { zone.dataset.attente = "1"; return; }
+  zone.dataset.attente = "";
   zone.innerHTML = liste.length ? liste.map((a) => `
     <div class="article-stock ${a.quantite > 0 ? "" : "epuise"}" data-stock="${esc(a.id)}">
       <span class="mini-apercu">${apercuCouvercle({ forme: formeDuProduit(a.produitId || ""), couleurBoite: a.couleurBoite, couleurEncre: a.couleurCouvercle, calibre: a.calibre, famille: a.famille, texte: a.texteCouvercle })}</span>

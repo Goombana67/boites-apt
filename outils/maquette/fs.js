@@ -13,7 +13,7 @@ export const increment = (n) => n;
 export async function getDocs(c) { return enDocs(D[c.nom] || []); }
 export async function getDocFromCache(r) { return getDoc(r); }
 export async function getDoc(r) { const x = (D[r.nom] || []).find((y) => y.id === r.id) || (r.nom === "admins" ? { id: r.id } : r.nom === "parametres" ? D.parametres_general : null); return { exists: () => !!x, data: () => x, id: r.id }; }
-export function onSnapshot(r, cb) { setTimeout(() => (r.id ? getDoc(r) : getDocs(r)).then(cb), 30); return () => {}; }
+export function onSnapshot(r, cb) { const f = () => (r.id ? getDoc(r) : getDocs(r)).then(cb); (window.__relancer ||= []).push(f); setTimeout(f, 30); return () => {}; }
 export async function setDoc() {} export async function updateDoc() {} export async function deleteDoc() {}
 export const writeBatch = () => ({ set() {}, update() {}, delete() {}, commit: async () => {} });
 export async function runTransaction() {}

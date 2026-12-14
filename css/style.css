@@ -241,7 +241,7 @@ input:focus, select:focus, textarea:focus { border-color: var(--caisse); outline
 .nb-choix input:checked + span { border-color: var(--caisse); background: var(--caisse); }
 .nb-choix input:checked + span b, .nb-choix input:checked + span i { color: #fff; }
 .nb-choix input:focus-visible + span { outline: 3px solid var(--signal); outline-offset: 2px; }
-.avis-taille { margin: 0; padding: 10px 12px; border-radius: var(--rayon-champ); background: #fde9dc; border-left: 4px solid var(--signal); font-size: .92rem; }
+.avis-taille, .avis-modif { margin: 0; padding: 10px 12px; border-radius: var(--rayon-champ); background: #fde9dc; border-left: 4px solid var(--signal); font-size: .92rem; }
 .avis-taille .btn.lien { display: inline; min-height: 0; color: var(--signal-fonce); font-weight: 700; }
 
 /* Confirmation de changement de taille */

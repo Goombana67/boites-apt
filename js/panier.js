@@ -4,7 +4,7 @@ import {
   esc, euros, AUTRE, AUTRE_CALIBRE, COUVERCLE_STANDARD, FAMILLES, LIMITES,
   calibresPour, famillesDe, totalLignes, libelleTotal, pastille, apercuCouvercle, formeDuProduit, contenance, TAILLES,
   estSurMesure, OBJET_LIGNE, groupesCalibres, calibresEnVente, estBoite, optionsContenance, nombresContenance, calibreSeul, choixDeLigne, prixBoite,
-} from "./commun.js?v=40";
+} from "./commun.js?v=41";
 
 const OBJET = "__objet";
 const NB_MESURE_MAX = 500;
@@ -31,6 +31,7 @@ export function creerConfigurateur(form, catalogue, { onAjout, mode = "liste", l
   form.innerHTML = `
     <label class="champ" data-bloc="produit" ${client ? "hidden" : ""}>Boîte
       <select name="produit"></select></label>
+    <p class="avis-modif" data-role="avis-modif" role="status" hidden>${client ? "Tu modifies une boîte déjà dans ton panier" : "Modification d'une boîte déjà ajoutée"} : «&nbsp;Mettre à jour&nbsp;» la remplace.</p>
     <div class="apercu" aria-live="polite"></div>
     <label class="champ" data-bloc="calibre">Calibre
       <select name="calibre"></select></label>
@@ -78,6 +79,10 @@ export function creerConfigurateur(form, catalogue, { onAjout, mode = "liste", l
 
   const $ = (sel) => form.querySelector(sel);
   const f = form.elements;
+  // Ne réécrit une zone que si son contenu change : sinon, en quittant une case de texte (événement « change »),
+  // le bouton touché au même moment était remplacé et l'appui perdu (ex. « Ajouter au panier » juste après le nom).
+  const dejaEcrit = new WeakMap();
+  const ecrire = (el, html) => { if (dejaEcrit.get(el) !== html) { el.innerHTML = html; dejaEcrit.set(el, html); } };
   const radio = (n) => form.querySelector(`input[name="${n}"]:checked`)?.value || "";
   const produitCourant = () => catalogue.produits.find((p) => p.id === f.produit.value);
   const personnalisable = (p) => p && p.avecCouvercle !== false;
@@ -165,7 +170,7 @@ export function creerConfigurateur(form, catalogue, { onAjout, mode = "liste", l
         return `<button type="button" data-taille="${esc(cible.id)}" title="Passer à : ${esc(cible.nom)} (${esc(prixTaille(cible))})">${l} : ${nb}</button>`;
       }).join("");
       const nomCal = esc(calObj.nom.split(" / ")[0]);
-      zoneCont.innerHTML = mesure
+      let html = mesure
         ? (toutes ? `Ou une boîte toute prête en ${nomCal} :<span class="contenances">${toutes}</span>` : "")
         : (choisi
           ? `Cette boîte contient <strong>${esc(choisi.n)} cartouches</strong>${choisi.note ? ` (version ${esc(choisi.note)})` : ""}.`
@@ -175,8 +180,9 @@ export function creerConfigurateur(form, catalogue, { onAjout, mode = "liste", l
           ? `Cette boîte contient <strong>${esc(opts[0]?.n || ici)} cartouches</strong>${opts[0]?.note ? ` (version ${esc(opts[0].note)})` : ""}.`
           : `Contenance pour ce calibre : on te la confirme au stand.`)
           + (ceux.length > 1 ? `<span class="contenances">Selon la taille, en ${nomCal} : ${toutes}</span>` : "");
-      if (toutes.includes("data-taille")) zoneCont.innerHTML += `<span class="contenances-aide">Touche une autre taille pour changer de boîte.</span>`;
-      zoneCont.hidden = !zoneCont.innerHTML;
+      if (toutes.includes("data-taille")) html += `<span class="contenances-aide">Touche une autre taille pour changer de boîte.</span>`;
+      ecrire(zoneCont, html);
+      zoneCont.hidden = !html;
     }
     const famCal = catalogue.calibres.find((c) => c.nom === f.calibre.value)?.categoriePrix || (fam.length === 1 ? fam[0] : "gros");
     $(".apercu").hidden = !perso;
@@ -194,7 +200,7 @@ export function creerConfigurateur(form, catalogue, { onAjout, mode = "liste", l
       : !estBoite(p.id) && p.libellePrix ? p.libellePrix
       : estBoite(p.id) && f.calibre.value && optionsCourantes().length < 2 ? "prix à confirmer" : "";
     // Libellé et prix sur deux lignes, pour que le montant ne soit jamais coupé en deux sur téléphone.
-    $('[data-role="ajouter"]').innerHTML = `<span>${esc(edition === null ? libelleAjout : "Mettre à jour")}</span>${prixAuBouton && prix ? `<small class="prix-bouton">${esc(prix)}</small>` : ""}`;
+    ecrire($('[data-role="ajouter"]'), `<span>${esc(edition === null ? libelleAjout : "Mettre à jour")}</span>${prixAuBouton && prix ? `<small class="prix-bouton">${esc(prix)}</small>` : ""}`);
   }
 
   // Produit en vente d'une taille donnée qui propose ce calibre (ex. normale petit / gros calibre).
@@ -369,6 +375,7 @@ export function creerConfigurateur(form, catalogue, { onAjout, mode = "liste", l
     cleChoix = null;
     f.produit.value = pid;
     $('[data-role="annuler"]').hidden = true;
+    $('[data-role="avis-modif"]').hidden = true;
     $(".avis-taille").hidden = true;
     majProduit();
     erreur("");
@@ -388,6 +395,7 @@ export function creerConfigurateur(form, catalogue, { onAjout, mode = "liste", l
     if (produitId) f.produit.value = produitId;
     reinitialiser();
     edition = index;
+    $('[data-role="avis-modif"]').hidden = index === null;
     if (ligne) {
       let v = ligne.calibre || "";
       let choix = "";
