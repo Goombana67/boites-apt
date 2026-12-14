@@ -4,7 +4,7 @@ Mémoire entre les sessions de travail : à lire avant toute modification. Prime
 
 ## Reprendre dans un nouveau chat (lire en premier)
 
-État au 11/12/2026 : **v7.24 (`?v=40`), photos agrandies en 1200 px, vignettes 180 px, bandeau limité à 4 photos + galerie, page de commande sans SDK au démarrage, chargement accéléré (photos dans la collection `images`, voir « Chargement rapide »), 60 calibres (9 mm 108 et .22 LR Grande autres que 300 retirés le 10/12), barème v7 : la taille suit la coque Layer51, pas le poids**. Voir « Décisions » (barème v7) et « Mises à jour ».
+État au 14/12/2026 : **v7.24 (`?v=40`), photos agrandies en 1200 px, vignettes 180 px, bandeau limité à 4 photos + galerie, page de commande sans SDK au démarrage, chargement accéléré (photos dans la collection `images`, voir « Chargement rapide »), 61 calibres (.222 Rem ajouté le 14/12 ; 9 mm 108 et .22 LR Grande autres que 300 retirés le 10/12), barème v7 : la taille suit la coque Layer51, pas le poids**. Voir « Décisions » (barème v7) et « Mises à jour ».
 
 1. Cloner `Goombana67/boites-apt` (dépôt public, branche `main`, publié tel quel par GitHub Pages, pas de compilation). Pousser avec `git -c push.negotiate=true push`.
 2. Pour situer le code : section « Fichiers » ci-dessous. Admin = `admin.html` + `js/admin.js` (onglets Commandes, Impressions, Stock, Photos, Saisie, Réglages). Client = `index.html` + `js/commande.js`. Suivi de commande (étapes, modèles de message) = `js/suivi.js`. Composition d'une boîte = `js/panier.js`. Aperçu du couvercle = `js/apercu.js`. Styles = `css/style.css` (commun + client) et `css/admin.css`.
@@ -227,6 +227,8 @@ Constat (Yoann) : page de commande et admin lentes sur téléphone, parfois plus
 - 09/12/2026 (v7.5, `?v=17` puis `?v=18`) : photo de produit choisie dans la banque. Vérifié en local (390 px, aucune erreur) puis en ligne (Chrome de Yoann) : 2 photos de la banque ajoutées à « Mini boîte », vues sur la page de commande, « ✓ Déjà sur ce produit » et compte (x / 5) justes ; correctif `?v=18` : le compte de la fenêtre restait à l'ancien chiffre juste après l'ajout. Photos de test retirées (Mini boîte revenue à sa photo d'origine). Choix pour le bandeau re-vérifié (fenêtre partagée).
 
 - 09/12/2026 (v7.6, `?v=19` puis `?v=20`) : « Mettre sur un produit » depuis la visionneuse. Vérifié en local (390 px, aucune erreur) puis en ligne (Chrome de Yoann) : photo .308 ajoutée à « Mini boîte » → « ✓ Déjà sur ce produit », 2 photos sur le produit ; retirée ensuite (Mini boîte revenue à 1 photo). Correctif `?v=20` : la boîte de la photo n'était pas mise en premier quand le nom différait en majuscules ; vérifié en ligne.
+
+- 14/12/2026 (données seulement, pas de nouvelle version) : **.222 Rem ajouté** (demande de Yoann : « recopie les tailles et prix du .223 »). Firestore `calibres/222-rem` écrit depuis l'admin (Chrome de Yoann) : famille gros, `ordre` 205 (entre .204 Ruger et .223, douille plus courte que la .223), contenances et prix identiques au .223 (Mini 10 ou 15 · Petite 25 ou 36 · Normale 50 ou 60 · Grande 100, 120 ou 152 à 25 €). Ajouté aussi dans `docs/catalogue-depart.json` et `outils/bareme-prix.py` (copie du .223, fin du fichier). Vérifié en ligne sur la page de commande : .222 Rem dans les listes, « Compose ta boîte » → Mini 5 € (10/15), Petite 10 € (25/36), Normale 15 € (50/60), Grande 25 € (100/120/152), comme le .223. Aucun code modifié, commandes non touchées.
 
 ## Données importées
 

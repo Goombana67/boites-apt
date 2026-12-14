@@ -463,3 +463,9 @@ T["6-5x47-lapua"] = {"normale": [(50, "", 238)]}
 # .22 LR Grande : seul le modèle de 300 cartouches a été trouvé, les inserts 210, 224, 240 et 316 sont retirés.
 T["9-mm-9x19"]["normale"] = [o for o in T["9-mm-9x19"]["normale"] if o[0] != 108]
 T["22-lr"]["grande"] = [o for o in T["22-lr"]["grande"] if o[0] == 300]
+
+# --- 14/12/2026 (Yoann) : .222 Rem ajouté, mêmes boîtes, contenances et prix que le .223 Rem (recopie demandée).
+import copy as _copy
+T["222-rem"] = _copy.deepcopy(T["223-rem-5-56"])
+COQUE[("222-rem", 100)] = COQUE[("222-rem", 152)] = "D-T4"
+AJOUTS.append(("222-rem", "grande", 120, 424, 100))
